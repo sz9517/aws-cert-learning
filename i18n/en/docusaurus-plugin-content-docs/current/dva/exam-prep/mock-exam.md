@@ -5,7 +5,14 @@ title: DVA Full Mock Exam (65 questions)
 
 # DVA-C03 Full Mock Exam (65 questions)
 
-This is a full-length mock exam matching the real exam scale: 65 questions covering the four official domains, written from a developer point of view. Aim for about 90 minutes (roughly 1.4 minutes per question) to simulate real pacing, and complete all questions before checking answers. Every question is original and mimics the DVA-C03 scenario style (scenario stem plus qualifiers, including multiple-response); none are real exam questions. Questions are arranged by the official domain weightings into sections, including several Choose TWO questions whose stems say "Choose TWO" so you select exactly two. Pick your answer first, then expand the explanation to see why it is correct and why the others are wrong.
+This is a full-length mock exam matching the real exam scale: 65 questions covering the four official domains, written from a developer point of view. Aim for about 90 minutes (roughly 1.4 minutes per question) to simulate real pacing, and complete all questions before checking answers. Every question is original and mimics the DVA-C03 scenario style (scenario stem plus qualifiers, including multiple-response); none are real exam questions. Questions are arranged by the official domain weightings into sections, including several Choose TWO questions whose stems say "Choose TWO" so you select exactly two. Click Start above to begin the timer, answer every question, then hit Submit to see your score and a per-domain breakdown; after submitting, each question expands its explanation of why it is correct and why the others are wrong, and you can toggle Review wrong answers only.
+
+<ExamMode time={130} pass={72} domains={[
+  {name: 'Domain 1 Development with AWS Services', from: 1, to: 20},
+  {name: 'Domain 2 Security', from: 21, to: 37},
+  {name: 'Domain 3 Deployment', from: 38, to: 51},
+  {name: 'Domain 4 Troubleshooting and Optimization', from: 52, to: 65},
+]}>
 
 ## Part 1 · Development with AWS Services (Questions 1-20)
 
@@ -1061,6 +1068,8 @@ This is a full-length mock exam matching the real exam scale: 65 questions cover
 **Correct: A, B** — For read-heavy, write-light with tolerance for brief staleness, the two most direct moves: API Gateway response caching with a reasonable TTL to absorb repeated requests (A); and an in-memory cache (ElastiCache/DAX) in front of the database to serve hot reads (B), both of which significantly reduce back-end load and latency. C strongly consistent reads add load. D disabling logging barely helps latency and loses observability. E deleting the database for files is absurd.
 
 </Quiz>
+
+</ExamMode>
 
 ---
 

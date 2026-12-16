@@ -5,7 +5,14 @@ title: "CLF Full Mock Exam (65 questions)"
 
 # CLF Full Mock Exam (65 questions)
 
-This is a full mock exam in the official CLF-C02 style, with **65 questions** weighted across the four official domains: Cloud Concepts, Security and Compliance, Technology and Services, and Billing, Pricing, and Support. Plan to complete it in one sitting, timing yourself at about 90 minutes. Pick your answer first, then click "**Show answer & explanation**". A few questions are **multiple-answer (Choose TWO)**; the rest are single-answer. All questions are **original** style-matched content, not real exam questions.
+This is a full mock exam in the official CLF-C02 style, with **65 questions** weighted across the four official domains: Cloud Concepts, Security and Compliance, Technology and Services, and Billing, Pricing, and Support. Click Start above to begin the timer (about 90 minutes), answer everything, then hit Submit to see your score and a per-domain breakdown. A few questions are **multiple-answer (Choose TWO)**; the rest are single-answer. All questions are **original** style-matched content, not real exam questions.
+
+<ExamMode time={90} pass={70} domains={[
+  {name: 'Cloud Concepts', from: 1, to: 16},
+  {name: 'Security and Compliance', from: 17, to: 35},
+  {name: 'Technology and Services', from: 36, to: 57},
+  {name: 'Billing Pricing and Support', from: 58, to: 65},
+]}>
 
 ## Part 1  Cloud Concepts
 
@@ -1061,6 +1068,8 @@ This is a full mock exam in the official CLF-C02 style, with **65 questions** we
 
 </Quiz>
 
+</ExamMode>
+
 ---
 
-👉 Review: [CLF Flashcards](./clf-flashcards.md)
+👉 Review: [CLF Flashcards](./clf-flashcards.md) · Want more practice? Try [CLF Full Mock Exam B](./clf-mock-exam-2.md)

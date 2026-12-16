@@ -5,7 +5,7 @@ title: Full Mock Exam (65 questions)
 
 # SAA-C03 Full Mock Exam (65 questions)
 
-This is a **full-length mock** that matches the real exam scale: 65 questions across all four domains, with question style and weighting modeled on SAA-C03. Pick your answer first, then click "**Show answer & explanation**" to compare. All questions are **original**, written in the official style (scenario stems + qualifiers + some multiple-answer), and are **not real exam questions**.
+This is a **full-length mock** that matches the real exam scale: 65 questions across all four domains, with question style and weighting modeled on SAA-C03. Click Start above to begin the timer, answer every question, then hit Submit to see your score and a per-domain breakdown; after submitting you can toggle "Review wrong answers only" to study your misses. All questions are **original**, written in the official style (scenario stems + qualifiers + some multiple-answer), and are **not real exam questions**.
 
 :::info[Suggested exam conditions]
 - **Count / time**: 65 questions, suggested limit of **130 minutes** (about 2 minutes per question) to simulate the real pace.
@@ -18,6 +18,13 @@ This is a **full-length mock** that matches the real exam scale: 65 questions ac
 :::tip[How to answer]
 Circle the **qualifier** in the stem first (most cost-effective, least operational overhead, highly available, most secure, real-time, lowest latency...), then eliminate options. Guess and flag anything you are stuck on, and bank the points you know first. If needed, review the keyword-to-answer reflexes in the [Exam Cram Sheet](/saa/exam-prep/cram) first.
 :::
+
+<ExamMode time={130} pass={72} domains={[
+  {name: 'Domain 1 Secure Architectures', from: 1, to: 20},
+  {name: 'Domain 2 Resilient Architectures', from: 21, to: 37},
+  {name: 'Domain 3 High-Performing Architectures', from: 38, to: 52},
+  {name: 'Domain 4 Cost-Optimized Architectures', from: 53, to: 65},
+]}>
 
 ## Domain 1 · Design Secure Architectures (Q1-20)
 
@@ -1205,6 +1212,8 @@ Finding idle and low-utilization resources points to **Trusted Advisor (A)**, wh
 This combined scenario maps one layer at a time: the steady always-on core API points to **Savings Plans or RI** to lock in a discount; the interruption-tolerant nightly processing points to **Spot** (up to about 90 percent off); the intermittent reporting database points to **Aurora Serverless v2** (shrinks when idle); the three-year-old files point to an **S3 Lifecycle move to Glacier Deep Archive**. All of it is configuration, not new infrastructure, so operational overhead barely rises. B manual shutdowns raise overhead and save little; C puts the core API that cannot be interrupted on Spot and ties the interruptible nightly batch to a 3-year Reserved commitment, which is completely backwards; D a self-managed cluster scheduled by hand is almost never the least-operational-overhead answer.
 
 </Quiz>
+
+</ExamMode>
 
 ---
 

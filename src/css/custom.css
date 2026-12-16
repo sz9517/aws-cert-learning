@@ -190,6 +190,164 @@ html[lang='en'] .quiz-opt.wrong::after {
   font-size: 15px;
 }
 
+/* ---------- 模擬考模式 <ExamMode> ---------- */
+/* 開始卡片 */
+.exam-start {
+  background: var(--ifm-background-surface-color);
+  border: 2px solid var(--ifm-color-primary);
+  border-radius: 14px;
+  padding: 22px 24px;
+  margin: 20px 0 28px;
+  text-align: center;
+}
+.exam-start-title {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--ifm-color-primary);
+}
+.exam-start-desc {
+  margin: 8px auto 16px;
+  max-width: 540px;
+  color: var(--ifm-color-emphasis-700);
+  font-size: 15px;
+}
+
+/* 作答中的置頂工具列 */
+.exam-bar {
+  position: sticky;
+  top: var(--ifm-navbar-height, 60px);
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: var(--ifm-background-surface-color);
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: 10px;
+  padding: 10px 16px;
+  margin: 12px 0 24px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+}
+.exam-timer {
+  font-weight: 800;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.exam-timer.low {
+  color: #e63946;
+}
+.exam-progress {
+  color: var(--ifm-color-emphasis-700);
+  font-size: 14px;
+  margin-right: auto;
+}
+
+/* 通用按鈕 */
+.exam-btn {
+  background: var(--ifm-color-emphasis-200);
+  color: var(--ifm-font-color-base);
+  border: 1px solid var(--ifm-color-emphasis-400);
+  padding: 9px 18px;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  font-size: 14px;
+}
+.exam-btn:hover {
+  background: var(--ifm-color-emphasis-300);
+}
+.exam-btn-primary {
+  background: var(--ifm-color-primary);
+  color: #fff;
+  border-color: var(--ifm-color-primary);
+  font-size: 15px;
+}
+.exam-btn-primary:hover {
+  background: var(--ifm-color-primary-dark);
+}
+
+/* 成績卡片 */
+.exam-result {
+  border-radius: 14px;
+  padding: 22px 24px;
+  margin: 12px 0 28px;
+  border: 2px solid var(--ifm-color-emphasis-300);
+  background: var(--ifm-background-surface-color);
+}
+.exam-result.passed {
+  border-color: #2e8555;
+  background: rgba(46, 133, 85, 0.07);
+}
+.exam-result.failed {
+  border-color: #e0893c;
+  background: rgba(224, 137, 60, 0.07);
+}
+.exam-score {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+}
+.exam-score-pct {
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1;
+}
+.exam-score-sub {
+  font-size: 15px;
+  color: var(--ifm-color-emphasis-700);
+}
+.exam-verdict {
+  margin-left: auto;
+  font-weight: 800;
+  font-size: 15px;
+  padding: 4px 12px;
+  border-radius: 999px;
+}
+.exam-verdict.pass {
+  color: #fff;
+  background: #2e8555;
+}
+.exam-verdict.fail {
+  color: #fff;
+  background: #e0893c;
+}
+
+/* 各領域答對率 */
+.exam-domains {
+  margin-top: 18px;
+  display: grid;
+  gap: 10px;
+}
+.exam-domain-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.exam-domain-track {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--ifm-color-emphasis-200);
+  overflow: hidden;
+}
+.exam-domain-fill {
+  height: 100%;
+  border-radius: 999px;
+}
+.exam-domain-fill.ok {
+  background: #2e8555;
+}
+.exam-domain-fill.weak {
+  background: #e0893c;
+}
+.exam-actions {
+  margin-top: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
 /* ---------- 彩色說明框 <Analogy>/<Scenario>/<Cost>/<Vocab> ---------- */
 .cbox {
   border-radius: 12px;

@@ -1,5 +1,6 @@
-import React, {useState} from 'react';
+import React, {useState, useContext, useEffect} from 'react';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
+import ExamContext from '../ExamMode/context';
 
 /**
  * 練習題。先自己點選答案，再按「顯示答案與解析」。
@@ -29,10 +30,31 @@ export default function Quiz({qnum, total, question, options = [], answer, child
   const {i18n} = useDocusaurusContext();
   const en = i18n && i18n.currentLocale === 'en';
 
+  const exam = useContext(ExamContext);
+  const inExam = !!(exam && exam.inExam);
+
   const multi = Array.isArray(answer);
   const answers = multi ? answer : [answer];
   const [selected, setSelected] = useState(multi ? [] : null);
-  const [revealed, setRevealed] = useState(false);
+  const [localRevealed, setLocalRevealed] = useState(false);
+  // 考試模式：答案由母層 ExamMode 的「交卷」統一揭曉；一般模式：自己按鈕揭曉。
+  const revealed = inExam ? exam.submitted : localRevealed;
+
+  // 判斷這題是否答對 / 已作答
+  const answered = multi ? selected.length > 0 : selected != null;
+  const correct = multi
+    ? selected.length === answers.length && answers.every((a) => selected.includes(a))
+    : selected === answer;
+
+  // 考試模式下把作答狀態回報給母層，並在「重新作答」時清空已選
+  useEffect(() => {
+    if (inExam) exam.report(qnum, {answered, correct});
+  }, [inExam, qnum, answered, correct, exam]);
+
+  useEffect(() => {
+    if (inExam) setSelected(multi ? [] : null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inExam ? exam.attempt : 0]);
 
   const isSelected = (i) => (multi ? selected.includes(i) : selected === i);
 
@@ -58,8 +80,13 @@ export default function Quiz({qnum, total, question, options = [], answer, child
     }
   }
 
+  // 考試模式 + 「只看答錯」：答對的題先收起來
+  if (inExam && exam.submitted && exam.reviewWrongOnly && correct) {
+    return null;
+  }
+
   return (
-    <div className={`quiz${revealed ? ' revealed' : ''}`}>
+    <div className={`quiz${revealed ? ' revealed' : ''}${inExam ? ' in-exam' : ''}`}>
       {qnum != null && <div className="quiz-num">{numLabel}</div>}
       <div className="quiz-q">{question}</div>
       {options.map((opt, i) => {
@@ -76,9 +103,11 @@ export default function Quiz({qnum, total, question, options = [], answer, child
         );
       })}
       {!revealed ? (
-        <button className="quiz-btn" onClick={() => setRevealed(true)}>
-          {en ? 'Show answer & explanation' : '顯示答案與解析'}
-        </button>
+        !inExam && (
+          <button className="quiz-btn" onClick={() => setLocalRevealed(true)}>
+            {en ? 'Show answer & explanation' : '顯示答案與解析'}
+          </button>
+        )
       ) : (
         <div className="quiz-explain">{children}</div>
       )}

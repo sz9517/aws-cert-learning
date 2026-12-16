@@ -5,11 +5,13 @@ import Term from '@site/src/components/Term';
 import Quiz from '@site/src/components/Quiz';
 import {Flashcard, Flashcards} from '@site/src/components/Flashcard';
 import {Analogy, Scenario, Cost, Vocab, Refs} from '@site/src/components/Boxes';
+import ExamMode from '@site/src/components/ExamMode';
 
 export default {
   ...MDXComponents,
   Term,
   Quiz,
+  ExamMode,
   Flashcard,
   Flashcards,
   Analogy,

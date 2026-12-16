@@ -5,7 +5,7 @@ title: Full Mock Exam B (65 questions)
 
 # SAA-C03 Full Mock Exam B (65 questions)
 
-This is the **second** full-length mock: the questions are entirely different from the first one, meant to add practice volume and test whether it has all come together. 65 questions across all four domains, with question style and weighting modeled on SAA-C03. Pick your answer first, then click "**Show answer & explanation**" to compare. All questions are **original**, written in the official style (scenario stems + qualifiers + some multiple-answer), and are **not real exam questions**.
+This is the **second** full-length mock: the questions are entirely different from the first one, meant to add practice volume and test whether it has all come together. 65 questions across all four domains, with question style and weighting modeled on SAA-C03. Click Start above to begin the timer, answer every question, then hit Submit to see your score and a per-domain breakdown; after submitting you can toggle "Review wrong answers only" to study your misses. All questions are **original**, written in the official style (scenario stems + qualifiers + some multiple-answer), and are **not real exam questions**.
 
 :::info[Suggested exam conditions]
 - **Count / time**: 65 questions, suggested limit of **130 minutes** (about 2 minutes per question).
@@ -18,6 +18,13 @@ This is the **second** full-length mock: the questions are entirely different fr
 :::tip[How to answer]
 Circle the **qualifier** in the stem first (most cost-effective, least operational overhead, highly available, most secure, real-time, lowest latency...), then eliminate options. Guess and flag anything you are stuck on, and bank the points you know first. Review the keyword-to-answer reflexes in the [Exam Cram Sheet](./cram.md) if needed.
 :::
+
+<ExamMode time={130} pass={72} domains={[
+  {name: 'Domain 1 Secure Architectures', from: 1, to: 20},
+  {name: 'Domain 2 Resilient Architectures', from: 21, to: 37},
+  {name: 'Domain 3 High-Performing Architectures', from: 38, to: 52},
+  {name: 'Domain 4 Cost-Optimized Architectures', from: 53, to: 65},
+]}>
 
 ## Domain 1 · Design Secure Architectures (Q1-20)
 
@@ -1207,6 +1214,8 @@ Finding waste like unattached EBS and idle Elastic IPs is exactly what **Trusted
 This is a composite scenario, mapped item by item: a steady always-on order API means **Savings Plans or RI** to lock in a discount; interruptible and deferrable nightly compute means **Spot** (up to about 90 percent off); the intermittent, off-peak-idle internal database means **Aurora Serverless v2** (scales down when idle); and old audit files retained by law and almost never retrieved means **S3 Lifecycle to Glacier Deep Archive**. All of this is configuration changes with nothing extra to run, so operational overhead barely increases. B manual shutdowns are high overhead and not cost-effective; C puts the non-interruptible API on Spot and binds interruptible nightly compute to a 3-year reservation, exactly backwards; D a self-managed cluster scheduled by hand is almost never the lowest-operational-overhead answer.
 
 </Quiz>
+
+</ExamMode>
 
 ---
 
