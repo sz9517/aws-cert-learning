@@ -22,9 +22,9 @@ This lab assumes you've already done the prep:
 :::
 
 :::warning[💸 This lab is different: it will likely cost you a little]
-The EC2 + S3 lab stayed inside the Free Tier, but **RDS is much easier to push past the Free Tier**, so set your expectations:
+The EC2 + S3 lab costs very little, but **RDS costs more and uses up your credits faster**, so set your expectations:
 
-- The RDS Free Tier has a **monthly cap (about 750 hours of a single-AZ `db.t3.micro` / `db.t4g.micro` plus 20 GB of storage)**. The moment you **enable Multi-AZ you are running two instances**, which can eat through that cap and start billing you.
+- On accounts created since 2025-07-15, RDS usage is paid from your **Free Tier credits** (the "750 free hours a month of a single-AZ `db.t3.micro` plus 20 GB of storage" in older material applies only to accounts created before that, and only for their first 12 months). The moment you **enable Multi-AZ you are running two instances**, which uses up the credits twice as fast.
 - Even at the smallest size and even if you leave it running for only a few hours, this lab **may produce a small charge**. Think of it as "paying a little for one real experience" — decide for yourself.
 - To keep costs down: **create it as single-AZ first, confirm you know the steps, then switch it to Multi-AZ**; or finish and delete the whole thing **within an hour or two**.
 
@@ -33,7 +33,7 @@ The one rule that matters most: **delete it when you're done — don't let it qu
 
 ## In plain words: what is Multi-AZ, and how is it different from a Read Replica?
 
-- **Multi-AZ**: a **synchronously replicated** standby in **another Availability Zone in the same Region** (a write isn't "done" until both copies succeed). You **can't read from it** under normal operation — it just stands by. If the primary goes down, RDS **fails over automatically**, promoting the standby to the new primary. Its purpose is **high availability**.
+- **Multi-AZ**: a **synchronously replicated** standby in **another Availability Zone in the same Region** (a write isn't "done" until both copies succeed). You **can't read from it** under normal operation (except in a Multi-AZ DB cluster, whose 2 standbys are readable) — it just stands by. If the primary goes down, RDS **fails over automatically**, promoting the standby to the new primary. Its purpose is **high availability**.
 - **Read Replica**: one or more **asynchronous** copies used specifically to **spread out read traffic**. It does **not** fail over automatically (if the primary dies it won't take over on its own). Its purpose is **scaling reads**.
 
 Remember it in one line: **Multi-AZ guards against "going down"; a Read Replica solves "reads are too slow."** The exam loves to blur these two together.
@@ -73,7 +73,7 @@ You can also pick **Single-AZ** in step 6 first, get the database up, confirm yo
 lab5-multiaz.abcd1234.ap-northeast-1.rds.amazonaws.com
 ```
 
-14. On the **Configuration** tab, confirm **Multi-AZ: Yes**, and note the **Availability Zone the primary is currently in (e.g. ap-northeast-1a)** — after the failover this will change to the other one.
+14. On the **Configuration** tab, confirm **Multi-AZ: Yes**, then go back to the **Connectivity & security** tab and note the **Availability Zone the primary is currently in (e.g. ap-northeast-1a)** — after the failover this will change to the other one.
 
 :::note[🤔 Why note the endpoint and not the IP?]
 Every RDS instance has its own underlying IP, but during a failover the primary **moves entirely to a different machine** whose IP is not the same as the old one — so if you hard-code an IP in your application, it stops connecting after a failover. The **endpoint is a fixed DNS name that never changes**, and RDS quietly repoints it at whatever the current primary is. So you always connect to the endpoint and let RDS handle "which machine is the primary right now" — which is exactly what Step 3 verifies.
@@ -92,10 +92,10 @@ You can't schedule a real AZ outage to test with, but "Reboot with failover" eff
 15. In the database list, select your instance → **Actions › Reboot**.
 16. In the dialog that appears, **check "Reboot with failover"** → confirm.
 17. Watch the **Status** change to `Rebooting`, then return to `Available`.
-18. Click into the database → look at the **Events** tab, where you'll see entries like **"Multi-AZ instance failover started / completed"**, proving a failover really did happen.
-19. Back on the **Configuration** tab, check the **Availability Zone** — the primary has now **moved to the other AZ (e.g. from ap-northeast-1a to ap-northeast-1c)** — yet your **endpoint hasn't changed one character**.
+18. Click into the database → look at the **Logs & events** tab, where you'll see entries like **"Multi-AZ instance failover started / completed"**, proving a failover really did happen.
+19. Back on the **Connectivity & security** tab, check the **Availability Zone** — the primary has now **moved to the other AZ (e.g. from ap-northeast-1a to ap-northeast-1c)** — yet your **endpoint hasn't changed one character**.
 
-**What you should see**: the Events tab shows two entries, `failover started` and `completed`; the Configuration tab's AZ has **switched to the other one** (the AZ you noted in Step 2 is now different); the endpoint DNS name is **unchanged, character for character**. The whole switch takes about **60 to 120 seconds**, and during that window the connection **drops briefly** (it is not zero-downtime — see the pitfalls below).
+**What you should see**: the Logs & events tab shows two entries, `failover started` and `completed`; the AZ on the Connectivity & security tab has **switched to the other one** (the AZ you noted in Step 2 is now different); the endpoint DNS name is **unchanged, character for character**. The whole switch takes about **60 to 120 seconds**, and during that window the connection **drops briefly** (it is not zero-downtime — see the pitfalls below).
 
 :::info[🎯 This is the whole point of Multi-AZ: the endpoint doesn't change]
 Notice what just happened: the primary actually switched to **a different machine in a different Availability Zone**, but the **endpoint you connect to didn't change at all**. Under the hood RDS repointed that endpoint at the new primary. This means your **application doesn't need to change its connection string or be redeployed** — the failover is nearly invisible to the app. That's exactly why Multi-AZ is such a clean high-availability solution.
@@ -106,6 +106,9 @@ Notice what just happened: the primary actually switched to **a different machin
 For an even more concrete feel, connect from an EC2 instance in the same VPC (remember to let the RDS security group accept the database port from that EC2 — MySQL's default is 3306):
 
 ```bash
+# Amazon Linux 2023 has no mysql client, so install one first (it gives you the mysql command)
+$ sudo dnf install -y mariadb105
+
 # From the EC2, connect to MySQL using the endpoint (swap in your endpoint and username)
 $ mysql -h lab5-multiaz.abcd1234.ap-northeast-1.rds.amazonaws.com -u admin -p
 
@@ -123,13 +126,13 @@ These four are the most common misunderstandings in this lab — and the ones mo
 - **Thinking Multi-AZ can share read traffic**: **it can't.** The standby serves **no reads at all** under normal operation — it just stands by. Spreading out read traffic is the job of a **Read Replica**. Confusing these two is the most common exam trap.
 - **Thinking failover is zero-downtime**: **it isn't.** You just watched the switch take **60 to 120 seconds**, during which the connection **drops briefly**. Multi-AZ guarantees "recovers quickly on its own," not "never disconnects" — your app still needs **retry/reconnect logic** to ride through it smoothly.
 - **Hard-coding an IP in the app instead of using the endpoint**: after a failover the primary is a different machine with a different IP, so a hard-coded IP stops connecting. **Always connect to the endpoint** and let RDS point it at the current primary.
-- **Finishing without deleting the RDS, so it keeps billing you**: RDS **bills you as long as the instance exists**, and Multi-AZ is **double**, and "stopping" barely saves anything. This is the biggest difference from the EC2 + S3 lab — be sure to follow the cleanup steps below to **delete the instance (and skip the final snapshot)**.
+- **Finishing without deleting the RDS, so it keeps billing you**: RDS **bills you as long as the instance exists**, and Multi-AZ is **double**, and "stopping" only pauses the instance-hour charge: storage is still billed, and the instance starts again by itself after 7 days. This is the biggest difference from the EC2 + S3 lab — be sure to follow the cleanup steps below to **delete the instance (and skip the final snapshot)**.
 :::
 
 ## The most important step: clean up so you don't get billed
 
 :::warning[🧹 Delete the RDS instance when you're done! Multi-AZ is two instances — leaving it running keeps billing you]
-Unlike EC2, "stopping" RDS doesn't save you much — **as long as the instance exists it's billing you**, and Multi-AZ is double. Make sure you delete it:
+After you "stop" RDS, storage is still billed, and after 7 days the instance starts again by itself and full billing resumes — **as long as the instance exists it's billing you**, and Multi-AZ is double. Make sure you delete it:
 
 **1. Delete the RDS instance**
 - Go to `RDS` → database list → select `lab5-multiaz` → **Actions › Delete**.
@@ -148,13 +151,13 @@ Unlike EC2, "stopping" RDS doesn't save you much — **as long as the instance e
 
 <Cost title="💰 Cost reminder">
 
-The biggest difference between this lab and the EC2 + S3 one is that **RDS easily exceeds the Free Tier**. The 750 free hours are counted for a **single-AZ** instance, so once you enable **Multi-AZ you're running two instances** and may start getting billed right away. Even at the smallest `db.t3.micro` / `db.t4g.micro` size, and even for only a few hours, this lab **may still produce a small charge**. To save money, **create it single-AZ first, test the failover, then delete it**, and **delete the instance the moment you're done (skipping the final snapshot)**. In one line: **if you turn it on, remember to turn it off.**
+The biggest difference between this lab and the EC2 + S3 one is that **RDS costs more and uses up your credits faster**. Once you enable **Multi-AZ you're running two instances**, and the cost is about twice that of single-AZ. Even at the smallest `db.t3.micro` / `db.t4g.micro` size, and even for only a few hours, this lab **may still produce a small charge**. To save money, **create it single-AZ first, switch it to Multi-AZ, test the failover, then delete it**, and **delete the instance the moment you're done (skipping the final snapshot)**. In one line: **if you turn it on, remember to turn it off.**
 
 </Cost>
 
 ## What this means for the exam
 
-Domain 2, "Design high-availability architectures," tests this comparison almost every time — and it's designed to trip you up:
+Domain 2, "Design Resilient Architectures," tests this comparison almost every time — and it's designed to trip you up:
 
 - When a question says "**improve availability / automatic failover / stay up even if a data center fails / minimize downtime**" → choose **<Term en="Multi Availability Zone" desc="A live, synchronous standby in another AZ in the same Region; fails over automatically when the primary fails, and the endpoint stays the same.">Multi-AZ</Term>**.
 - When a question says "**too much read traffic / reporting queries are dragging the database down / offload reads from the primary**" → choose a **<Term en="Read Replica" desc="A read-only, asynchronously replicated copy of the database used to spread query traffic; it does not fail over automatically.">Read Replica</Term>**.

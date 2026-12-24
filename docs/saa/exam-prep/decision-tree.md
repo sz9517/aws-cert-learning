@@ -13,7 +13,7 @@ title: 服務選型決策樹
 
 ## 運算選型
 
-<Term en="Compute" desc="運算服務：決定你的程式碼跑在哪裡" />。先問「要不要自己掌控作業系統」。
+<Term en="Compute" desc="運算服務：決定你的程式碼跑在哪裡">運算服務</Term>。先問「要不要自己掌控作業系統」。
 
 - 要完整控制 OS、長時間執行、特殊環境？→ **EC2**
 - 事件驅動、短任務、按執行付費、最少維運？→ **Lambda**
@@ -56,12 +56,12 @@ title: 服務選型決策樹
 
 先問「要關聯式（SQL）還是非關聯式（NoSQL）」。
 
-- 關聯式、交易型（<Term en="OLTP" desc="線上交易處理，重視即時讀寫一筆筆交易" />）、標準需求？→ **RDS**
-- 關聯式，但要更高效能、更高可用或全球讀寫？→ **Aurora**
+- 關聯式、交易型（<Term en="Online Transaction Processing" desc="線上交易處理，重視即時讀寫一筆筆交易">OLTP</Term>）、標準需求？→ **RDS**
+- 關聯式，但要更高效能、更高可用或全球就近讀取？→ **Aurora**
 - NoSQL、鍵值、超大規模、個位數毫秒、無伺服器？→ **DynamoDB**
 - 要記憶體快取、減輕資料庫壓力？→ **ElastiCache**
 - 專門幫 DynamoDB 把毫秒變微秒的讀取快取？→ **DAX**
-- 資料倉儲、<Term en="OLAP" desc="線上分析處理，重視大量資料的彙總分析報表" /> 分析報表？→ **Redshift**
+- 資料倉儲、<Term en="Online Analytical Processing" desc="線上分析處理，重視大量資料的彙總分析報表">OLAP</Term> 分析報表？→ **Redshift**
 
 ```text
 資料庫需求
@@ -79,7 +79,7 @@ title: 服務選型決策樹
 
 先問「這是點對點緩衝、一對多廣播、即時串流，還是依規則路由事件」。
 
-- 要解耦、緩衝、削峰，一則訊息被消費一次？→ **SQS**
+- 要解耦、緩衝、削峰，一則訊息由一個消費者處理？→ **SQS**
 - 要一對多、把同一則訊息扇出給多個訂閱者？→ **SNS**
 - 要即時串流、可保留與重播、要保順序？→ **Kinesis**
 - 要事件匯流排、依規則把事件路由到不同目標？→ **EventBridge**
@@ -139,7 +139,7 @@ title: 服務選型決策樹
 先問「要撐的是單一 AZ 故障，還是整個 Region 故障」。
 
 - 要抵抗單一 AZ 故障、在同區域內維持服務？→ **跨多 AZ 部署**：ALB + Auto Scaling Group + RDS Multi-AZ
-- 要抵抗整個 Region 故障？→ 依 <Term en="RTO" desc="復原時間目標：可以接受停機多久" /> 與 <Term en="RPO" desc="復原點目標：可以接受遺失多少資料" /> 的嚴格程度，由便宜到貴選一種 DR 策略：
+- 要抵抗整個 Region 故障？→ 依 <Term en="Recovery Time Objective" desc="復原時間目標：可以接受停機多久">RTO</Term> 與 <Term en="Recovery Point Objective" desc="復原點目標：可以接受遺失多少資料">RPO</Term> 的嚴格程度，由便宜到貴選一種 DR 策略：
   - RTO／RPO 可以很寬鬆、最省錢？→ **Backup & Restore（備份還原）**
   - 要快一點，保留最小核心？→ **Pilot Light（指示燈）**
   - 要更快，跑一個縮小版環境隨時待命？→ **Warm Standby（暖備）**
@@ -159,14 +159,14 @@ title: 服務選型決策樹
 
 先問「搬的是大量資料、持續的地端儲存、線上檔案同步，還是資料庫」。
 
-- PB 等級資料、頻寬不足、用網路搬太久？→ **Snowball**
+- PB 等級資料、頻寬不足、用網路搬太久？→ **Data Transfer Terminal**（自帶儲存裝置到 AWS 據點高速上傳）或 **Direct Connect + DataSync**（舊考題的答案是寄實體裝置的 **Snowball**，2025-11-07 起已不開放新客戶）
 - 地端要持續用雲端儲存、想取代實體磁帶？→ **Storage Gateway**
 - 要在網路上大量、持續同步檔案到 AWS？→ **DataSync**
 - 要遷移資料庫（含不同引擎的異質遷移）？→ **DMS**（異質遷移再搭 **SCT** 轉換結構）
 
 ```text
 遷移需求
-├─ PB 級資料 + 頻寬不足 ───────────────────→ Snowball
+├─ PB 級資料 + 頻寬不足 ───────────────────→ Data Transfer Terminal（舊考題：Snowball）
 ├─ 地端持續用雲端儲存／取代磁帶 ───────────→ Storage Gateway
 ├─ 線上大量檔案同步 ─────────────────────→ DataSync
 └─ 資料庫遷移

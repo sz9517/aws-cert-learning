@@ -47,8 +47,8 @@ AWS 的答案是：**依資料模型與效能需求選對資料庫**——要標
 
 | 類型 | 資料模型 | 效能／規模 | 維運 | 最適合 |
 | --- | --- | --- | --- | --- |
-| **RDS** | 關聯式（MySQL、PostgreSQL、MariaDB、Oracle、SQL Server） | 一般～中大型，可加讀取複本 | 託管（AWS 顧備份/修補） | 要標準 SQL、傳統應用、想省維運 |
-| **Aurora** | 關聯式（相容 MySQL / PostgreSQL） | 比 RDS 更高（官方宣稱 MySQL 約 5 倍吞吐），儲存自動擴展到 128 TB | 託管，且自動擴展更省心 | 要關聯式但需要更高效能／更大吞吐 |
+| **RDS** | 關聯式（MySQL、PostgreSQL、MariaDB、Oracle、SQL Server、Db2） | 一般～中大型，可加讀取複本 | 託管（AWS 顧備份/修補） | 要標準 SQL、傳統應用、想省維運 |
+| **Aurora** | 關聯式（相容 MySQL / PostgreSQL） | 比 RDS 更高（官方宣稱 MySQL 約 5 倍吞吐），儲存自動擴展，最大 256 TiB（舊教材常寫 128 TB） | 託管，且自動擴展更省心 | 要關聯式但需要更高效能／更大吞吐 |
 | **DynamoDB** | NoSQL（鍵值 / 文件） | 幾乎無上限，個位數毫秒延遲 | 無伺服器（Serverless），完全不用管機器 | 超大規模、鍵值查詢、流量忽高忽低 |
 
 <Term en="Relational Database Service" desc="AWS 託管的關聯式資料庫服務，支援 MySQL、PostgreSQL 等引擎。">RDS</Term> 的強項是「**標準又省事**」：你熟悉的 MySQL/PostgreSQL 原封不動搬上雲，備份、修補、硬體全交給 AWS。<Term en="Amazon Aurora" desc="AWS 自家關聯式引擎，相容 MySQL/PostgreSQL，效能更高、儲存自動擴展。">Aurora</Term> 則是「**同樣的 SQL、更強的引擎**」：相容既有應用，但吞吐更高、儲存隨用量自動長大，不用手動擴容。<Term en="Amazon DynamoDB" desc="AWS 全託管 NoSQL 鍵值資料庫，個位數毫秒延遲、無伺服器。">DynamoDB</Term> 走完全不同的路：放棄複雜的表格關聯，換來**超大規模下依然個位數毫秒**的穩定延遲，而且**無伺服器**，流量暴增也自動擴展。
@@ -85,13 +85,13 @@ AWS 的答案是：**依資料模型與效能需求選對資料庫**——要標
 ### RDS：要關聯式、要標準、要省維運的「安全牌」
 
 - **為什麼是它**：你已經有一套跑在 MySQL／PostgreSQL／Oracle／SQL Server 的應用，想上雲又不想自己顧機器。RDS 讓你**幾乎原封不動**搬過來，備份、修補、Multi-AZ 都變成勾選項。
-- **優點**：相容性最廣（五種引擎）、生態與工具成熟、學習成本低、單機有 Free Tier。
-- **缺點**：儲存要**事先配置**、單庫寫入效能有上限、垂直擴展（換更大機型）有天花板、故障切換比 Aurora 慢。
-- **何時反而別用**：需要極高吞吐／自動擴展儲存（→ Aurora）；或根本是超大規模鍵值場景（→ DynamoDB）。
+- **優點**：相容性最廣（六種引擎）、生態與工具成熟、學習成本低、練習可用 Free Tier 或新帳號抵用金。
+- **缺點**：儲存要**事先配置**（可開自動擴展，但要先設上限）、單庫寫入效能有上限、垂直擴展（換更大機型）有天花板、故障切換比 Aurora 慢。
+- **何時反而別用**：需要極高吞吐、又要儲存自己長大完全不用管（→ Aurora）；或根本是超大規模鍵值場景（→ DynamoDB）。
 
 ### Aurora：關聯式但要「更快、更大、更不用操心」
 
-- **為什麼是它**：和 RDS **一樣講 SQL、相容既有應用**，但 AWS 重寫了儲存層——官方宣稱 MySQL 約 5 倍、PostgreSQL 約 3 倍吞吐，**儲存自動擴展到 128 TB**、6 份副本跨 3 個 AZ、故障切換通常**30 秒內**。
+- **為什麼是它**：和 RDS **一樣講 SQL、相容既有應用**，但 AWS 重寫了儲存層——官方宣稱 MySQL 約 5 倍、PostgreSQL 約 3 倍吞吐，**儲存自動擴展到 256 TiB**、6 份副本跨 3 個 AZ、故障切換通常**30 秒內**。
 - **優點**：高效能、儲存免手動擴容、復原快、支援 **Aurora Serverless v2**（依負載自動伸縮運算，流量忽高忽低也划算）、**Global Database** 跨區災備與低延遲讀。
 - **缺點**：比同規格 RDS **貴**；只相容 MySQL／PostgreSQL（沒有 Oracle／SQL Server）；仍是關聯式，解決不了「超大規模鍵值」的本質問題。
 - **何時反而別用**：你只是小型應用、流量平穩，RDS 就夠且更便宜；或你要的是 NoSQL 的無限水平擴展（→ DynamoDB）。
@@ -123,11 +123,11 @@ RDS／Aurora 的寫入**本質上是垂直擴展**（靠換更大機型、單一
 
 | 需求關鍵字 | 該選的服務 | 為什麼 |
 | --- | --- | --- |
-| **極低延遲快取、session、排行榜、減輕 DB 讀取** | <Term en="Amazon ElastiCache" desc="AWS 託管的記憶體快取服務，支援 Redis/Memcached，微秒級延遲，常放在資料庫前面擋讀取。">ElastiCache</Term>（Redis／Memcached） | 記憶體快取，**微秒級**延遲；擋在 DB 前面吸收熱點讀取 |
+| **極低延遲快取、session、排行榜、減輕 DB 讀取** | <Term en="Amazon ElastiCache" desc="AWS 託管的記憶體快取服務，支援 Valkey/Redis OSS/Memcached，微秒級延遲，常放在資料庫前面擋讀取。">ElastiCache</Term>（Valkey／Redis OSS／Memcached） | 記憶體快取，**微秒級**延遲；擋在 DB 前面吸收熱點讀取 |
 | **大量歷史資料做分析／報表／OLAP、複雜聚合查詢** | <Term en="Amazon Redshift" desc="AWS 的雲端資料倉儲，為大規模分析查詢（OLAP）最佳化，用欄式儲存跑複雜聚合。">Redshift</Term> | 資料倉儲，欄式儲存、為**掃大量資料做分析**最佳化（不是即時交易 OLTP） |
 | **圖形關聯：社群關係、推薦、詐欺偵測** | Amazon Neptune | 圖形資料庫，為「關係遍歷」而生 |
 | **文件型 JSON、相容 MongoDB** | Amazon DocumentDB | 文件資料庫，MongoDB 相容 |
-| **時間序列：IoT 感測、監控指標** | Amazon Timestream | 為時序資料最佳化 |
+| **時間序列：IoT 感測、監控指標** | Amazon Timestream for InfluxDB | 為時序資料最佳化（原本的 Timestream for LiveAnalytics 已不收新客戶） |
 
 :::tip[💡 考試重點：別被「資料庫」三個字綁死]
 - 看到 **「減輕資料庫負載、極低延遲、session／排行榜／熱門商品快取」** → **ElastiCache**（不是加 Read Replica，也不是換 DynamoDB）。
@@ -149,7 +149,7 @@ RDS／Aurora 的寫入**本質上是垂直擴展**（靠換更大機型、單一
 - 題目講 **要比 RDS 更高效能／更大吞吐的關聯式，儲存自動擴展** → **Aurora**
 - 題目講 **超大規模、鍵值查詢、個位數毫秒延遲、無伺服器彈性** → **DynamoDB**
 - 題目講 **讀取流量太大拖垮主庫、要擴展讀取效能** → 加 **Read Replica** 分攤讀取（注意：高可用才是 Multi-AZ）
-- 題目講 **全球多區、低延遲讀寫** → **DynamoDB Global Tables** 或 **Aurora Global Database**
+- 題目講 **全球多區、各區都要低延遲讀寫** → **DynamoDB Global Tables**；關聯式、其他區只要低延遲**讀取**（寫入集中在主區域）→ **Aurora Global Database**
 :::
 
 ## 運作流程圖解
@@ -203,7 +203,7 @@ $ aws rds describe-db-instances \
 
 <Cost>
 
-RDS／Aurora 的 Read Replica **每個都是一台要獨立計費的執行個體**，開越多越貴；DynamoDB 則是**按讀寫容量與儲存量計費**，沒在用時用「隨需（On-Demand）」模式幾乎不花錢。練習完記得**刪掉測試用的複本與資料庫執行個體**。RDS 單機有 Free Tier（`db.t3.micro`、一定時數），但複本不在免費額度內，用完就刪最保險。
+RDS／Aurora 的 Read Replica **每個都是一台要獨立計費的執行個體**，開越多越貴；DynamoDB 則是**按讀寫容量與儲存量計費**，沒在用時用「隨需（On-Demand）」模式幾乎不花錢。練習完記得**刪掉測試用的複本與資料庫執行個體**。RDS 單機的 12 個月 Free Tier（`db.t3.micro`、一定時數）只適用 2025-07-15 前建立的帳號，而且複本不在免費額度內；之後的新帳號改用抵用金，用完就刪最保險。
 
 </Cost>
 

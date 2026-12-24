@@ -95,7 +95,7 @@ Many people's first reaction is "they are both AWS global acceleration — aren'
 ### Why Global Accelerator (and not CloudFront)?
 
 - **Problem it solves**: the connection path itself is slow and unstable (over the congested public internet), and the content **cannot be cached** (every packet must reach the backend). GA gives you fixed anycast IPs and puts traffic onto **AWS's private network** the moment it gets on the road.
-- **Edge over CloudFront**: supports **TCP/UDP** (CloudFront does not), gives you **2 fixed anycast IPs** (CloudFront gives a DNS name that changes), and cross-Region automatic failover.
+- **Edge over CloudFront**: supports **TCP/UDP** (CloudFront does not), gives you **2 fixed anycast IPs** (CloudFront gives a DNS name by default, and the IPs behind it change), and cross-Region automatic failover.
 - **Pros**: works for non-HTTP, fixed IPs make allow-listing easy, a shorter steadier path, second-scale Regional failover.
 - **Cons/limits**: **does not cache** (cannot lower origin load or cut transfer costs), has a **fixed hourly charge** with no free allowance, and is not the cheapest answer for cacheable website content.
 - **When NOT to use it**: your content actually **can be cached** (sites, video, static assets) — then CloudFront is both faster and cheaper, and GA just costs more without the caching benefit.
@@ -113,7 +113,7 @@ You can also **stack them**: CloudFront in front caching HTTP content, with GA a
 | --- | --- | --- |
 | Core mechanism | **Caches content** at edge locations | **Accelerates the path** (over AWS's private network) |
 | Protocol | Mainly HTTP/HTTPS (sites, video) | **TCP/UDP** (gaming, VoIP, IoT, etc.) |
-| Public IP | Gives a DNS name (IP changes) | **2 fixed anycast IPs** |
+| Public IP | Gives a DNS name by default (IPs change; Anycast static IPs must be requested separately) | **2 fixed anycast IPs** |
 | Caching | ✅ Caches | ❌ Does not cache |
 | Best for | Static assets, media streaming, cacheable sites | Non-HTTP real-time traffic, needs a fixed IP, no caching |
 
@@ -154,7 +154,7 @@ You put a company site (HTML/CSS/images/video) straight on a Tokyo S3 bucket, pu
 3. For **Origin**, pick your S3 bucket; enable **OAC (Origin Access Control)** so the outside world can only reach S3 through CloudFront, and S3 itself stays private.
 4. Set **Viewer protocol policy** to `Redirect HTTP to HTTPS`, forcing the edge to use HTTPS.
 5. (Advanced) Attach a rule set under the **WAF** option to block common attacks at the edge. Create the distribution.
-6. Once created, copy CloudFront's domain name (`xxxx.cloudfront.net`) into a browser. The first load fetches from S3; afterward, users in the same region hit the edge cache directly — **fast, and S3's data-transfer-out drops sharply**.
+6. Once created, copy CloudFront's domain name, add the file name (`xxxx.cloudfront.net/index.html`), and open it in a browser; to open the home page with the domain alone, set `index.html` as the **default root object**. The first load fetches from S3; afterward, users in the same region hit the edge cache directly — **fast, and S3's data-transfer-out drops sharply**.
 
 ```bash
 # View a CloudFront distribution's config and status

@@ -57,7 +57,7 @@ A <Term en="Region" desc="A geographic block of AWS infrastructure somewhere in 
 
 | Consideration | Plain explanation | Example |
 | --- | --- | --- |
-| **Latency (proximity)** | Pick the Region closest to your users for the fastest connection | Customers in Taiwan → choose Tokyo or Singapore |
+| **Latency (proximity)** | Pick the Region closest to your users for the fastest connection | Customers in Taiwan → choose Taipei (`ap-east-2`, enable it first) or Tokyo |
 | **Compliance / data residency** | Some laws require data to stay within specific borders | EU data is often required to live in a European Region |
 | **Price** | The same service can cost differently per Region | Some Regions have lower unit prices |
 | **Service availability** | New services don't launch in every Region at once | Want a new feature? Check whether that Region has it |
@@ -113,7 +113,7 @@ With Edge Locations: after the video is watched once, it's **cached at an Edge L
 No money needed — just explore the UI to feel these three layers:
 
 1. Log in to the AWS console and look at the Region selector in the **top-right corner** (it shows something like "Tokyo" or "N. Virginia").
-2. Open it and try **switching to a different Region** (say, from Tokyo to Singapore). You'll notice the instances and buckets you saw in Tokyo have "disappeared" over in Singapore — because **Regions are independent**, which is exactly the key point above.
+2. Open it and try **switching to a different Region** (say, from Tokyo to Singapore). You'll notice the instances you saw in Tokyo have "disappeared" over in Singapore — because **Regions are independent**, which is exactly the key point above. (The S3 console is an exception: its bucket list shows buckets from every Region, but each bucket's data still lives only in its own Region.)
 3. Switch back to the Region you want to use. Go to the search bar, type `EC2` to open the service, and when you start creating an instance, the "Availability Zone" dropdown in the network settings shows **which AZs this Region currently has** (e.g. `ap-northeast-1a`, `1c`, `1d`).
 
 You can also use the CLI to list the AZs in a Region directly (no charge):
@@ -133,7 +133,7 @@ See that? Tokyo alone has several AZs for you to deploy "across data centers".
 
 :::warning[🚑 Common pitfalls & misconceptions]
 - **Wrong Region, can't find your resources**: you launch an instance in Tokyo, then switch the console to Singapore to look for it — of course it's "not there". Regions are independent, so always check which Region is selected in the top-right. Worse, if you accidentally create things in both, **you get billed in both**.
-- **Wrong Region, slow connections**: your customers are in Taiwan but you launched servers in a US Region, so every connection circles the globe — **it's not your code that's slow, it's the Region being too far away**. Moving resources to a nearby Region (Tokyo/Singapore) usually fixes it instantly.
+- **Wrong Region, slow connections**: your customers are in Taiwan but you launched servers in a US Region, so every connection circles the globe — **it's not your code that's slow, it's the Region being too far away**. Moving resources to a nearby Region (Taipei/Tokyo) usually fixes it instantly.
 - **Wrong Region, possible compliance breach**: some data (e.g. EU personal data) is legally required to stay within specific borders. Carelessly picking a Region on another continent can **violate data-residency rules**. When personal data or compliance is involved, check the Region first.
 - **Assuming every service is in every Region**: new services and features often **launch in just a few Regions first**. If you follow a tutorial and can't find a service, it's probably not your mistake — **your Region just doesn't have it yet**. Switch Regions or check the official service-by-Region table.
 - **Treating an AZ as a Region**: `ap-northeast-1` is a Region; `ap-northeast-1a` is one AZ inside it. "Across AZs" means spreading across different data centers **within the same Region** (for high availability); "across Regions" means spanning **another geographic block** (for disaster recovery or proximity). They are not the same thing — don't mix them up.

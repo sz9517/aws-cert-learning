@@ -100,11 +100,11 @@ The same strategy names have different entry points across AWS services. DVA wil
 | **EC2/On-Premises** | `CodeDeployDefault.AllAtOnce` | Replace everything at once (in-place, all at once) |
 | | `CodeDeployDefault.HalfAtATime` | Replace half at a time (rolling) |
 | | `CodeDeployDefault.OneAtATime` | Replace one instance at a time (most conservative rolling) |
-| **Lambda/ECS** | `CodeDeployDefault.LambdaCanary10Percent5Minutes` | Shift 10% first, wait 5 minutes, then the rest (canary) |
+| **Lambda** | `CodeDeployDefault.LambdaCanary10Percent5Minutes` | Shift 10% first, wait 5 minutes, then the rest (canary) |
 | | `CodeDeployDefault.LambdaLinear10PercentEvery1Minute` | Add 10% every minute (linear) |
 | | `CodeDeployDefault.LambdaAllAtOnce` | Shift all at once |
 
-The naming is easy to read: **`platform + Canary/Linear/AllAtOnce + percentage + time`**. `Canary10Percent5Minutes` means "10% first, wait 5 minutes, then shift the rest".
+The naming is easy to read: **`platform + Canary/Linear/AllAtOnce + percentage + time`**. `Canary10Percent5Minutes` means "10% first, wait 5 minutes, then shift the rest". ECS uses its own set with the `ECS` prefix, for example `CodeDeployDefault.ECSCanary10Percent5Minutes`.
 
 :::info[CodeDeploy AppSpec and lifecycle hooks]
 CodeDeploy uses an `appspec.yml` to describe how to deploy, and you can attach **lifecycle hooks** that run your Lambda validation functions. For Lambda/ECS blue/green, the key hooks are **`BeforeAllowTraffic`** (validate before shifting traffic) and **`AfterAllowTraffic`** (validate after shifting). If validation fails, CodeDeploy **rolls back automatically**. This is the core of automating "canary + auto-rollback".
@@ -128,7 +128,7 @@ aws lambda update-alias \
 
 ### ECS blue/green (with CodeDeploy)
 
-For blue/green on <Term en="Elastic Container Service" desc="The AWS container orchestration service that runs your Docker containers. Can do blue/green deployments with CodeDeploy.">ECS</Term>, CodeDeploy starts a set of new-version tasks (Green) in a **new target group**, routes test traffic to them through an **Application Load Balancer** for validation, and once they pass, switches the production listener to the Green target group. On failure you switch the listener back to the Blue target group to roll back.
+For blue/green on <Term en="Elastic Container Service" desc="The AWS container orchestration service that runs your Docker containers. Can do blue/green deployments with CodeDeploy.">ECS</Term>, CodeDeploy starts a set of new-version tasks (Green) in a **new target group**, routes test traffic to them through an **Application Load Balancer** for validation, and once they pass, switches the production listener to the Green target group. On failure you switch the listener back to the Blue target group to roll back. ECS services now also have **built-in** blue/green, linear, and canary deployments (you pick the deployment strategy on the service), so CodeDeploy is no longer required; older material often says it is.
 
 ### Elastic Beanstalk deployment policies
 
@@ -186,20 +186,25 @@ Resources:
         CurrentVersion: 1
         TargetVersion: 2
 Hooks:
+  # Function names start with CodeDeployHook_ so the managed role AWSCodeDeployRoleForLambda may invoke them
   # Run a validation function BEFORE shifting traffic; if it fails, do not shift, fail the deploy
-  - BeforeAllowTraffic: validate-before
+  - BeforeAllowTraffic: CodeDeployHook_validate-before
   # Run validation again AFTER traffic is shifted
-  - AfterAllowTraffic: validate-after
+  - AfterAllowTraffic: CodeDeployHook_validate-after
 ```
 
 ```bash
-# Create a deployment group with a canary config + a CloudWatch alarm for auto-rollback
+# Create the CodeDeploy application first, with Lambda as the compute platform
+aws deploy create-application --application-name order-api-app --compute-platform Lambda
+
+# Create a deployment group with a canary config + a CloudWatch alarm for auto-rollback (Lambda must be blue/green with traffic control)
 aws deploy create-deployment-group \
   --application-name order-api-app \
   --deployment-group-name order-api-dg \
   --deployment-config-name CodeDeployDefault.LambdaCanary10Percent5Minutes \
+  --deployment-style deploymentType=BLUE_GREEN,deploymentOption=WITH_TRAFFIC_CONTROL \
   --service-role-arn arn:aws:iam::111122223333:role/CodeDeployRole \
-  --alarm-configuration enabled=true,alarms=[{name=order-api-5xx-errors}] \
+  --alarm-configuration "enabled=true,alarms=[{name=order-api-5xx-errors}]" \
   --auto-rollback-configuration enabled=true,events=DEPLOYMENT_FAILURE,DEPLOYMENT_STOP_ON_ALARM
 ```
 
@@ -211,7 +216,7 @@ aws deploy create-deployment-group \
 
 <Cost>
 
-**Blue/green costs close to double during the deploy** because you run two environments at once; once the switch is done and confirmed healthy, **remember to tear down the old (Blue) environment** so you are not burning money on two forever. Canary/linear adds almost no cost (same environment, just shifting the traffic ratio), but it is only meaningful with a **CloudWatch alarm**: the alarm costs very little yet is the lifeline of auto-rollback. CodeDeploy itself is mostly free beyond EC2/On-Premises (Lambda, ECS); you pay for the underlying compute. After practice, clean up the test deployment groups, extra environments, and alarms.
+**Blue/green costs close to double during the deploy** because you run two environments at once; once the switch is done and confirmed healthy, **remember to tear down the old (Blue) environment** so you are not burning money on two forever. Canary/linear adds almost no cost (same environment, just shifting the traffic ratio), but it is only meaningful with a **CloudWatch alarm**: the alarm costs very little yet is the lifeline of auto-rollback. CodeDeploy itself adds no charge for EC2, Lambda, or ECS (only on-premises servers are charged, per instance update); you pay for the underlying compute. After practice, clean up the test deployment groups, extra environments, and alarms.
 
 </Cost>
 

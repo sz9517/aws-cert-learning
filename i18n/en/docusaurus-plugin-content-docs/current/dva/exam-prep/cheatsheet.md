@@ -57,7 +57,7 @@ The heaviest domain, and the one that rewards developer-level detail. The questi
 | **Consistency** | Default is **eventually consistent** (cheap, fast); strong-consistent reads **cost double, add latency, and cannot be used on a GSI** | "read the latest right after a write" means strong-consistent read; "strong consistency on a GSI" is **not possible** |
 
 :::tip[DynamoDB shortcuts]
-Seeing `ProvisionedThroughputExceededException` or throttling means a hot partition or insufficient capacity: switch to **On-Demand**, improve partition-key distribution, or add a **DAX** cache. Seeing "atomic counter, avoid overwriting another writer" means **Conditional Write + optimistic locking (a version attribute)**.
+Seeing `ProvisionedThroughputExceededException` or throttling means a hot partition or insufficient capacity: switch to **On-Demand**, improve partition-key distribution, or add a **DAX** cache. Seeing "avoid overwriting another writer" means **Conditional Write + optimistic locking (a version attribute)**; seeing "atomic counter" means **`UpdateItem`** changing the number directly (`ADD` or `SET n = n + :x`), with no read first.
 :::
 
 ### S3 uploads and authorization
@@ -87,7 +87,7 @@ The core is always: **use roles, not long-term keys**, and **know who is who** (
 
 | Topic | Key point | Exam point |
 | --- | --- | --- |
-| **KMS envelope encryption** | Encrypt data with a data key (DEK), then encrypt that DEK with a KMS master key (CMK); a direct KMS encrypt is capped at **4 KB** | "encrypt a large file" means **envelope encryption** (`GenerateDataKey`), do not pass the whole blob to `Encrypt` |
+| **KMS envelope encryption** | Encrypt data with a data key (DEK), then encrypt that DEK with a KMS key (formerly called a customer master key, CMK); a direct KMS encrypt is capped at **4 KB** | "encrypt a large file" means **envelope encryption** (`GenerateDataKey`), do not pass the whole blob to `Encrypt` |
 | **Secrets Manager vs Parameter Store** | Secrets Manager: **automatic rotation**, has a cost, fits DB credentials / API keys. Parameter Store: free tier, config values/strings, SecureString can use KMS | "need **automatic rotation** of credentials" means **Secrets Manager**; "just storing config / rarely changes / save money" means **Parameter Store** |
 
 :::warning[KMS 4 KB limit]
@@ -193,7 +193,7 @@ Need to **filter/search traces** means **Annotation**; just **extra debug info**
 | **403 Forbidden / AccessDenied** | Insufficient permission | IAM policy, role, resource policy, KMS key policy, `Bucket Policy` |
 | **429 TooManyRequests / ThrottlingException** | Throttled | Retry with **exponential backoff + jitter**; raise quota/concurrency; move DynamoDB to On-Demand |
 | **5xx (500/502/503)** | Server-side or downstream error | Downstream service, Lambda exception/timeout, retry + backoff |
-| **Timeout** | Took too long and was cut off | Lambda 15-minute cap, slow downstream, network/VPC config, API Gateway 29-second cap |
+| **Timeout** | Took too long and was cut off | Lambda 30-minute cap (older material says 15), slow downstream, network/VPC config, API Gateway 29-second default cap (can be raised for Regional/private REST APIs; HTTP APIs allow 30 seconds) |
 
 :::tip[Error code shortcuts]
 **4xx is your (client-side) problem** (permission, throttling, request format), so usually **do not blindly retry**, fix the request or back off first; **5xx is their problem**, so **retry with exponential backoff**.
@@ -204,9 +204,9 @@ Need to **filter/search traces** means **Annotation**; just **extra debug info**
 | Scenario | What to do |
 | --- | --- |
 | Lambda cold start is slow, need low latency | **Provisioned Concurrency**; move heavy objects (connections / SDK clients) outside the handler; slim the deployment package |
-| Lambda is slow but not CPU-bound | **Raise memory** (CPU scales with memory), often faster and cheaper |
+| Lambda is slow and CPU-bound | **Raise memory** (CPU scales with memory), often faster and cheaper |
 | DynamoDB hot reads, microsecond latency | **DAX** (DynamoDB-specific cache) |
-| General database / query-result cache, sessions | **ElastiCache** (Redis/Memcached) |
+| General database / query-result cache, sessions | **ElastiCache** (Valkey/Redis OSS/Memcached) |
 | Static content / API responses accelerated globally | **CloudFront** (edge cache) |
 
 ## Keyword to pick (last scan before you walk in)

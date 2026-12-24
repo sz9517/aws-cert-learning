@@ -28,7 +28,7 @@ title: 錯誤處理與重試
 
 在單機時代，你呼叫一個本機函式幾乎不會「中途失敗」。但一上雲端，你的每一次呼叫都要**跨網路**打到別的服務（DynamoDB、S3、SQS、第三方 API…），而網路與分散式系統有個鐵律：**暫時性失敗一定會發生**。封包掉一次、某台主機剛好在重啟、服務瞬間流量太高擋你一下——這些都不是「你寫錯」，而是雲端的常態。
 
-<Scenario title="真實情境：一次性的 500 讓整張訂單白白失敗">
+<Scenario title="真實情境：一次性的節流讓整張訂單白白失敗">
 
 你的下單 API 要寫一筆資料進 DynamoDB。平常都好好的，但某天流量尖峰，DynamoDB 回了一個 `ProvisionedThroughputExceededException`（容量被衝破、暫時擋你）。你的程式沒做重試，直接把錯誤往上丟——使用者看到「下單失敗」，但其實只要**等 200 毫秒再送一次就會成功**。你白白損失了一張訂單，只因為沒撐過那一下的抖動。
 
@@ -91,14 +91,25 @@ def backoff_with_jitter(attempt):
 def charge_once(idempotency_key, amount):
     try:
         table.put_item(
-            Item={"pk": idempotency_key, "amount": amount, "status": "DONE"},
+            Item={"pk": idempotency_key, "amount": amount, "status": "IN_PROGRESS"},
             ConditionExpression="attribute_not_exists(pk)",  # 已存在就不覆蓋
         )
-        do_real_charge(amount)   # 真正扣款只在第一次發生
     except ClientError as e:
         if e.response["Error"]["Code"] == "ConditionalCheckFailedException":
-            return  # 這筆之前已處理過，重試直接略過，不重複扣款
+            return  # 這筆已處理過或正在處理，直接略過，不重複扣款
         raise
+    try:
+        do_real_charge(amount, idempotency_key)  # 同一個鍵也傳給金流商，逾時後重試才不會重複扣款
+    except Exception:
+        table.delete_item(Key={"pk": idempotency_key})  # 扣款失敗就釋放鎖，下次重試才能再扣一次
+        raise
+    table.update_item(  # 扣款成功後才標記完成
+        Key={"pk": idempotency_key},
+        UpdateExpression="SET #s = :done",
+        ExpressionAttributeNames={"#s": "status"},
+        ExpressionAttributeValues={":done": "DONE"},
+    )
+    # 程式中途當掉時鎖會留著：正式環境要替鎖加上過期時間，Lambda Powertools 已內建
 ```
 
 :::info[🔑 很多 AWS 服務原生支援冪等參數]
@@ -155,7 +166,7 @@ def handler(event, context):
 ```
 
 :::info[🔑 一定要「開設定 + 回傳正確格式」兩件事都做]
-光在程式回傳 `batchItemFailures` 還不夠——你必須在事件來源映射的設定裡把 **`ReportBatchItemFailures`** 功能開起來，Lambda 才會理會你回傳的清單。兩件事缺一，整批還是會一起重試。
+光在程式回傳 `batchItemFailures` 還不夠——你必須在事件來源映射的設定裡把 **`ReportBatchItemFailures`** 功能開起來，Lambda 才會理會你回傳的清單。沒開設定，函式正常結束就算整批成功，失敗的那筆也會被刪掉；開了設定但回傳格式不對，整批會一起重試。
 :::
 
 ## 核心六：斷路器（circuit breaker）概念
@@ -184,7 +195,7 @@ from botocore.config import Config
 
 cfg = Config(
     retries={
-        "max_attempts": 5,       # 含第一次，總共最多嘗試 5 次
+        "max_attempts": 5,       # 第一次失敗後最多再重試 5 次（總共 6 次）
         "mode": "adaptive",      # standard 或 adaptive（自適應，依節流自動降速）
     }
 )
@@ -225,7 +236,7 @@ SDK 只對它認得的**可重試錯誤**自動重試。像 `ValidationException
 
 <Scenario title="真實情境：SDK 一行設定，擋掉尖峰的 DynamoDB 節流">
 
-你的報表服務在每天凌晨批次寫 DynamoDB，偶爾爆 `ProvisionedThroughputExceededException` 害整批掛掉。你不改架構，只把 boto3 的 client 設 `max_attempts=8` + `mode="adaptive"`，SDK 就會在遇到節流時自動退避重試並自我降速。隔天凌晨批次**全數成功**，CloudWatch 上的節流錯誤從幾十筆降到零。
+你的報表服務在每天凌晨批次寫 DynamoDB，偶爾爆 `ProvisionedThroughputExceededException` 害整批掛掉。你不改架構，只把 boto3 的 client 設 `max_attempts=8` + `mode="adaptive"`，SDK 就會在遇到節流時自動退避重試並自我降速。隔天凌晨批次**全數成功**，程式拋出的節流例外從幾十筆降到零。
 
 </Scenario>
 
@@ -259,7 +270,7 @@ $ aws lambda update-event-source-mapping \
 
 搭配前面核心五的 handler（回傳 `batchItemFailures` 清單）。
 
-**預期結果**：一批 10 筆訊息裡若第 3 筆處理失敗，Lambda 回傳 `{"batchItemFailures": [{"itemIdentifier": "<第3筆的messageId>"}]}`，則**只有第 3 筆**會在可見性逾時後重新可見被重試，其餘 9 筆正常刪除、不再重送——避免「一筆壞、十筆重做」。若沒開這個設定，整批 10 筆都會被重試。
+**預期結果**：一批 10 筆訊息裡若第 3 筆處理失敗，Lambda 回傳 `{"batchItemFailures": [{"itemIdentifier": "<第3筆的messageId>"}]}`，則**只有第 3 筆**會在可見性逾時後重新可見被重試，其餘 9 筆正常刪除、不再重送——避免「一筆壞、十筆重做」。若沒開這個設定，這個 handler 會被當成整批成功，第 3 筆也會被刪掉，不會重試。
 
 <Cost>
 

@@ -42,11 +42,11 @@ Cost-optimization questions are almost always about "**selection trade-offs**": 
 | Technique | What it saves | Cost | When to use |
 |---|---|---|---|
 | **CloudFront** | Saves **internet data-transfer-out**, edge cache reduces origin fetches | Per transfer + requests, often cheaper than serving straight from origin | Public websites/video/static content distributed globally |
-| **VPC Gateway Endpoint** | Saves **NAT processing and transfer fees** (access to S3/DynamoDB) | **Free** | Heavy access to S3/DynamoDB from inside a VPC |
-| **Interface Endpoint / PrivateLink** | Saves transfer fees of routing out through NAT, traffic stays on the AWS private path | Per hour + per traffic (still often cheaper than routing via NAT) | Private access to other services (SQS, SNS, etc.) from a VPC |
+| **VPC Gateway Endpoint** | Saves **NAT processing fees** (access to S3/DynamoDB) | **Free** | Heavy access to S3/DynamoDB from inside a VPC |
+| **Interface Endpoint / PrivateLink** | Saves **NAT processing fees**; the service is reached through private IPs | Per hour + per traffic (lower per-GB processing fee than NAT) | Private access to other services (SQS, SNS, etc.) from a VPC |
 | **Same-AZ deployment** | Saves **cross-AZ / cross-Region** data transfer fees | No extra fee (traffic within one AZ is mostly free) | Components that talk frequently placed in one AZ |
 
-**How to choose on the exam**: "**large internet data-transfer-out, cacheable content**" → **CloudFront**; "**access S3/DynamoDB from a VPC to save NAT and transfer fees**" → **Gateway Endpoint (free)**; "**private access to SQS/SNS and other services from a VPC**" → **Interface Endpoint/PrivateLink**; "**moving lots of data cross-AZ between components is expensive**" → **place them in the same AZ**.
+**How to choose on the exam**: "**large internet data-transfer-out, cacheable content**" → **CloudFront**; "**access S3/DynamoDB from a VPC to save NAT processing fees**" → **Gateway Endpoint (free)**; "**private access to SQS/SNS and other services from a VPC**" → **Interface Endpoint/PrivateLink**; "**moving lots of data cross-AZ between components is expensive**" → **place them in the same AZ**.
 
 ## 4. Cost monitoring tools: Cost Explorer vs Budgets vs Cost and Usage Report vs Cost Anomaly Detection
 
@@ -54,7 +54,7 @@ Cost-optimization questions are almost always about "**selection trade-offs**": 
 |---|---|---|---|
 | **Cost Explorer** | **Analyze trends**, visualize, forecast | Charts, interactive queries | Want to see where money went and roughly what is coming |
 | **Budgets** | **Set thresholds, alert on overrun** | Set budget amount/usage + notifications | Want an alert when cost or usage crosses a value |
-| **Cost and Usage Report (CUR)** | **Finest line-item** raw data | Hourly/per-resource, load into S3 and query with Athena | Need deep allocation, custom analysis, auditing |
+| **Cost and Usage Report (CUR)** | **Finest line-item** raw data | Hourly/per-resource, now delivered to S3 by AWS Data Exports (CUR 2.0), query with Athena | Need deep allocation, custom analysis, auditing |
 | **Cost Anomaly Detection** | **Automatically catch anomalous** spend | Machine learning auto-detection + notifications | Want to automatically find unexpected spikes |
 
 **How to choose on the exam**: "**analyze historical trends, visualize, forecast**" → **Cost Explorer**; "**alert when a threshold is crossed**" → **Budgets**; "**need the finest per-resource, hourly raw line items**" → **Cost and Usage Report**; "**automatically detect unexpected anomalous spend**" → **Cost Anomaly Detection**.
@@ -74,7 +74,7 @@ Cost-optimization questions are almost always about "**selection trade-offs**": 
 
 | Option | Cost profile | Operational overhead | When to use |
 |---|---|---|---|
-| **NAT Gateway** | Per hour + per-GB processing fee (double billing) | Fully managed, no ops, auto high availability | Default way for a private subnet to reach the internet |
+| **NAT Gateway** | Per hour + per-GB processing fee (double billing) | Fully managed, no ops, auto high availability within one AZ | Default way for a private subnet to reach the internet |
 | **NAT Instance** | Lower unit price, **no per-GB processing fee** | Must handle HA, patching, scaling yourself | Cost-sensitive, low traffic, can accept self-managed ops |
 | **VPC Endpoint** | **Gateway endpoint is free**; interface endpoint is per hour + traffic | Low | Access S3/DynamoDB (Gateway) or other services (Interface) from a VPC |
 | **Direct Connect** | High upfront and build cost, but cheaper per-GB at high volume | Medium (needs a physical line) | Long-term, steady, high-volume hybrid cloud |

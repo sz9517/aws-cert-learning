@@ -18,7 +18,7 @@ AWS is the same. Its services fall into a handful of major categories (compute, 
 </Analogy>
 
 :::note[💬 How to use this page]
-Each category below comes with one table, with the columns "**Service ｜ In one sentence ｜ Typical use**". For now, just getting a rough impression is enough — don't force yourself to memorize the details. Every service here has its own in-depth page elsewhere on this site. When you hit an unfamiliar abbreviation, you can always look it up in the [Glossary & Services](../glossary.md).
+Each category below comes with one table, with the columns "**Service ｜ In one sentence ｜ Typical use**". For now, just getting a rough impression is enough — don't force yourself to memorize the details. Most of these services get an in-depth page or section elsewhere on this site. When you hit an unfamiliar abbreviation, you can always look it up in the [Glossary & Services](../glossary.md).
 :::
 
 :::tip[💡 How to use this map]
@@ -54,13 +54,13 @@ Data has to live somewhere. The storage options differ in: whether you're storin
 | Service | In one sentence | Typical use |
 | --- | --- | --- |
 | **<Term en="Simple Storage Service" desc="AWS's cloud file warehouse for images, backups, reports, etc.">S3</Term>** | A virtually unlimited cloud file warehouse | Images, videos, backups, static website files, data lakes |
-| **<Term en="Elastic Block Store" desc="A cloud hard drive attached to a single EC2 instance.">EBS</Term>** | A "cloud hard drive" attached to one EC2 instance | System or data disk for an EC2 (tied to a single AZ) |
+| **<Term en="Elastic Block Store" desc="A cloud hard drive attached to a single EC2 instance.">EBS</Term>** | A "cloud hard drive" attached to one EC2 instance | System or data disk for an EC2 (a standard volume is tied to a single AZ) |
 | **<Term en="Elastic File System" desc="A file system that many machines can mount and share at once.">EFS</Term>** | A network drive multiple servers can share at once | Multiple EC2 instances reading/writing the same files (Linux) |
 | **<Term en="Amazon FSx" desc="A managed file system family supporting Windows SMB, Lustre, and more.">FSx</Term>** | Advanced shared file systems for specific platforms | Windows file shares (SMB), high-performance computing (Lustre) |
 | **<Term en="S3 Glacier" desc="Very cheap archival storage with slower retrieval.">Glacier</Term>** | A dirt-cheap "freezer" for rarely accessed data | Regulatory archives, long-term backups where minutes-to-hours retrieval is acceptable |
 
 :::info[🔑 One key difference]
-**EBS attaches to just one EC2 at a time (like an external drive); EFS can be mounted and shared by many machines at once (like a network drive).** If a question calls for "shared by multiple machines", pick EFS — this contrast is tested often.
+**EBS normally attaches to just one EC2 at a time (like an external drive); EFS can be mounted and shared by many machines at once (like a network drive).** If a question calls for "shared by multiple machines", pick EFS — this contrast is tested often.
 :::
 
 ## 🗄️ Database: where structured data lives and how you query it
@@ -72,7 +72,7 @@ A file warehouse (S3) is great for whole files, but to "query row by row, relate
 | **<Term en="Relational Database Service" desc="A managed relational database, e.g. MySQL, PostgreSQL.">RDS</Term>** | A managed traditional tabular database, no ops needed | Primary database for general business apps (MySQL/PostgreSQL) |
 | **<Term en="Amazon Aurora" desc="AWS-built, MySQL/PostgreSQL-compatible high-performance database.">Aurora</Term>** | A souped-up RDS — faster, storage grows automatically | Relational databases needing high performance and availability |
 | **<Term en="Amazon DynamoDB" desc="Serverless NoSQL with single-digit millisecond latency and near-infinite scale.">DynamoDB</Term>** | A blazing-fast, no-ops NoSQL database | High-traffic, low-latency scenarios (games, carts, IoT) |
-| **<Term en="Amazon ElastiCache" desc="A managed in-memory cache service supporting Redis and Memcached.">ElastiCache</Term>** | An in-memory "cache" that speeds up queries | Caching hot query results to ease the load on your database |
+| **<Term en="Amazon ElastiCache" desc="A managed in-memory cache service supporting Valkey, Redis OSS, and Memcached.">ElastiCache</Term>** | An in-memory "cache" that speeds up queries | Caching hot query results to ease the load on your database |
 
 :::tip[💡 How to choose]
 **Need relations, transactions, SQL → RDS/Aurora; need extreme speed and flexibility with a simple data shape → DynamoDB; want faster queries → add a layer of ElastiCache in front.**
@@ -117,7 +117,7 @@ Once things are live, you need to know whether they're running well, whether som
 | Service | In one sentence | Typical use |
 | --- | --- | --- |
 | **<Term en="Amazon CloudWatch" desc="A monitoring service that collects metrics and logs and triggers alarms.">CloudWatch</Term>** | The system "dashboard": metrics, logs, and alarms | Monitoring CPU/traffic, setting alarms, triggering Auto Scaling |
-| **<Term en="AWS CloudTrail" desc="An audit log that records every API action in your account.">CloudTrail</Term>** | The "dashcam": who did what, and when | Auditing and tracing things like "who deleted this instance" |
+| **<Term en="AWS CloudTrail" desc="An audit log that records API actions in your account.">CloudTrail</Term>** | The "dashcam": who did what, and when | Auditing and tracing things like "who deleted this instance" |
 | **<Term en="AWS Config" desc="Tracks resource configuration changes and checks compliance.">Config</Term>** | Watches whether resource settings drift from the rules | Recording config changes, checking resources against compliance rules |
 | **<Term en="AWS Systems Manager" desc="A toolbox to centrally manage, patch, and operate many EC2s and resources.">Systems Manager</Term>** | The "remote control" to manage a whole fleet at once | Bulk patching, running commands without SSH, storing parameters |
 
@@ -144,6 +144,6 @@ Just starting with AWS? **Set up a Budgets alert first**, and you won't risk a b
 
 Congratulations — you now have a "service map" of AWS. Think back to the supermarket analogy: you don't need to memorize every product, but you already know **which section to walk to and which lead actor to find for the kind of problem you're solving**.
 
-Each lead actor across these seven categories gets its own in-depth page in this site's exam domains — compute, storage, and database in the performance domain; networking and security in the security and high-availability domains; cost and governance in the cost-optimization domain — walking you from "why you need it" all the way to "how to actually use it". With this map as your base, every service you learn next will have a clear direction.
+Most lead actors across these seven categories get an in-depth page or section in this site's exam domains — compute, storage, and database in the performance domain; networking and security in the security and high-availability domains; cost and governance in the cost-optimization domain — walking you from "why you need it" all the way to "how to actually use it". With this map as your base, every service you learn next will have a clear direction.
 
 👉 Next: [Create Your AWS Account & Secure It](./create-account.md)

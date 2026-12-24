@@ -63,17 +63,17 @@
     "message": "Weighted 24%. Covers compute selection, storage performance selection, database selection, caching, content delivery and global acceleration, high-performance decoupling and data streaming, and scalable network and storage patterns.",
     "description": "The generated-index page description for category 'Domain 3 · 設計高效能的架構 (24%)' in sidebar 'tutorialSidebar'"
   },
-  "sidebar.tutorialSidebar.category.Domain 4 · 設計成本最佳化 (18%)": {
-    "message": "Domain 4 · Design Cost-Optimized Architectures (18%)",
-    "description": "The label for category 'Domain 4 · 設計成本最佳化 (18%)' in sidebar 'tutorialSidebar'"
+  "sidebar.tutorialSidebar.category.Domain 4 · 設計成本最佳化 (20%)": {
+    "message": "Domain 4 · Design Cost-Optimized Architectures (20%)",
+    "description": "The label for category 'Domain 4 · 設計成本最佳化 (20%)' in sidebar 'tutorialSidebar'"
   },
-  "sidebar.tutorialSidebar.category.Domain 4 · 設計成本最佳化 (18%).link.generated-index.title": {
+  "sidebar.tutorialSidebar.category.Domain 4 · 設計成本最佳化 (20%).link.generated-index.title": {
     "message": "Domain 4: Design Cost-Optimized Architectures",
-    "description": "The generated-index page title for category 'Domain 4 · 設計成本最佳化 (18%)' in sidebar 'tutorialSidebar'"
+    "description": "The generated-index page title for category 'Domain 4 · 設計成本最佳化 (20%)' in sidebar 'tutorialSidebar'"
   },
-  "sidebar.tutorialSidebar.category.Domain 4 · 設計成本最佳化 (18%).link.generated-index.description": {
-    "message": "Weighted 18%. Covers compute pricing models, S3 storage classes and lifecycle, data transfer costs, cost monitoring and governance, database and network costs, and pulling it together into a cost-optimization decision process.",
-    "description": "The generated-index page description for category 'Domain 4 · 設計成本最佳化 (18%)' in sidebar 'tutorialSidebar'"
+  "sidebar.tutorialSidebar.category.Domain 4 · 設計成本最佳化 (20%).link.generated-index.description": {
+    "message": "Weighted 20%. Covers compute pricing models, S3 storage classes and lifecycle, data transfer costs, cost monitoring and governance, database and network costs, and pulling it together into a cost-optimization decision process.",
+    "description": "The generated-index page description for category 'Domain 4 · 設計成本最佳化 (20%)' in sidebar 'tutorialSidebar'"
   },
   "sidebar.tutorialSidebar.category.考前衝刺與模擬考": {
     "message": "Exam Prep & Mock Exam",
@@ -156,7 +156,7 @@
     "description": "The generated-index page title for category 'Domain 2 · 安全 (26%)' in sidebar 'tutorialSidebar'"
   },
   "sidebar.tutorialSidebar.category.Domain 2 · 安全 (26%).link.generated-index.description": {
-    "message": "Weighted 26%. Covers authentication and authorization (IAM, Cognito), encryption (KMS, in transit and at rest), secrets management (Secrets Manager / Parameter Store), and request signing with temporary credentials — all from a developer's perspective.",
+    "message": "Weighted 26%. Covers authentication and authorization (IAM, Cognito), encryption (KMS, in transit and at rest), secrets management (Secrets Manager / Parameter Store), request signing with temporary credentials, and the AI service security topics added in C03 — all from a developer's perspective.",
     "description": "The generated-index page description for category 'Domain 2 · 安全 (26%)' in sidebar 'tutorialSidebar'"
   },
   "sidebar.tutorialSidebar.category.Domain 3 · 測試與部署 (22%)": {

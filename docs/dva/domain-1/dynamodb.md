@@ -132,7 +132,7 @@ DynamoDB 兩種計費 / 容量模式，DVA 很愛考怎麼挑：
 - **Provisioned 的好處**：流量穩定時**單位成本明顯較低**，搭 Auto Scaling 還能跟著流量上下調。**缺點**：你**猜錯容量就會被節流**（買太少）或**白花錢**（買太多）；Auto Scaling 反應也有延遲，面對「毫秒級暴衝」可能來不及擴，瞬間尖峰照樣被擋。
 - **On-Demand 的好處**：**零容量規劃、瞬間尖峰自動扛、不會因估錯被節流**，剛上線、流量難測、或尖峰極端時最安全。**缺點**：**同樣流量下單位成本較高**，長期穩定流量用它等於多付錢。
 
-**怎麼選**：剛上線不知道量、或流量像雲霄飛車 → 先用 On-Demand 把風險壓掉，跑一陣子摸清流量後若穩定，再換 Provisioned + Auto Scaling 省成本。兩種模式可以互換（每 24 小時可切一次）。
+**怎麼選**：剛上線不知道量、或流量像雲霄飛車 → 先用 On-Demand 把風險壓掉，跑一陣子摸清流量後若穩定，再換 Provisioned + Auto Scaling 省成本。兩種模式可以互換（隨需改回預置隨時可以；預置改成隨需，24 小時內最多 4 次，舊教材常寫只能 1 次）。
 :::
 
 ### RCU / WCU 怎麼算（會考）
@@ -156,7 +156,7 @@ DynamoDB 兩種計費 / 容量模式，DVA 很愛考怎麼挑：
 DynamoDB 把你的資料複製到多個設施。剛寫完馬上讀，有兩種選擇：
 
 - **最終一致讀（Eventually Consistent，預設）**：讀取可能讀到**稍舊**的副本（通常 1 秒內同步完成）。**便宜一半、延遲最低**。
-- **強一致讀（Strongly Consistent）**：保證讀到**最新寫入**的值。成本是最終一致的兩倍（1 RCU 只能讀 4 KB），延遲略高，且**不能跨區**、**GSI 不支援**。
+- **強一致讀（Strongly Consistent）**：保證讀到**最新寫入**的值。成本是最終一致的兩倍（1 RCU 只能讀 4 KB），延遲略高，且**預設不能跨區**（全域資料表選用多區域強一致模式 MRSC 才行）、**GSI 不支援**。
 
 :::info[🔑 一個容易混的差異]
 預設是**最終一致**。要強一致必須在呼叫時明確指定 `ConsistentRead=true`。題目若說「**剛寫入就要馬上讀到正確值**」（如寫入後立刻驗證餘額）→ 要**強一致讀**；若說「**可以容忍短暫舊資料、要省成本**」→ **最終一致**即可。記得 **GSI 永遠只有最終一致**。
@@ -214,13 +214,13 @@ $ aws dynamodb put-item \
 $ aws dynamodb update-item \
     --table-name Articles \
     --key '{"articleId": {"S": "a-1"}}' \
-    --update-expression "SET views = views + :inc" \
+    --update-expression "SET viewCount = viewCount + :inc" \
     --expression-attribute-values '{":inc": {"N": "1"}}'
 ```
 
 ### 樂觀鎖（Optimistic Locking）
 
-每個項目存一個「版本號」屬性，更新時用**條件寫入**檢查「版本號還是我讀到的那個嗎」，是才寫、並把版本 +1。若中間被別人改過（版本變了），條件失敗、你重讀再試。SDK 的 `DynamoDBMapper` / `@DynamoDbVersionAttribute` 可自動幫你做。適合「不能有一筆更新被悄悄蓋掉」的場景（如庫存、餘額）。
+每個項目存一個「版本號」屬性，更新時用**條件寫入**檢查「版本號還是我讀到的那個嗎」，是才寫、並把版本 +1。若中間被別人改過（版本變了），條件失敗、你重讀再試。Java SDK 2.x 的 DynamoDB Enhanced Client（`@DynamoDbVersionAttribute`）可自動幫你做（舊版 1.x 用的是 `DynamoDBMapper`，已終止支援）。適合「不能有一筆更新被悄悄蓋掉」的場景（如庫存、餘額）。
 
 :::info[🔑 原子計數器 vs 樂觀鎖]
 **原子計數器**容許偶爾不精準、重點是高併發不互卡（瀏覽數）；**樂觀鎖**要求**絕不可遺失更新**、寧可失敗重試（庫存扣減、帳戶餘額）。選錯會被扣分。
@@ -266,7 +266,7 @@ $ aws dynamodb query \
 - **`BatchGetItem`**：一次讀多筆（最多 100 筆 / 16 MB）。
 - **`BatchWriteItem`**：一次寫 / 刪多筆（最多 25 筆 / 16 MB），**不支援更新、不支援條件**。
 
-批次操作**不是交易**——其中幾筆可能失敗，失敗的會放在回應的 **`UnprocessedItems`** 裡，你要**自己退避後重送**這些未處理項目。
+批次操作**不是交易**——其中幾筆可能失敗，失敗的會放在回應的 **`UnprocessedItems`**（`BatchGetItem` 是 `UnprocessedKeys`）裡，你要**自己退避後重送**這些未處理項目。
 
 ### 交易（Transactions）
 
@@ -287,7 +287,7 @@ $ aws dynamodb query \
 - **用 Scan 當日常查詢**：表一大就節流 + 爆成本，改 Query 或建 GSI。
 - **用 Scan + `FilterExpression` 以為省 RCU**：過濾在**讀完整表之後**才發生，RCU 照掃過的全表算，一毛沒省。真正省的是用 Query 的 `KeyConditionExpression`。
 - **熱分割（Hot Partition）**：PK 選了低基數的值（如全用同一個 `status`、或所有寫入都用同一天日期當 PK），流量全擠一個分割照樣被節流——PK 要選**高基數、分佈均勻**的值；真的會集中時用 **write sharding**（PK 後面加隨機後綴 `-0`～`-9`）把熱點打散。
-- **GSI 容量不足反過來拖垮主表**：GSI 自帶獨立容量，若 GSI 的 WCU 買太少、又是 Provisioned 模式，**主表的寫入會被 GSI 卡住**（寫主表就得同步寫 GSI，GSI 寫不進去會回壓主表）。GSI 容量要配夠，或和主表一起用 On-Demand。
+- **GSI 容量不足反過來拖垮主表**：GSI 自帶獨立容量，若 GSI 的 WCU 買太少、又是 Provisioned 模式，**主表的寫入會被 GSI 卡住**（寫主表就得跟著寫 GSI，GSI 寫不進去會回壓主表）。GSI 容量要配夠，或和主表一起用 On-Demand。
 - **忘了項目有 400 KB 上限**：大檔（圖片、附件）存 S3，DynamoDB 只放 S3 的連結。
 :::
 

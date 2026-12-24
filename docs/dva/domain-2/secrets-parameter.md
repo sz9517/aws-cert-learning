@@ -89,7 +89,7 @@ const password = resp.Parameter.Value;
 ```
 
 :::info[🔑 `--with-decryption` 是 SecureString 的關鍵]
-Parameter Store 的 `SecureString` 平常以 KMS 加密狀態保存。取用時**不加** `--with-decryption`（SDK 的 `WithDecryption: true`），拿到的是**加密後的密文**，不是你要的明文密碼。對應地，呼叫者的 IAM 角色除了 `ssm:GetParameter`，還需要對那把 KMS 金鑰的 `kms:Decrypt` 權限，否則會噴 `AccessDeniedException`。`String`／`StringList` 則沒有加密，加不加 `--with-decryption`都一樣。
+Parameter Store 的 `SecureString` 平常以 KMS 加密狀態保存。取用時**不加** `--with-decryption`（SDK 的 `WithDecryption: true`），拿到的是**加密後的密文**，不是你要的明文密碼。對應地，加密用的若是**客戶託管金鑰**，呼叫者的 IAM 角色除了 `ssm:GetParameter`，還需要對那把 KMS 金鑰的 `kms:Decrypt` 權限，否則會噴 `AccessDeniedException`（預設的 `aws/ssm` 金鑰不必另外給）。`String`／`StringList` 則沒有用你選的 KMS 金鑰加密（只有 AWS 擁有的金鑰做靜態加密），有讀取權限就直接看到明文，加不加 `--with-decryption`都一樣。
 :::
 
 ## 核心二：為什麼要「快取」機密，不要每次請求都抓
@@ -103,7 +103,7 @@ Parameter Store 的 `SecureString` 平常以 KMS 加密狀態保存。取用時*
 正確做法：**在執行環境啟動時（handler 外層）抓一次，快取在記憶體，設一個存活時間（TTL，例如幾分鐘）過期才重抓**。這樣同一個熱啟動環境的大量請求共用同一份快取，呼叫 API 次數從「每請求一次」降到「每幾分鐘一次」。
 
 ```js
-// ✅ 把機密抓取放 handler 外層（Init 階段），加上帶 TTL 的簡易快取
+// ✅ 快取放在 handler 外層（同一個執行環境會重複使用），第一個請求抓一次，之後看 TTL
 let cached = null;
 let cachedAt = 0;
 const TTL_MS = 5 * 60 * 1000; // 5 分鐘
@@ -142,7 +142,7 @@ Lambda 可以直接用 **AWS Parameters and Secrets Lambda Extension**（一個 
 </div>
 
 - 背後是一個 **Rotation Lambda** 幫你跑上面四步（RDS、Redshift、DocumentDB 這些常見資料庫，AWS 提供現成藍圖，幾乎零程式碼）。
-- 輪替期間新舊密碼會**短暫並存**（用版本標籤 `AWSCURRENT`／`AWSPENDING` 區分），確保正在連線的程式不會瞬間斷掉。
+- 輪替期間機密的新舊版本會**短暫並存**（用版本標籤 `AWSCURRENT`／`AWSPENDING` 區分），已經連上的資料庫連線不會被切斷；但單一使用者輪替一改完密碼，舊密碼就不能再登入，程式遇到登入失敗要重抓機密再試。
 - **只要你的程式有照核心二做快取＋TTL**，密碼被輪替後，快取過期重抓就會自動拿到新密碼，不用改程式、不用重新部署。這正是「不要寫死」最大的回報。
 
 :::info[🔑 Parameter Store 沒有內建輪替]
@@ -157,7 +157,7 @@ Parameter Store **不會**自動輪替機密。你當然可以自己寫 Lambda�
 | --- | --- | --- |
 | **主要定位** | 專門存**機密**，功能完整 | 存**設定＋機密**，輕量通用 |
 | **自動輪替** | ✅ 內建，RDS 等有現成藍圖 | ❌ 無內建（要自己做） |
-| **加密** | 一律 KMS 加密 | `SecureString` 才用 KMS；`String`／`StringList` 不加密 |
+| **加密** | 一律 KMS 加密 | `SecureString` 才用你選的 KMS 金鑰；`String`／`StringList` 有讀取權限就看得到明文 |
 | **成本** | **每個機密每月計費** + 每萬次呼叫計費 | 標準層**免費**（進階參數才收費） |
 | **跨帳號／資源政策** | ✅ 支援附加資源政策、跨帳號共享 | 標準層較陽春 |
 | **大小上限** | 每個機密最大 64 KB | 標準層 4 KB、進階層 8 KB |
@@ -185,10 +185,10 @@ Parameter Store **不會**自動輪替機密。你當然可以自己寫 Lambda�
 ### 🛠️ 跟著做一次
 
 ```bash
-# 1) 建立機密（把資料庫帳密以 JSON 存入，整個以 KMS 加密）
+# 1) 建立機密（把資料庫帳密以 JSON 存入，整個以 KMS 加密；engine 是 AWS 輪替範本要求的欄位）
 aws secretsmanager create-secret \
   --name prod/db/credentials \
-  --secret-string '{"username":"admin","password":"InitPass-123","host":"orders.xxxx.rds.amazonaws.com"}'
+  --secret-string '{"username":"admin","password":"InitPass-123","host":"orders.xxxx.rds.amazonaws.com","engine":"mysql"}'
 
 # 2)（選）開自動輪替：每 30 天，用指定的 Rotation Lambda 執行
 aws secretsmanager rotate-secret \
@@ -217,21 +217,21 @@ aws secretsmanager get-secret-value --secret-id prod/db/credentials \
 **預期結果：**
 
 - 步驟 1 回傳含 `ARN`、`Name`、`VersionId` 的 JSON，代表機密已建立。
-- 步驟 2 回傳機密 `ARN` 與 `VersionId`，之後每 30 天 Secrets Manager 會自動跑一輪輪替，RDS 的密碼與機密內容同步更新。
-- 步驟 3 印出你剛存的那串 JSON（`{"username":"admin",...}`）。若少給 KMS `Decrypt` 權限或機密名打錯，會看到 `AccessDeniedException` 或 `ResourceNotFoundException`。
-- 部署後打 API：**第一個請求**觸發一次 `GetSecretValue`（填快取），接下來 5 分鐘內的大量請求都**命中快取、不再呼叫 API**；CloudWatch 上 `GetSecretValue` 的呼叫次數會從「每請求一次」掉到「每 5 分鐘一次」。
+- 步驟 2 回傳機密 `ARN` 與 `VersionId`，並且**預設會馬上先輪替一次**，之後每 30 天 Secrets Manager 會自動跑一輪輪替，RDS 的密碼與機密內容同步更新。
+- 步驟 3 印出你剛存的那串 JSON（`{"username":"admin",...}`；做過步驟 2 的話，密碼已經換成新的）。若少給 `GetSecretValue` 權限（用客戶託管金鑰時還要 `kms:Decrypt`）或機密名打錯，會看到 `AccessDeniedException` 或 `ResourceNotFoundException`。
+- 部署後打 API：**第一個請求**觸發一次 `GetSecretValue`（填快取），接下來 5 分鐘內的大量請求都**命中快取、不再呼叫 API**；CloudWatch 上 `GetSecretValue` 的呼叫次數會從「每請求一次」掉到「每個執行環境每 5 分鐘一次」。
 
 <Cost>
 
-**Secrets Manager 會持續計費**：每個機密約 **US$0.40／月**，再加每萬次 API 呼叫約 **US$0.05**。機密數量多、或沒做快取而高頻呼叫時，帳單會很有感。**Parameter Store 標準層完全免費**（含 `SecureString`，只付 KMS 一點點解密費），適合存大量一般設定。省錢策略：**不需輪替的設定一律放 Parameter Store，只有真正需要自動輪替的機密才放 Secrets Manager**，並務必做快取降低呼叫次數。練習完記得把測試機密 `delete-secret` 清掉（預設有 7～30 天復原期）。
+**Secrets Manager 會持續計費**：每個機密約 **US$0.40／月**，再加每萬次 API 呼叫約 **US$0.05**。機密數量多、或沒做快取而高頻呼叫時，帳單會很有感。**Parameter Store 標準層完全免費**（含 `SecureString`，只付 KMS 一點點解密費），適合存大量一般設定。省錢策略：**不需輪替的設定一律放 Parameter Store，只有真正需要自動輪替的機密才放 Secrets Manager**，並務必做快取降低呼叫次數。練習完記得把測試機密 `delete-secret` 清掉（預設有 30 天復原期，可改成 7～30 天）。
 
 </Cost>
 
 :::warning[🚑 常踩雷]
 - **每個請求都去抓機密**：把 `get-secret-value` 放進 handler 本體，高流量時又慢、又貴、還會被 `ThrottlingException` 限流。正解：handler 外層抓一次 + TTL 快取（或用 Parameters and Secrets Lambda Extension）。
-- **把機密存成純文字 `String` 而非 `SecureString`**：Parameter Store 的 `String` 不加密，等於把密碼明文攤在那。機密一律用 `SecureString`。
+- **把機密存成純文字 `String` 而非 `SecureString`**：Parameter Store 的 `String` 沒有用你選的 KMS 金鑰加密，有讀取權限的人就直接看得到密碼。機密一律用 `SecureString`。
 - **需要自動輪替卻選了 Parameter Store**：它沒有內建輪替。需求提到「定期自動換密碼」就要用 Secrets Manager，別硬用 Parameter Store 自己造輪子。
-- **沒設最小權限就讀機密**：執行角色給了 `secretsmanager:*` 或 `Resource: "*"`，等於任何機密都能讀。只開「這一個機密」的 `GetSecretValue`（SecureString 另需對應 KMS 金鑰的 `kms:Decrypt`）。
+- **沒設最小權限就讀機密**：執行角色給了 `secretsmanager:*` 或 `Resource: "*"`，等於任何機密都能讀。只開「這一個機密」的 `GetSecretValue`（用客戶託管金鑰加密的，另需那把金鑰的 `kms:Decrypt`）。
 - **忘了 `--with-decryption`**：取 Parameter Store 的 `SecureString` 沒加這個旗標（SDK 的 `WithDecryption: true`），只會拿到加密密文而不是明文，程式拿去連線一定失敗。
 :::
 

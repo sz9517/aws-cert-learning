@@ -122,21 +122,21 @@ Employees (private hosts) can hand a letter to the mailroom (NAT) to send out, a
 | Aspect | **NAT Gateway** (managed) | **NAT Instance** (self-managed EC2) |
 | --- | --- | --- |
 | Who operates it | **Fully managed by AWS**, no maintenance | You run an EC2 as the NAT and maintain it yourself |
-| High availability | **Automatically HA within an AZ**; put **one per AZ** for cross-AZ | You handle failover yourself; high single-point risk |
+| High availability | **Automatically HA within an AZ**; put **one per AZ** for cross-AZ, or use a regional one | You handle failover yourself; high single-point risk |
 | Performance / bandwidth | Auto-scaling, high bandwidth | Limited by that EC2 instance type |
 | Cost | Charged **per hour + per GB** (pricier but hassle-free) | Only EC2 cost (cheaper but labor-intensive) |
 | Exam stance | **Default choice, the correct answer** | Only consider it for "extremely cost-sensitive, tiny traffic" |
 
 :::tip[💡 Exam key points]
 - "Hosts in a private subnet need to reach out to the internet to patch packages" → **NAT Gateway**.
-- "The NAT must be **highly available**" → put **one NAT Gateway per Availability Zone**, don't bet everything on a single AZ.
+- "The NAT must be **highly available**" → put **one NAT Gateway per Availability Zone**, or use one **regional NAT Gateway** that spans the AZs automatically; don't bet everything on a single AZ.
 - NAT handles **outbound only**; letting outsiders initiate inbound is the job of IGW + public IP — don't mix them up.
 - If you only need to reach **S3 / DynamoDB** and skip NAT costs, the answer is usually a **VPC Gateway Endpoint** (see the VPC Endpoint page), not NAT.
 :::
 
 :::warning[🚑 Common trap: NAT Gateway cost and single point]
 - **Cost grows quietly**: a NAT Gateway is billed two ways — **per hour + per GB processed** — and **keeps racking up hourly charges until you delete it**, even with zero traffic. Heavy workloads (private hosts pulling lots of updates or pushing large files out) can run up a hefty bill. Common money-saver: route anything that can go through a **VPC Gateway Endpoint (S3 / DynamoDB, free, bypasses NAT)** away from the NAT.
-- **It's a single point — don't deploy just one**: a NAT Gateway lives in a **single Availability Zone (AZ)**. If you put one NAT in AZ-a but let private hosts in AZ-b and AZ-c route through it, then when **AZ-a goes down the hosts in the other AZs all lose outbound** (and you pay cross-AZ transfer fees in the meantime). For high availability, put **one NAT Gateway per AZ** and point each AZ's private subnet route at the NAT "in its own zone".
+- **It's a single point — don't deploy just one**: the default zonal NAT Gateway lives in a **single Availability Zone (AZ)**. If you put one NAT in AZ-a but let private hosts in AZ-b and AZ-c route through it, then when **AZ-a goes down the hosts in the other AZs all lose outbound** (and you pay cross-AZ transfer fees in the meantime). For high availability, put **one NAT Gateway per AZ** and point each AZ's private subnet route at the NAT "in its own zone"; or create a **regional NAT Gateway** instead, a single one that spans the AZs automatically and doesn't sit in a public subnet.
 :::
 
 ## VPC Peering: a "private line" between two VPCs
@@ -164,7 +164,7 @@ Two Peering points are tested almost every time:
 These two are tested almost every time, and both are pitfalls you must avoid **at design time**:
 
 - **Non-transitive**: with A↔B and B↔C built, **A can never reach C**, no matter how nicely B's route table is written. To get A↔C you must **build a separate A↔C peering**. If a question describes "reaching the third VPC through the middle one", mark it **wrong**. Once you have many VPCs, switch to Transit Gateway instead of patching in more peerings.
-- **CIDRs must not overlap**: if two VPCs' ranges overlap (e.g. both use `10.0.0.0/16`, or even partially overlap), the peering **simply cannot be created** — a packet hitting the overlapping range wouldn't know which side to go to. This can't be fixed after the fact; you can **only make each VPC's CIDR non-overlapping when planning**. That's why we keep stressing "decide a VPC's CIDR up front and don't collide with networks you'll interconnect later".
+- **CIDRs must not overlap**: if two VPCs' ranges overlap (e.g. both use `10.0.0.0/16`, or even partially overlap), the peering **simply cannot be created** — a packet hitting the overlapping range wouldn't know which side to go to. Peering can't be fixed after the fact; you can **only make each VPC's CIDR non-overlapping when planning** (networks that already collide need PrivateLink or a private NAT gateway instead). That's why we keep stressing "decide a VPC's CIDR up front and don't collide with networks you'll interconnect later".
 :::
 
 ## Transit Gateway: the hub-and-spoke traffic hub for many VPCs
@@ -264,7 +264,7 @@ Both "plug an on-prem data center into AWS"; the difference is **which road they
 
 - "Connect many VPCs, and the count keeps growing" → **Transit Gateway**.
 - "**Two** VPCs talk privately, CIDRs don't overlap" → **VPC Peering** (and remember it's **non-transitive**).
-- "Private subnet needs **outbound** internet" → **NAT Gateway** (one per AZ for HA).
+- "Private subnet needs **outbound** internet" → **NAT Gateway** (one per AZ for HA, or a regional one).
 - "Need a **stable, low-latency** on-prem **private line**" → **Direct Connect**.
 - "Need a **cheap, fast** encrypted tunnel to on-prem" → **Site-to-Site VPN**.
 - "What makes a subnet public?" → **a `0.0.0.0/0` route pointing to the IGW**.
@@ -277,7 +277,7 @@ Both "plug an on-prem data center into AWS"; the difference is **which road they
 2. Create two subnets: public `10.0.1.0/24` and private `10.0.2.0/24` (same AZ for easy practice)
 3. Create and attach an **Internet Gateway** to this VPC
 4. Add a `0.0.0.0/0 → IGW` route to the public subnet's route table (now it "becomes public")
-5. Create a **NAT Gateway** in the **public** subnet (assign an Elastic IP)
+5. Create a **NAT Gateway** in the **public** subnet (availability mode zonal, assign an Elastic IP)
 6. Add a `0.0.0.0/0 → NAT Gateway` route to the private subnet's route table (now private hosts can go "out only, not in")
 
 Check a VPC's route tables with the CLI to confirm the routes point correctly:
@@ -302,7 +302,7 @@ $ curl -s https://checkip.amazonaws.com
 
 <Cost>
 
-**VPCs, subnets, route tables, and Internet Gateways are all free.** Watch out for the **NAT Gateway, which is charged per hour + per GB** (it keeps racking up hourly charges even when idle), and an **Elastic IP that isn't attached to a running resource also incurs a charge**. After practicing, remember to delete the NAT Gateway and release the Elastic IP. **VPC Peering itself is free** (you only pay cross-region / cross-AZ data transfer); **Transit Gateway and Direct Connect** both have fixed attachment/connection fees.
+**VPCs, subnets, route tables, and Internet Gateways are all free.** Watch out for the **NAT Gateway, which is charged per hour + per GB** (it keeps racking up hourly charges even when idle), and remember that **every public IPv4 address is charged by the hour, including an Elastic IP in use** (older material says an attached one is free). After practicing, remember to delete the NAT Gateway and release the Elastic IP. **VPC Peering itself is free** (you only pay cross-region / cross-AZ data transfer); **Transit Gateway and Direct Connect** both have fixed attachment/connection fees.
 
 </Cost>
 
@@ -310,7 +310,7 @@ $ curl -s https://checkip.amazonaws.com
 - **Putting the NAT Gateway in a private subnet**: the NAT must sit in a **public subnet** (it needs to reach out through the IGW itself); put it in the wrong place and it will never connect out.
 - **Trying to get transitive connectivity from Peering**: A→B→C won't work, peering is **non-transitive** — either build every pair or switch to Transit Gateway.
 - **Two VPCs with overlapping CIDRs wanting to peer**: it won't build; make CIDRs non-overlapping at the planning stage.
-- **One NAT Gateway while demanding high availability**: if the single-AZ NAT dies, cross-AZ hosts lose outbound; put **one per AZ**.
+- **One NAT Gateway while demanding high availability**: if the single-AZ NAT dies, cross-AZ hosts lose outbound; put **one per AZ**, or use a regional NAT Gateway.
 :::
 
 <Refs title="📚 Official docs & further reading">

@@ -51,20 +51,20 @@ Goal: spin up a Linux server and successfully connect to see its prompt.
 2. Click **Launch instance**.
 3. **Name**: anything you like, e.g. `my-first-server`.
 4. **Application and OS Images (AMI)**: choose **Amazon Linux** (usually "Amazon Linux 2023", marked "Free tier eligible").
-5. **Instance type**: choose **t2.micro or t3.micro**, making sure it's labeled **"Free tier eligible"** — this is the key to not getting charged.
+5. **Instance type**: choose **t3.micro** (older material often says t2.micro), making sure it's labeled **"Free tier eligible"** — this is the key to using up your credits slowly and not getting charged.
 6. **Key pair**: we'll use a keyless connection method this time, so you can choose **Proceed without a key pair**.
-7. **Network settings**: keep the **default VPC (Virtual Private Cloud — the virtual network built into your account)** and default subnet; beginners don't need to touch this.
+7. **Network settings**: keep the **default VPC (Virtual Private Cloud — the virtual network built into your account)** and default subnet; beginners don't need to touch this. The wizard opens SSH (port 22) to every source by default: fine for a quick exercise, but terminate the instance when you are done.
 8. **Storage**: keep the default small disk (within the Free Tier).
 9. On the right, confirm "Number of instances = 1" and click **Launch instance**.
 10. Back in the instance list, wait for the **instance state** to change from `Pending` to **`Running`**, and for the **status checks** to pass.
 
 :::note[🤔 Why pick each option this way? (beginner plain-talk)]
 - **Why Amazon Linux?** It's AWS's own, cheapest, most compatible Linux, and it even comes with the AWS CLI pre-installed — the least likely to trip up a beginner.
-- **Why must it be `t2.micro` / `t3.micro`?** Only these "Free tier eligible" small types stay **free** within the Free Tier. Pick anything else and billing starts — the number-one reason beginners blow up their bill.
+- **Why `t3.micro`?** A small "Free tier eligible" type like this is paid for by your new-account credits and uses them up slowly. Pick a big type and the credits are gone fast, and then the paid plan starts charging you — the number-one reason beginners blow up their bill.
 - **Why is "Proceed without a key pair" okay?** Because we connect from the browser instead (next section), so there's no `.pem` key file to safeguard — one less thing to lose or leak.
 - **Why the default VPC / subnet?** The default network already sets up the basic "can reach the internet, you can connect in" rules for you. As a beginner, don't touch networking yet — just focus on the feel of launching a machine.
 
-**What you should see**: a new row `my-first-server` appears in the list, state first an orange `Pending`, then after a minute or two a green **`Running`**, with "status checks" showing `2/2 checks passed`. That screen means the machine really is up.
+**What you should see**: a new row `my-first-server` appears in the list, state first an orange `Pending`, then after a minute or two a green **`Running`**, with "status checks" showing `3/3 checks passed` (older screens show `2/2`). That screen means the machine really is up.
 :::
 
 ### Connect to it (no SSH keys to manage)
@@ -95,8 +95,8 @@ $ cat /etc/os-release
 🎉 Congrats — you just launched a server in the cloud with your own hands!
 
 :::warning[🚑 Common traps & misconceptions (EC2 part)]
-- **Forgetting to pick a Free-tier type**: the default sometimes jumps to another type. Always **confirm the "Free tier eligible" label** before launching, or billing starts in the first minute.
-- **Opening the security group (firewall) too wide**: if you switch to classic SSH and see a "Source" field, **do not enter `0.0.0.0/0` (that opens the door to the whole world)**. Connecting from the browser in this guide is exactly how you dodge this trap — follow along and you never touch the security group.
+- **Forgetting to pick a Free-tier type**: the default sometimes jumps to another type. Always **confirm the "Free tier eligible" label** before launching, or your credits burn up fast and then the paid plan starts charging you.
+- **Opening the security group (firewall) too wide**: if you switch to classic SSH and see a "Source" field, **do not enter `0.0.0.0/0` (that opens the door to the whole world)**. Connecting from the browser doesn't fully dodge this trap: EC2 Instance Connect still uses SSH underneath, so the security group must allow port 22; the option that needs no inbound rule at all is Session Manager.
 - **"Stop" instead of "Terminate"**: during cleanup later, choose **Terminate**, not Stop. Stop only powers it off; some resources may keep billing (see the cleanup section at the end).
 - **Launch and forget**: the most expensive trap. An EC2 you launched but forgot about keeps **billing 24/7 in the background**, and you often only notice days later on the bill. Always come back and clean up.
 :::
@@ -108,17 +108,17 @@ $ cat /etc/os-release
 Goal: build your own cloud warehouse, upload a file, and pull it back down.
 
 1. Type `S3` in the console search bar → open the S3 service → click **Create bucket**.
-2. **Bucket name**: must be **globally unique**. Add your identifier and a date, e.g. `my-first-bucket-wang-20261022`. (Names allow only lowercase letters, numbers, and hyphens.)
+2. **Bucket name**: must be **globally unique**. Add your identifier and a date, e.g. `my-first-bucket-wang-20261022`. (Names allow only lowercase letters, numbers, hyphens, and periods.)
 3. **Region**: pick the same Region you've been using.
 4. **Block Public Access**: **keep "Block all public access" checked — be sure to leave it ON!** This is S3's single most important safety switch. Don't open your warehouse to the whole world for the sake of "convenience".
 5. Leave the other settings at their defaults → click **Create bucket**.
 
 :::note[🤔 Why pick each option this way? (beginner plain-talk)]
 - **Why must the bucket name be "globally unique" with a date added?** S3 names share **one global namespace across the whole world**, so nice names like `test` or `mydata` were taken long ago. Adding your identifier and a date is the fastest way to land a name nobody has used.
-- **Why keep "Block all public access" ON?** It's S3's master safety switch. Turning it off is like letting anyone on the internet see your files. The most common real-world data leaks come from someone turning this off for convenience and forgetting to turn it back on.
+- **Why keep "Block all public access" ON?** It's S3's master safety switch. With it off, a single public bucket policy or ACL is enough to let anyone on the internet see your files. The most common real-world data leaks come from someone turning this off for convenience and forgetting to turn it back on.
 - **Why build a private bucket first instead of learning "serve a public web page"?** As a beginner you want to build the instinct that "private and secure is the default". Once the concept is solid, you can learn when you'd deliberately make something public (with extra permissions set on purpose).
 
-**What you should see**: after it's created, back in the bucket list you'll see your new name's row with the "Access" column showing **`Bucket and objects not public`** — seeing "not public" is correct.
+**What you should see**: after it's created, back in the bucket list you'll see the name you just chose. Open it and look at the **Permissions** tab: "Block all public access" should show **`On`**.
 :::
 
 <Analogy title="🔒 Why not make the bucket public?">
@@ -177,7 +177,7 @@ The Free Tier has **usage limits and time windows**, and resources you forget to
 **1. Terminate the EC2 instance you just launched**
 - Go to `EC2` → instance list → select `my-first-server` → **Instance state › Terminate instance** → confirm.
 - Note it's **Terminate**, not just **Stop**. "Stop" only powers it off — related resources may still bill. **"Terminate" is what actually deletes the whole machine.**
-- **Why delete it as soon as you're done?** The Free Tier is a "fixed number of hours per month". Leaving it running easily goes over the limit, or keeps billing once the allowance expires. Once you've finished practicing, this machine is useless — keeping it only risks charges with no upside, so deleting it is the safest move.
+- **Why delete it as soon as you're done?** The Free Tier is a fixed amount of credits (the "750 hours per month" in older material applies only to accounts created before 2025-07-15). Leaving it running keeps using them up, and once they're gone the paid plan keeps billing. Once you've finished practicing, this machine is useless — keeping it only risks charges with no upside, so deleting it is the safest move.
 - **What you should see**: the state first turns `Shutting-down`, then after a minute or two becomes **`Terminated`**, and a while later the row disappears from the list on its own. Seeing `Terminated` means the machine is really deleted and no longer billing.
 
 **2. Delete the S3 bucket (empty the objects inside first)**
@@ -199,7 +199,7 @@ Building the habit of "**clean up as soon as you finish a hands-on**" is the fir
 
 <Cost title="💰 Cost note">
 
-The `t2.micro` / `t3.micro` and the tiny bit of S3 storage used here are all within the **Free Tier** — follow the steps and clean up afterward, and you basically won't incur charges. What really catches people out is **forgetting to terminate the EC2 or forgetting to delete the bucket** — those keep billing quietly. Remember: **if you turned it on, remember to turn it off.**
+The `t3.micro` and the tiny bit of S3 storage used here are paid for by the **Free Tier** (your new-account credits) — follow the steps and clean up afterward, and you basically won't incur charges. What really catches people out is **forgetting to terminate the EC2 or forgetting to delete the bucket** — those keep billing quietly. Remember: **if you turned it on, remember to turn it off.**
 
 </Cost>
 

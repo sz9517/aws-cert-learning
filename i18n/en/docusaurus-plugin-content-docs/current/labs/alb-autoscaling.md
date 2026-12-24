@@ -36,7 +36,7 @@ Customers only ever deal with the greeter and never need to know which branch th
 This lab assumes you already have these safety nets and foundations in place:
 
 - You've completed the **intro hands-on** (launched an EC2, created an S3 bucket, and know how to switch **Region** in the console).
-- You have a **VPC with at least two subnets across two different Availability Zones (AZs)**. Your account's built-in **default VPC** usually already has one subnet per AZ, so you can just use it; if you'd rather build your own, see the two-AZ setup in "Lab 1: Build Your Own Private Network with a VPC".
+- You have a **VPC with at least two subnets across two different Availability Zones (AZs)**. Your account's built-in **default VPC** usually already has one subnet per AZ, so you can just use it; if you'd rather build your own, see the two-AZ setup in "Lab 1: Build Your Own Private Network with a VPC", but use two **public subnets** and turn on "auto-assign public IPv4 address" for them, so the machines can reach the internet to install the web server.
 - You've **set up a Billing Alarm** so you get notified if spend crosses your threshold.
 
 Not there yet? Go back and finish those first — they're your last line of defense against a surprise bill.
@@ -54,7 +54,7 @@ Before touching anything, let's walk through the five terms that will keep showi
 
 <Analogy title="🏢 Why does spanning multiple AZs give you high availability?">
 
-An **Availability Zone (AZ)** is a physically separate data center. If all your machines are crammed into one AZ, a single power outage there takes you down. Spreading machines across **two or more AZs** is like putting your eggs in different baskets: if one AZ fails, the machines in the other keep serving, and the ALB automatically routes all traffic to the side that's still alive. This is the iron rule of AWS high-availability design — **always span at least 2 AZs**.
+An **Availability Zone (AZ)** is one or more physically separate data centers. If all your machines are crammed into one AZ, a single power outage there takes you down. Spreading machines across **two or more AZs** is like putting your eggs in different baskets: if one AZ fails, the machines in the other keep serving, and the ALB automatically routes all traffic to the side that's still alive. This is the iron rule of AWS high-availability design — **always span at least 2 AZs**.
 
 </Analogy>
 
@@ -72,7 +72,7 @@ Goal: write a "spec sheet for launching machines" so that every new machine, the
 2. In the left menu find **Launch Templates** → **Create launch template**.
 3. **Name**: something recognizable, e.g. `ha-web-template`.
 4. **Application and OS Images (AMI)**: choose **Amazon Linux** (usually "Amazon Linux 2023", marked "Free tier eligible").
-5. **Instance type**: choose **t2.micro or t3.micro**, confirming the "Free tier eligible" label.
+5. **Instance type**: choose **t3.micro**, confirming the "Free tier eligible" label.
 6. **Key pair**: you won't be connecting in yourself this time, so you can choose **without a key pair**.
 7. **Network settings › Security Group**: create or pick a security group that **allows HTTP (port 80)** inbound (so the ALB can reach the machine).
 8. Expand **Advanced details**, and at the very bottom paste the following boot script into **User data** — it installs `httpd` at boot and shows this machine's hostname:
@@ -108,8 +108,8 @@ Goal: use that template to launch a group of "at least 2 machines, spread across
 7. Once created, go to the **Instances** list and confirm: the ASG has automatically launched **2 machines**, and they land in **two different AZs**.
 
 :::tip[💡 Why set minimum to 2 and pick two AZs?]
-**Why pick two different AZs**: an AZ is a physically separate data center. Cram all your machines into one AZ and a single power outage there takes everything down. Pick two AZs and the ASG spreads machines **evenly** across both, so if one AZ fails the other keeps serving — that's the foundation of high availability.
-**Why minimum 2, maximum 4**: a minimum of `2` guarantees "at least one machine in each of 2 AZs at all times", so even if one dies another is still carrying traffic; a maximum of `4` leaves room to **grow machines automatically** during a traffic spike. Set the minimum to `1` and the moment it dies you briefly go dark; set the maximum to `1` too and no new machine can ever be launched no matter how high traffic climbs — which defeats the point of this lab.
+**Why pick two different AZs**: an AZ is one or more physically separate data centers. Cram all your machines into one AZ and a single power outage there takes everything down. Pick two AZs and the ASG spreads machines **evenly** across both, so if one AZ fails the other keeps serving — that's the foundation of high availability.
+**Why minimum 2, maximum 4**: a minimum of `2` guarantees "at least one machine in each of 2 AZs at all times", so even if one dies another is still carrying traffic; a maximum of `4` leaves room to **grow machines automatically** during a traffic spike. Set both the minimum and desired to `1` and the moment that machine dies you briefly go dark; set the maximum to `1` too and no new machine can ever be launched no matter how high traffic climbs — which defeats the point of this lab.
 
 **Expected result**: the Instances list shows exactly 2 `running` machines, and the **Availability Zone column shows two different AZs** (for example `ap-northeast-1a` and `ap-northeast-1c`). If both land in the same AZ, go back and check whether Step 3 only selected one subnet.
 :::
@@ -129,8 +129,8 @@ Goal: put an ALB in front of the machines as the front desk, and wire the ASG up
 2. Choose target type **Instances**; set **protocol/port** to `HTTP:80`; pick your **VPC**; set the **health check path** to `/` → Create. **Don't add machines manually here** — the ASG will register them automatically in a moment.
 
 :::tip[💡 Why set the health check path to `/`, and why switch the ASG to ELB-type health checks?]
-**Why path `/`**: the ALB periodically sends an HTTP request to this path and only counts a machine as healthy if it gets back `200`. The boot script in Step 1 puts the homepage `index.html` at `/`, so hitting `/` always returns `200`. Point it at a path that does not exist (say `/health` that you never created) and it keeps returning `404`, so the ALB marks **both machines unhealthy** and pulls them off the list — and all you see when you connect is a `503`. This is the classic "the machines are fine but I cannot connect" trap.
-**Why switch the ASG health check to ELB-type later**: by default the ASG only looks at the **EC2 level** (is the power and system status still there). It cannot tell that "httpd crashed but the machine is still powered on" — an application-level failure. Switch the ASG health check type to **ELB** and the ASG starts using "the ALB health check result for `/`" as its signal, so the ASG only replaces a machine when the web page genuinely stops answering. That is how self-healing reaches the layer users actually care about.
+**Why path `/`**: the ALB periodically sends an HTTP request to this path and only counts a machine as healthy if it gets back `200`. The boot script in Step 1 puts the homepage `index.html` at `/`, so hitting `/` always returns `200`. Point it at a path that does not exist (say `/health` that you never created) and it keeps returning `404`, so the ALB marks **both machines unhealthy**. With no healthy target left, the ALB sends traffic to every machine anyway (fail open), and once the ASG uses ELB health checks it keeps terminating and relaunching perfectly good machines. This is the classic "the machines are fine but they keep getting replaced" trap.
+**Why switch the ASG health check to ELB-type later**: by default the ASG only looks at the **EC2 level** (is the power and system status still there). It cannot tell that "httpd crashed but the machine is still powered on" — an application-level failure. **Turn on ELB health checks** for the ASG (the EC2 check is always on and cannot be disabled) and the ASG also uses "the ALB health check result for `/`" as a signal, so it replaces a machine when the web page genuinely stops answering, too. That is how self-healing reaches the layer users actually care about.
 :::
 3. Back in the left menu go to **Load Balancers** → **Create Application Load Balancer**.
 4. **Scheme**: choose **Internet-facing**.
@@ -138,7 +138,7 @@ Goal: put an ALB in front of the machines as the front desk, and wire the ASG up
 6. **Security group**: choose one that **allows HTTP (port 80) inbound from the internet**.
 7. **Listener**: `HTTP:80` → forward to the target group you created in step 3 → **Create load balancer**.
 8. Finally, attach the ASG: go to **Auto Scaling Groups › `ha-web-asg` › Edit**, in the **Load balancing** section choose **attach to an existing target group**, pick the target group you just made, and save. From now on, every machine the ASG launches will **automatically register** with this target group.
-9. While you are still on the Edit page, change the **Health checks** type from the default **EC2** to **ELB** and save (reason in the tip above).
+9. While you are still on the Edit page, under **Health checks** select **Turn on Elastic Load Balancing health checks** and save (reason in the tip above).
 
 :::info[What you should see]
 Once attached, go to **Target Groups › Targets** and you'll see the ASG's **2 machines appear in the list automatically**, starting in the `initial` state and turning **healthy** after a minute or two once the health check passes. You never manually added a single one — that's the ASG's automatic registration at work.
@@ -158,7 +158,7 @@ aws elbv2 describe-target-health \
 ```
 
 :::tip[💡 Why must the ALB's AZs line up with the ASG's?]
-The ALB only sends traffic into the AZs it has **selected itself**. If the ASG's machines are in `1a`/`1c` but the ALB only selected `1a`, the machine in `1c` **never receives any traffic** — you're paying for an idle instance. That's why Step 3 stresses "select the same two AZs as the ASG": line both sides up and traffic actually reaches every machine.
+The ALB only sends traffic into the AZs it has **selected itself**. If the ASG's machines are in `1a`/`1c` but the ALB selected `1a`/`1d` (an ALB needs at least two AZs), the machine in `1c` **never receives any traffic** — you're paying for an idle instance. That's why Step 3 stresses "select the same two AZs as the ASG": line both sides up and traffic actually reaches every machine.
 :::
 
 ### Advanced (optional): generate load and watch the ASG grow machines
@@ -166,24 +166,24 @@ The ALB only sends traffic into the AZs it has **selected itself**. If the ASG's
 Goal: watch "traffic rises → ASG adds machines" happen with your own eyes, not just "a dead one gets replaced".
 
 1. Go to **Auto Scaling Groups › `ha-web-asg` › Automatic scaling** → **Create dynamic scaling policy**.
-2. Policy type: **Target tracking scaling**; metric: **Average CPU utilization**; **target value**: `50`.
-3. Save. Then connect to a machine (or use a load-testing tool) and keep sending HTTP requests to drive CPU up.
+2. Policy type: **Target tracking scaling**; metric: **Application Load Balancer request count per target**, with the target group from earlier; **target value**: `50` (50 requests per machine per minute, set low on purpose so you can see it work; this static homepage barely uses any CPU, so a CPU target would never trigger).
+3. Save. Then, from your own computer (or with a load-testing tool), keep sending HTTP requests to drive the request count up.
 
 ```bash
-# Hammer the ALB from another machine or your laptop to push backend CPU up (Ctrl+C to stop)
+# Hammer the ALB from another machine or your laptop to push up the requests per machine (Ctrl+C to stop)
 # Replace the URL with your ALB DNS name
 while true; do curl -s http://ha-web-alb-xxxx.ap-northeast-1.elb.amazonaws.com/ > /dev/null; done
 ```
 
 :::tip[💡 Why choose "target tracking" over the other scaling policies?]
-The ASG has three kinds of scaling policy; the difference is how much you have to babysit them:
+The ASG has three kinds of dynamic scaling policy; the difference is how much you have to babysit them:
 - **Target tracking**: you state a single target (e.g. "keep average CPU at 50%") and AWS works out how many to add or remove, like a thermostat. **The least effort, the most common, and the one AWS recommends by default** — so this lab uses it.
 - **Step scaling**: you define tiers yourself ("over 60% add 1, over 80% add 3") — more flexible, but you tune a lot of numbers by hand.
 - **Simple scaling**: the most basic — one action at a time with a cooldown wait; rarely used today outside special cases.
 
 The exam usually maps "automatically keep some utilization under load" to **target tracking**; remember the phrase "give it a target, it chases it".
 
-**Expected result**: about 2–3 minutes after you start generating load (CloudWatch metrics lag, so be patient), the ASG's **Activity** tab shows a "Launching a new EC2 instance" entry and the desired capacity is bumped up automatically (up to the `4` you set). **Stop the load**, wait a few more minutes, CPU drops, and the ASG automatically **scales back in**, converging the count back toward desired — that's elasticity: grow under load, shrink when idle, with no babysitting.
+**Expected result**: about 3–5 minutes after you start generating load (CloudWatch metrics lag, so be patient), the ASG's **Activity** tab shows a "Launching a new EC2 instance" entry and the desired capacity is bumped up automatically (up to the `4` you set). **Stop the load** and the request count drops; after about 15 more minutes (scaling in is much slower than scaling out) the ASG automatically **scales back in**, converging the count back to the minimum of `2` — that's elasticity: grow under load, shrink when idle, with no babysitting.
 :::
 
 ---
@@ -193,11 +193,11 @@ The exam usually maps "automatically keep some utilization under load" to **targ
 This is the most satisfying step of the whole lab — we kill a machine by hand and watch the system heal itself.
 
 1. Go to **EC2 › Instances**, pick a machine that's currently `running` → **Instance state › Terminate instance** → confirm.
-2. Immediately switch back to your browser and **keep refreshing** that ALB DNS URL. You'll notice the site **never goes down** — it just starts returning only the hostname of the other (still-alive) machine, because the ALB's **health check** noticed the dead one stopped responding and routed all traffic to the healthy one.
+2. Immediately switch back to your browser and **keep refreshing** that ALB DNS URL. You'll notice the site **never goes down as a whole**: in the first minute a few refreshes may be slow or fail (health checks run every 30 seconds and need 2 failures in a row to mark a machine unhealthy), and after that you only get the hostname of the other (still-alive) machine, because the ALB's **health check** noticed the dead one stopped responding and routed all traffic to the healthy one.
 3. A minute or two later, check the **Auto Scaling Group**'s activity history and instance list: the ASG saw the actual count (1) drop below the **desired capacity (2)**, so it **automatically launched a fresh machine from the launch template** to replace it. Once that one passes its health check, the target group is back to 2 healthy.
 
 :::info[The three things you just watched happen]
-1. **The ALB automatically avoided the broken target** — users felt nothing, service never stopped.
+1. **The ALB automatically avoided the broken target** — users barely noticed, service never stopped.
 2. **The ASG automatically restored the count to desired** — this is **self-healing**.
 3. The whole time **you didn't lift a finger to launch a machine** — that's the power of elasticity and high availability.
 :::
@@ -205,10 +205,10 @@ This is the most satisfying step of the whole lab — we kill a machine by hand 
 :::warning[🚑 Common traps]
 The four places most likely to leave you stuck or quietly burning money in this lab:
 
-- **Only using a single AZ**: the subnets (or the ALB's AZs) only had one selected, so the whole group is crammed into one data center. One outage there and everything goes down — the high availability you built is worthless. **Iron rule: both the ASG and the ALB must span at least 2 AZs, and the AZs on both sides must line up.**
-- **Misconfigured health check**: the health check path points at a page that does not exist (returns `404`), or the port/protocol is wrong — so every target is marked `unhealthy` and all you get from the ALB is a `503`. If the machines look fine but you cannot connect, nine times out of ten it's here. Check the **target group** status first — is it `healthy`?
-- **Wrong min/max**: set the minimum to `1` and losing one machine briefly takes the site down, so you never see "never goes down"; set the maximum to `1` and no new machine can launch no matter how high traffic climbs, so the advanced auto-scaling step can never trigger. Confirm it's **min 2 / desired 2 / max 4**.
-- **Finishing the lab without deleting the ALB/ASG — ongoing charges**: this is the trap most likely to land you a bill. The **ALB has no free tier**; as long as it exists it charges by the hour plus LCU, even with nobody connecting. The EC2 instances under the ASG also eat into your free-tier hours. When you're done, **delete everything in the order in the next section**, and above all don't miss the ALB.
+- **Only using a single AZ**: the ASG only had one subnet selected, so the whole group is crammed into one data center (an ALB needs at least two AZs and can't be created with just one). One outage there and everything goes down — the high availability you built is worthless. **Iron rule: both the ASG and the ALB must span at least 2 AZs, and the AZs on both sides must line up.**
+- **Misconfigured health check**: the health check path points at a page that does not exist (returns `404`), or the port/protocol is wrong — so every target is marked `unhealthy`, and the ASG thinks the machines are broken and keeps terminating and relaunching them. If the machines look fine but keep getting replaced, nine times out of ten it's here. Check the **target group** status first — is it `healthy`? (A `503` usually means the target group has no targets at all.)
+- **Wrong min/max**: set both the minimum and desired to `1` and losing that one machine briefly takes the site down, so you never see "never goes down"; set the maximum to `1` and no new machine can launch no matter how high traffic climbs, so the advanced auto-scaling step can never trigger. Confirm it's **min 2 / desired 2 / max 4**.
+- **Finishing the lab without deleting the ALB/ASG — ongoing charges**: this is the trap most likely to land you a bill. The **ALB has no always-free allowance**; as long as it exists it charges by the hour plus LCU, even with nobody connecting. The EC2 instances under the ASG also keep eating into your credits. When you're done, **delete everything in the order in the next section**, and above all don't miss the ALB.
 :::
 
 ---
@@ -234,7 +234,7 @@ Clean up what you created **in this order**; get the order wrong and it'll eithe
 **5. Confirm you're no longer being billed**
 - Back in the **Instances** list, confirm those machines are all `Terminated`.
 - In **Billing and Cost Management** (top-right of the console), confirm there are no leftover ALB or EC2 line items.
-- **Special note**: the **ALB has no free tier**. It's billed by the **hour plus Load Balancer Capacity Units (LCU)**, so as long as it exists — even with nobody connecting — it charges by the hour. Always delete the ALB when you're done.
+- **Special note**: the **ALB has no always-free allowance**. It's billed by the **hour plus Load Balancer Capacity Units (LCU)**, so as long as it exists — even with nobody connecting — it charges by the hour. Always delete the ALB when you're done.
 :::
 
 :::note
@@ -243,7 +243,7 @@ Build the muscle memory of the cleanup order: **delete the ASG first, then the A
 
 <Cost title="💰 Cost reminder">
 
-The `t2.micro`/`t3.micro` instances in this lab are within the **free tier**, but running 2–4 of them at once for a while can easily **exceed** your monthly free-tier hours. More importantly, the **ALB has no free tier at all** — it's billed by the hour and by LCU. So: **clean up the moment you finish**, and above all don't forget the ALB — it's the thing in this lab most likely to quietly burn money.
+The `t3.micro` instances, the ALB and their public IPv4 addresses are all billed in this lab: accounts created since 2025-07-15 pay for them from their **Free Tier credits** (the old "750 free hours a month" does not apply), and running 2–4 instances at once for a while keeps draining those credits. More importantly, the **ALB has no always-free allowance** — it's billed by the hour and by LCU. So: **clean up the moment you finish**, and above all don't forget the ALB — it's the thing in this lab most likely to quietly burn money.
 
 </Cost>
 
@@ -251,7 +251,7 @@ The `t2.micro`/`t3.micro` instances in this lab are within the **free tier**, bu
 
 ## Why this matters for the exam
 
-One of Domain 2's (design resilient and high-performing architectures) favorite answer combinations is exactly what you just built by hand:
+One of Domain 2's (design resilient architectures) favorite answer combinations is exactly what you just built by hand:
 
 - Whenever a question mentions "**a single machine or single AZ failure must not interrupt service**", "**traffic spikes must scale automatically**", or "**must be self-healing**" — the correct answer is almost always **ALB + Auto Scaling across multiple AZs**.
 - A common trap is **only attaching one AZ**: that defeats the whole point of high availability, and a single data-center outage still takes you down. Remember the iron rule: **both the ELB and the ASG must span at least 2 AZs**.

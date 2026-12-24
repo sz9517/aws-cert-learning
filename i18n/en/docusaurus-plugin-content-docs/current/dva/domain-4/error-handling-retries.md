@@ -28,7 +28,7 @@ Whenever you see a <Term desc="Like this! Hover over a term with a dotted underl
 
 In the single-machine era, calling a local function almost never "fails midway". But once you are in the cloud, every call crosses the **network** to another service (DynamoDB, S3, SQS, a third-party API...), and networks and distributed systems have an iron law: **transient failures will happen**. A packet drops, a host happens to be restarting, a service momentarily throttles you under load — none of this is "your bug"; it is the normal state of the cloud.
 
-<Scenario title="Real scenario: a one-off 500 fails an entire order for nothing">
+<Scenario title="Real scenario: a one-off throttle fails an entire order for nothing">
 
 Your checkout API writes a record to DynamoDB. It usually works fine, but one day during a traffic spike DynamoDB returns a `ProvisionedThroughputExceededException` (capacity breached, temporarily blocking you). Your code did no retry and threw the error straight up — the user sees "order failed", when in fact **waiting 200 ms and resending once would have succeeded**. You lost an order for nothing, just because you did not survive that one blip.
 
@@ -91,14 +91,25 @@ The technique is to carry a **unique idempotency key** (e.g. the order ID, or a 
 def charge_once(idempotency_key, amount):
     try:
         table.put_item(
-            Item={"pk": idempotency_key, "amount": amount, "status": "DONE"},
+            Item={"pk": idempotency_key, "amount": amount, "status": "IN_PROGRESS"},
             ConditionExpression="attribute_not_exists(pk)",  # do not overwrite if it already exists
         )
-        do_real_charge(amount)   # the real charge happens only on the first time
     except ClientError as e:
         if e.response["Error"]["Code"] == "ConditionalCheckFailedException":
-            return  # this item was processed before; the retry just skips, no double charge
+            return  # already processed or in progress: skip, no double charge
         raise
+    try:
+        do_real_charge(amount, idempotency_key)  # pass the same key to the payment provider, so a retry after a timeout cannot charge twice
+    except Exception:
+        table.delete_item(Key={"pk": idempotency_key})  # the charge failed: release the lock so that a retry can charge again
+        raise
+    table.update_item(  # mark it as done only after the charge succeeded
+        Key={"pk": idempotency_key},
+        UpdateExpression="SET #s = :done",
+        ExpressionAttributeNames={"#s": "status"},
+        ExpressionAttributeValues={":done": "DONE"},
+    )
+    # if the program crashes halfway the lock stays: in production give it an expiry time, as Lambda Powertools does
 ```
 
 :::info[🔑 Many AWS services natively support idempotency parameters]
@@ -155,7 +166,7 @@ def handler(event, context):
 ```
 
 :::info[🔑 You must do both "enable the setting" and "return the correct format"]
-Returning `batchItemFailures` in code alone is not enough — you must enable the **`ReportBatchItemFailures`** feature in the event source mapping settings for Lambda to honor the list you return. Miss either one and the whole batch still gets retried together.
+Returning `batchItemFailures` in code alone is not enough — you must enable the **`ReportBatchItemFailures`** feature in the event source mapping settings for Lambda to honor the list you return. Without the setting, a function that returns normally counts as a full success, so the failed message is deleted too; with the setting but a wrong format, the whole batch gets retried together.
 :::
 
 ## Core 6: The circuit breaker concept
@@ -184,7 +195,7 @@ from botocore.config import Config
 
 cfg = Config(
     retries={
-        "max_attempts": 5,       # including the first, 5 attempts in total
+        "max_attempts": 5,       # up to 5 retries after the first try (6 attempts in total)
         "mode": "adaptive",      # standard or adaptive (auto slows down based on throttling)
     }
 )
@@ -225,7 +236,7 @@ This is the most important judgment in this article, and the core of DVA scenari
 
 <Scenario title="Real scenario: one line of SDK config blocks DynamoDB throttling during spikes">
 
-Your reporting service batch-writes to DynamoDB every night, occasionally blowing up with `ProvisionedThroughputExceededException` and failing the whole batch. Without changing the architecture, you just set the boto3 client to `max_attempts=8` + `mode="adaptive"`, and the SDK will automatically back off, retry, and self-throttle on hitting a limit. The next night the batch **fully succeeds**, and the throttling errors in CloudWatch drop from dozens to zero.
+Your reporting service batch-writes to DynamoDB every night, occasionally blowing up with `ProvisionedThroughputExceededException` and failing the whole batch. Without changing the architecture, you just set the boto3 client to `max_attempts=8` + `mode="adaptive"`, and the SDK will automatically back off, retry, and self-throttle on hitting a limit. The next night the batch **fully succeeds**, and the throttling exceptions your code throws drop from dozens to zero.
 
 </Scenario>
 
@@ -259,7 +270,7 @@ $ aws lambda update-event-source-mapping \
 
 Pair this with the handler from Core 5 (returning a `batchItemFailures` list).
 
-**Expected result**: if the 3rd of 10 messages in a batch fails to process, Lambda returns `{"batchItemFailures": [{"itemIdentifier": "<messageId of the 3rd>"}]}`, so **only the 3rd** becomes visible again after the visibility timeout and gets retried, while the other 9 are deleted normally and not resent — avoiding "one bad, ten redone". Without this setting enabled, all 10 in the batch would be retried.
+**Expected result**: if the 3rd of 10 messages in a batch fails to process, Lambda returns `{"batchItemFailures": [{"itemIdentifier": "<messageId of the 3rd>"}]}`, so **only the 3rd** becomes visible again after the visibility timeout and gets retried, while the other 9 are deleted normally and not resent — avoiding "one bad, ten redone". Without this setting enabled, this handler counts as a full success, so the 3rd message is deleted too and never retried.
 
 <Cost>
 

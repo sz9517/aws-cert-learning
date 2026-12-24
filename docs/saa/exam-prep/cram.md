@@ -18,7 +18,7 @@ SAA-C03 幾乎都是**情境選型題**：給你一段業務情境，四個選�
 | **D1 設計安全的架構** | **30%** | 最小權限、傳輸與靜態加密、用角色不用金鑰、網路分層防護 |
 | **D2 設計彈性(高可用)的架構** | **26%** | 跨多 AZ 消除單點故障、自動擴縮、解耦、可自動復原 |
 | **D3 設計高效能的架構** | **24%** | 對的工作用對的服務、加快取、水平擴展、按負載選型 |
-| **D4 設計成本最佳化的架構** | **18%** | 穩定負載換折扣、冷資料往下層搬、免維運與免費端點優先 |
+| **D4 設計成本最佳化的架構** | **20%** | 穩定負載換折扣、冷資料往下層搬、免維運與免費端點優先 |
 
 :::info[權重就是時間分配]
 D1 安全權重最高(30%)，CP 值也最高，複習時優先確保 IAM、加密、VPC 安全不失分。
@@ -34,10 +34,10 @@ D1 安全權重最高(30%)，CP 值也最高，複習時優先確保 IAM、加�
 | **LEAST operational overhead**(最少營運負擔) | 選全代管/無伺服器：Lambda、Fargate、Aurora Serverless、S3、SQS、Managed 服務，少自己顧機器 |
 | **HIGHLY available / fault-tolerant**(高可用/容錯) | 跨多個 AZ、Multi-AZ、Auto Scaling、ELB、解耦；單 AZ、單執行個體一律先刪 |
 | **MOST secure / MOST restrictive**(最安全) | 最小權限、角色取代長期金鑰、加密(KMS)、私有子網路、Security Group/NACL 收緊 |
-| **real-time / streaming**(即時/串流) | Kinesis(可重播)、串流處理；需要排序或重播就不是 SQS/SNS |
+| **real-time / streaming**(即時/串流) | Kinesis(可重播)、串流處理；需要重播就不是 SQS，只要保序則可用 SQS FIFO |
 | **lowest latency**(最低延遲) | 使用者就近：CloudFront、Global Accelerator、邊緣位置、ElastiCache/DAX 快取、就近區域 |
 | **decouple**(解耦元件) | SQS(佇列)或 SNS(扇出)；把同步呼叫改成非同步訊息 |
-| **disaster recovery**(災難復原) | 跨區域：備份還原→暖備→熱備(Pilot Light/Warm Standby/Multi-Site)，看 RTO/RPO 要多低選多貴 |
+| **disaster recovery**(災難復原) | 跨區域：備份還原→Pilot Light→Warm Standby→Multi-Site，看 RTO/RPO 要多低選多貴 |
 | **serverless / no servers to manage**(無伺服器) | Lambda、Fargate、S3、DynamoDB、Aurora Serverless、API Gateway |
 | **global users / worldwide**(全球使用者) | CloudFront、Route 53 延遲路由、Global Accelerator、跨區域複寫 |
 | **spiky / unpredictable load**(突發/難預測負載) | 隨需/自動擴縮：DynamoDB On-Demand、Aurora Serverless、Lambda、Auto Scaling |
@@ -49,7 +49,7 @@ D1 安全權重最高(30%)，CP 值也最高，複習時優先確保 IAM、加�
 每組只記「**決勝那句話**」就夠了。
 
 **高可用 vs 擴展讀取**
-- **Multi-AZ**：同步複寫到另一個 AZ，主庫掛了自動切換——考**高可用/容錯**，不分擔讀取流量。
+- **Multi-AZ**：同步複寫到另一個 AZ，主庫掛了自動切換——考**高可用/容錯**，不分擔讀取流量(Multi-AZ DB 叢集例外，2 台備援可讀)。
 - **Read Replica(讀取複本)**：非同步複寫，分攤**讀取**流量——考**擴展讀取效能**。看到「提升可用性」選 Multi-AZ，看到「讀太多、要減輕主庫壓力」選 Read Replica。
 
 **負載平衡器：ALB vs NLB**
@@ -79,8 +79,8 @@ D1 安全權重最高(30%)，CP 值也最高，複習時優先確保 IAM、加�
 - **Aurora**：AWS 自家高效能關聯式，相容 MySQL/PostgreSQL、效能與可用性更高——考**要關聯式又要更高效能/可用性**。
 - **DynamoDB**：全代管 NoSQL，個位數毫秒、無上限擴展——考**NoSQL、鍵值、超大規模、無伺服器**。
 
-**快取：ElastiCache Redis vs Memcached vs DAX**
-- **Redis**：支援持久化、複寫、排序、Pub/Sub——考**要進階功能、要高可用的快取**。
+**快取：ElastiCache Valkey/Redis OSS vs Memcached vs DAX**
+- **Valkey/Redis OSS**(原名 ElastiCache for Redis)：支援持久化、複寫、排序、Pub/Sub——考**要進階功能、要高可用的快取**。
 - **Memcached**：單純、多執行緒、易水平擴展——考**單純、要分片的簡單快取**。
 - **DAX**：專給 **DynamoDB** 的快取，把毫秒變微秒——考題一提 DynamoDB 讀取加速就選它。
 
@@ -88,7 +88,7 @@ D1 安全權重最高(30%)，CP 值也最高，複習時優先確保 IAM、加�
 - **On-Demand**：不承諾、最貴、最彈性——短期、臨時、不確定。
 - **RI(預留執行個體)**：承諾 1/3 年換折扣，綁機型/區域——穩定可預測負載。
 - **Savings Plans**：承諾用量金額換折扣，跨機型/區域更彈性——穩定負載但想保留彈性。
-- **Spot**：最高約 9 折優惠但**可被回收**——可中斷的批次、容錯工作。
+- **Spot**：最高約省 90%，但**可被回收**——可中斷的批次、容錯工作。
 
 **S3 儲存類別：Intelligent-Tiering vs Standard-IA vs Glacier Deep Archive**
 - **Intelligent-Tiering**：存取頻率**未知或會變**、不想手動搬——它自動幫你分層。
@@ -106,8 +106,8 @@ D1 安全權重最高(30%)，CP 值也最高，複習時優先確保 IAM、加�
 - **Cost Anomaly Detection**：機器學習**自動抓異常**暴衝花費。
 
 **安全加分題(各記一句)**
-- **STS AssumeRole / 跨帳號**：跨帳號存取靠**假設角色**拿臨時憑證，不要散播長期金鑰。
-- **KMS 信封加密**：用資料金鑰加密資料、再用主金鑰(CMK)加密資料金鑰——大量資料加密的標準做法。
+- **STS AssumeRole / 跨帳號**：跨帳號存取靠**扮演角色**拿臨時憑證，不要散播長期金鑰。
+- **KMS 信封加密**：用資料金鑰加密資料、再用 KMS 金鑰(KMS key，舊稱主金鑰 CMK)加密資料金鑰——大量資料加密的標準做法。
 - **WAF vs Shield**：**WAF** 擋第 7 層應用層攻擊(SQL injection、XSS、依規則過濾)；**Shield** 擋 DDoS(Standard 免費自動開，Advanced 付費加強)。
 
 ## 應試技巧

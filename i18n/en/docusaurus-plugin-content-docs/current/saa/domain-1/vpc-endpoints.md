@@ -21,7 +21,7 @@ title: "Private Connectivity: VPC Endpoints / PrivateLink"
 
 <Scenario title="Real scenario: database backups must go to S3, but 'no public internet' is the rule">
 
-Your EC2 sits in a private subnet and needs to push backups to S3. The traditional approach is to stand up a **NAT Gateway** so it can reach the internet and loop around to S3 — but that puts traffic on the public internet and you pay NAT data charges. Security wants the traffic to **stay entirely inside the AWS network**. That's exactly what a **VPC Endpoint** is for: a private shortcut straight to S3 — cheaper and safer.
+Your EC2 sits in a private subnet and needs to push backups to S3. The traditional approach is to stand up a **NAT Gateway** and go through the Internet Gateway to the public S3 endpoint — but then the VPC needs an open route to the outside and you pay NAT data charges. Security wants the traffic to **stay on a private path the whole way**. That's exactly what a **VPC Endpoint** is for: a private shortcut straight to S3 — cheaper and safer.
 
 </Scenario>
 
@@ -29,22 +29,22 @@ Your EC2 sits in a private subnet and needs to push backups to S3. The tradition
 
 To get a private subnet talking to S3 you actually have two routes, and they differ a lot:
 
-- **Via NAT Gateway + internet**: EC2 → NAT Gateway → Internet Gateway → public internet → back to S3. The traffic **leaves the AWS private network, crosses the public internet**, then loops back. And a NAT Gateway bills **per hour + per GB** — with large backups that adds up fast.
+- **Via NAT Gateway + internet**: EC2 → NAT Gateway → Internet Gateway → public S3 endpoint. The packets still stay on the AWS network, but the VPC must **keep a route to the outside**, so its hosts can reach any website too. And a NAT Gateway bills **per hour + per GB** — with large backups that adds up fast.
 - **Via a VPC Endpoint**: EC2 → S3 endpoint → S3. The traffic **stays on the AWS backbone** the whole way, in one hop.
 
 In plain terms, why do most exam questions want the VPC Endpoint? Three key wins:
 
 1. **Never touches the public internet (more secure)**: traffic bypasses the Internet Gateway and stays inside AWS end to end. For security / audit / compliance needs (e.g. "data must not traverse the public internet") this is a direct pass — no firewall juggling required.
 2. **Saves NAT costs**: the S3 traffic that used to go through NAT now goes through the **free** Gateway endpoint, eliminating those NAT data charges. Many questions asking "**cut costs** while still reaching S3" answer with this.
-3. **Simpler and more reliable**: removing the NAT + IGW relay chain means a shorter path, fewer failure points, and no exposure to public-internet congestion.
+3. **Simpler and more reliable**: removing the NAT + IGW relay chain means a shorter path and fewer failure points.
 
 :::info[🔑 Key idea: an endpoint is NOT "another way to get on the internet"]
-A VPC Endpoint only reaches **specific AWS services** (S3, DynamoDB, SQS…). It **cannot** let your host browse arbitrary websites or pull generic internet resources. If a private subnet genuinely needs outbound internet (e.g. `yum update` fetching external packages), that is still the **NAT Gateway**'s job. The two solve different problems — a classic point of confusion in questions.
+A VPC Endpoint only reaches **specific AWS services** (S3, DynamoDB, SQS…). It **cannot** let your host browse arbitrary websites or pull generic internet resources. If a private subnet genuinely needs outbound internet (e.g. `pip install` fetching external packages), that is still the **NAT Gateway**'s job. The two solve different problems — a classic point of confusion in questions.
 :::
 
 ## Two endpoint types: one table to tell them apart (heavily tested)
 
-AWS has two kinds of VPC Endpoint, and the exam **loves asking "which service uses which"**:
+AWS has two main kinds of VPC Endpoint (others, such as Gateway Load Balancer endpoints, are not covered here), and the exam **loves asking "which service uses which"**:
 
 | Comparison | **Gateway endpoint** | **Interface endpoint (PrivateLink)** |
 | --- | --- | --- |
@@ -103,12 +103,12 @@ You (the provider) open a dedicated window on the ground floor that only serves 
   <div className="flow-arrow">→</div>
   <div className="flow-node">NAT Gateway (data charges)</div>
   <div className="flow-arrow">→</div>
-  <div className="flow-node">Internet</div>
+  <div className="flow-node">Internet Gateway (public S3 endpoint)</div>
   <div className="flow-arrow">→</div>
   <div className="flow-node">S3</div>
 </div>
 
-*Traditional: a big detour over the public internet, and you pay NAT fees.*
+*Traditional: a detour through two gateways, and you pay NAT fees.*
 
 <div className="flow">
   <div className="flow-node">EC2 in private subnet</div>
@@ -169,7 +169,7 @@ $ aws ec2 describe-vpc-endpoints \
 - **Forgetting to update the route table for a Gateway endpoint**: a Gateway endpoint **works via the route table**. If you do not select the route table associated with the EC2's subnet when creating it, traffic will not use the endpoint (it may still loop through NAT, or fail entirely). Symptom: the endpoint is `available` but has no effect — go check whether the **route table has that route pointing at `vpce-`**.
 - **Private DNS not enabled on an Interface endpoint**: for an Interface endpoint to answer the **original service hostname** (e.g. `sqs.ap-northeast-1.amazonaws.com`) with the endpoint's private IP, you must **enable Private DNS** (and the VPC's `enableDnsSupport` + `enableDnsHostnames` must both be on). Otherwise your code still resolves the public IP and bypasses the endpoint.
 - **The Interface endpoint's Security Group blocks 443**: an Interface endpoint is an ENI, so it is governed by a **Security Group**. You must **allow inbound TCP 443 (HTTPS) from your clients** on the endpoint's SG, or connections time out. This is the most common cause of "the endpoint is built but I cannot connect."
-- **An endpoint policy that locks you out**: the endpoint policy defaults to "full access," but if you add a custom policy that is too tight (e.g. only one bucket / one action), the request gets denied at the **endpoint layer** even when the network is fine (typical error: `Access Denied`). Remember the endpoint policy, the S3 bucket policy, and IAM policy are **three gates that all must pass**.
+- **An endpoint policy that locks you out**: the endpoint policy defaults to "full access," but if you add a custom policy that is too tight (e.g. only one bucket / one action), the request gets denied at the **endpoint layer** even when the network is fine (typical error: `Access Denied`). Remember to check **all three** — the endpoint policy, the S3 bucket policy, and the IAM policy: the endpoint policy must allow the request, at least one of IAM or the bucket policy must allow it (both for cross-account), and none of the three may explicitly deny it.
 - **Thinking an endpoint provides general internet access**: it only reaches **specific AWS services**, not the open internet (getting online is the job of NAT / IGW).
 :::
 

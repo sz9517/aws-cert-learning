@@ -106,7 +106,7 @@ This section is full of the configuration details DVA loves:
 | Setting | Explanation and exam points |
 | --- | --- |
 | **Memory** | 128 MB to 10,240 MB. CPU scales with memory: more memory means more vCPU. CPU-bound functions often run faster and cheaper with more memory. |
-| **Timeout** | Maximum 15 minutes (900 seconds) per run. Beyond that it is forcibly stopped. Long-running work does not fit Lambda. |
+| **Timeout** | Maximum 30 minutes (1,800 seconds) per run; older material says 15 minutes. Beyond that it is forcibly stopped. Long-running work does not fit Lambda. |
 | **Environment Variables** | Inject settings (such as a table name or API endpoint) as <Term en="Environment Variables" desc="Key-value settings injected into the function config, read via process.env / os.environ, instead of hardcoding.">environment variables</Term>, read with `process.env.X` (Node) or `os.environ['X']` (Python). Sensitive values can be encrypted with KMS. |
 | **/tmp scratch space** | Each execution environment has a writable `/tmp`, 512 MB by default, up to 10,240 MB. Note it gets reused with the environment, so do not treat it as clean space. |
 | **Deployment package size** | Direct zip upload: 50 MB (compressed); unzipped with Layers up to 250 MB. Beyond that, deploy as a container image (up to 10 GB). |
@@ -137,7 +137,7 @@ Every time you change code and deploy, you change the mutable $LATEST version. B
 # Publish a new version (snapshot of $LATEST)
 aws lambda publish-version --function-name my-func
 
-# Create/update the prod alias to point at version 3
+# Create the prod alias to point at version 3
 aws lambda create-alias \
   --function-name my-func \
   --name prod \
@@ -164,7 +164,7 @@ When incoming events exceed available concurrency, <Term en="Throttling" desc="A
 
 :::tip[💡 Exam focus: handling 429]
 - Seeing `429 TooManyRequests` / `TooManyRequestsException` means concurrency is throttled; the fix is to raise the concurrency limit or set Reserved Concurrency for a critical function.
-- Synchronous callers (such as an SDK direct `Invoke`) must do their own retry with exponential backoff when throttled.
+- Synchronous callers must do their own retry with exponential backoff when throttled (a direct `Invoke` through an SDK has this built in, but with only a few attempts by default).
 - To guarantee low latency with no cold start, use Provisioned Concurrency; to cap or reserve a function's concurrency, use Reserved Concurrency.
 :::
 
@@ -234,7 +234,7 @@ Your order-processing Lambda sits behind API Gateway with heavy production traff
 # 1) Create the function from a zip (specify execution role and handler)
 aws lambda create-function \
   --function-name order-processor \
-  --runtime nodejs20.x \
+  --runtime nodejs24.x \
   --role arn:aws:iam::111122223333:role/lambda-exec-role \
   --handler index.handler \
   --zip-file fileb://function.zip \
@@ -246,6 +246,8 @@ aws lambda create-function \
 aws lambda update-function-code \
   --function-name order-processor \
   --zip-file fileb://function.zip
+# Wait for the update to finish, or publishing right away may fail with ResourceConflictException
+aws lambda wait function-updated-v2 --function-name order-processor
 
 # 3) Publish as an immutable version (snapshot)
 aws lambda publish-version --function-name order-processor
@@ -275,8 +277,8 @@ Lambda has a monthly free tier (1 million requests plus 400,000 GB-seconds), so 
 - **Pointing production directly at $LATEST**: it keeps changing, so there is no version control. Production should always point at an alias.
 - **Thinking Reserved Concurrency removes cold starts**: that is Provisioned's job; Reserved is only a quota floor and ceiling.
 - **Assuming synchronous invocations retry automatically**: synchronous does not, so the caller must retry.
-- **Setting timeout too short or too long**: too short cuts off normal work; too long burns money on errors (15 minutes max).
-- **Forcing long-running work into Lambda**: anything over 15 minutes must fail; use containers or Step Functions to split the steps.
+- **Setting timeout too short or too long**: too short cuts off normal work; too long burns money on errors (30 minutes max).
+- **Forcing long-running work into Lambda**: anything over 30 minutes must fail; use containers or Step Functions to split the steps.
 - **Storing plaintext passwords in environment variables**: encrypt sensitive values with KMS, or use Secrets Manager / Parameter Store.
 :::
 

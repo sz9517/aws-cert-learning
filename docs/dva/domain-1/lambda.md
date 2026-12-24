@@ -106,10 +106,10 @@ exports.handler = async (event) => {
 | 設定項 | 說明與考點 |
 | --- | --- |
 | **記憶體（Memory）** | 128 MB ～ 10,240 MB。**CPU 與記憶體連動**：給越多記憶體，自動分到越多 vCPU。CPU 密集的函式常常「加記憶體反而更快又更省」。 |
-| **逾時（Timeout）** | 單次最長 **15 分鐘**（900 秒）。超過就被強制中止。長跑工作不適合 Lambda。 |
+| **逾時（Timeout）** | 單次最長 **30 分鐘**（1,800 秒；舊教材常寫 15 分鐘）。超過就被強制中止。長跑工作不適合 Lambda。 |
 | **環境變數（Environment Variables）** | 把設定（如資料表名、API endpoint）用<Term en="Environment Variables" desc="在函式設定裡注入的鍵值設定，程式用 process.env / os.environ 讀取，不必寫死在程式碼。">環境變數</Term>注入，程式用 `process.env.X`（Node）或 `os.environ['X']`（Python）讀取。可用 KMS 加密敏感值。 |
 | **/tmp 暫存空間** | 每個執行環境有 `/tmp` 可寫，預設 512 MB、最大可設到 **10,240 MB**。注意它會隨執行環境被**重複利用**，別把它當乾淨空間。 |
-| **部署套件大小** | 直接上傳的 zip：**50 MB**（壓縮）；解壓後含 Layers 上限 **250 MB**。超過就改用**容器映像（最大 10 GB）**部署。 |
+| **部署套件大小** | 直接上傳的 zip：**50 MB**（壓縮）；解壓後含 Layers 上限 **250 MB**。超過就改用**容器映像（最大 10 GB）** 部署。 |
 | **Lambda Layers** | 把共用的相依套件／函式庫抽成<Term en="Lambda Layers" desc="可被多個函式共用的程式庫/相依打包，讓函式部署套件更小、相依集中管理。">Layer</Term>，多個函式共用，讓每個函式的部署套件更小、相依集中管理。一個函式最多疊 **5 層**。 |
 
 :::warning[🚑 記憶體不是只影響記憶體]
@@ -137,7 +137,7 @@ exports.handler = async (event) => {
 # 發佈一個新版本（對 $LATEST 拍快照）
 aws lambda publish-version --function-name my-func
 
-# 建立/更新 prod 別名指向版本 3
+# 建立 prod 別名指向版本 3
 aws lambda create-alias \
   --function-name my-func \
   --name prod \
@@ -164,7 +164,7 @@ aws lambda update-alias \
 
 :::tip[💡 考試重點：429 怎麼處理]
 - 看到 **「`429 TooManyRequests`／`TooManyRequestsException`」** → 併發被節流，解法是**提高併發上限**或**為關鍵函式設定 Reserved Concurrency**。
-- 同步呼叫端（如 SDK 直接 `Invoke`）遇到節流要自己做**重試 + 指數退避（exponential backoff）**。
+- 同步呼叫端遇到節流要自己做**重試 + 指數退避（exponential backoff）**（用 SDK 直接 `Invoke` 時 SDK 已內建，但預設只多試幾次）。
 - 要「保證低延遲、沒有冷啟動」→ **Provisioned Concurrency**；要「限制某函式最多併發數／保留配額」→ **Reserved Concurrency**。
 :::
 
@@ -234,7 +234,7 @@ Lambda 的權限分兩個方向，DVA 很愛考你分得清不清：
 # 1) 從 zip 建立函式（指定執行角色與 handler）
 aws lambda create-function \
   --function-name order-processor \
-  --runtime nodejs20.x \
+  --runtime nodejs24.x \
   --role arn:aws:iam::111122223333:role/lambda-exec-role \
   --handler index.handler \
   --zip-file fileb://function.zip \
@@ -246,6 +246,8 @@ aws lambda create-function \
 aws lambda update-function-code \
   --function-name order-processor \
   --zip-file fileb://function.zip
+# 等更新完成，否則馬上發佈可能出現 ResourceConflictException
+aws lambda wait function-updated-v2 --function-name order-processor
 
 # 3) 發佈成不可變的版本（拍快照）
 aws lambda publish-version --function-name order-processor
@@ -275,8 +277,8 @@ aws lambda add-permission \
 - **正式環境直接指 `$LATEST`**：它會一直變，等於沒有版本控制。正式一律指**別名**。
 - **以為 Reserved Concurrency 能消冷啟動**：那是 **Provisioned** 的事；Reserved 只是配額上下限。
 - **同步呼叫以為 Lambda 會自動重試**：同步**不會**，重試要呼叫端自己做。
-- **逾時設太短或太長**：太短正常工作被砍斷，太長出錯時白白燒錢（最長 15 分鐘）。
-- **把長跑工作硬塞 Lambda**：超過 15 分鐘必失敗，改用容器或 Step Functions 拆步驟。
+- **逾時設太短或太長**：太短正常工作被砍斷，太長出錯時白白燒錢（最長 30 分鐘）。
+- **把長跑工作硬塞 Lambda**：超過 30 分鐘必失敗，改用容器或 Step Functions 拆步驟。
 - **環境變數塞明文密碼**：敏感值用 KMS 加密，或改用 Secrets Manager／Parameter Store。
 :::
 

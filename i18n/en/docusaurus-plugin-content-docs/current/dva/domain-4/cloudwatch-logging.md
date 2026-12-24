@@ -114,7 +114,7 @@ An <Term en="CloudWatch Alarm" desc="Continuously watches a metric and changes s
 
 <Scenario title="Real scenario: get notified the instant the error rate spikes, before the complaints">
 
-You want to be notified the moment your order Lambda errors more than 5 times within 5 minutes. Build a CloudWatch Alarm on the `AWS/Lambda` `Errors` metric (dimension pinned to your function), statistic **Sum**, period 1 minute, threshold greater than or equal to 5 within 5 minutes, and set the alarm action to publish to an SNS topic that your phone email is subscribed to. From then on, the instant errors spike, your phone pings and you are already reading logs before any user calls in.
+You want to be notified the moment your order Lambda errors 5 or more times within 5 minutes. Build a CloudWatch Alarm on the `AWS/Lambda` `Errors` metric (dimension pinned to your function), statistic **Sum**, period 5 minutes, threshold greater than or equal to 5, and set the alarm action to publish to an SNS topic that your phone email is subscribed to. From then on, the instant errors spike, your phone pings and you are already reading logs before any user calls in.
 
 </Scenario>
 
@@ -166,9 +166,9 @@ aws cloudwatch put-metric-data \
   --dimensions Environment=prod
 ```
 
-**Expected result**: the command prints nothing (silence means success). After 1 to 2 minutes, go to the CloudWatch console under **Metrics, custom namespace `MyApp/Orders`**, and you will see the `CheckoutSuccess` metric; open it to chart a line graph.
+**Expected result**: the command prints nothing (silence means success). After a few minutes (a new metric can take up to 15 minutes to appear in the list), go to the CloudWatch console under **Metrics, custom namespace `MyApp/Orders`**, and you will see the `CheckoutSuccess` metric; open it to chart a line graph.
 
-### 2) Set an alarm on this metric, paired with SNS
+### 2) Set an alarm on the Lambda `Errors` metric, paired with SNS
 
 ```bash
 # First create an SNS topic and subscribe your email (then click the confirm link in your inbox)
@@ -185,15 +185,15 @@ aws cloudwatch put-metric-alarm \
   --metric-name Errors \
   --dimensions Name=FunctionName,Value=order-processor \
   --statistic Sum \
-  --period 60 \
-  --evaluation-periods 5 \
+  --period 300 \
+  --evaluation-periods 1 \
   --threshold 5 \
   --comparison-operator GreaterThanOrEqualToThreshold \
   --treat-missing-data notBreaching \
   --alarm-actions arn:aws:sns:us-east-1:111122223333:order-alerts
 ```
 
-**Expected result**: `put-metric-alarm` prints nothing on success. Under **Alarms** in the console you will see `order-processor-errors`, usually starting in `INSUFFICIENT_DATA` and turning `OK` once data arrives. When the function really errors up to the threshold, the state turns `ALARM` and your email gets a notification (as long as you already clicked the SNS confirm link).
+**Expected result**: `put-metric-alarm` prints nothing on success. Under **Alarms** in the console you will see `order-processor-errors`, usually starting in `INSUFFICIENT_DATA` and turning `OK` after the first evaluation (with `notBreaching`, missing data counts as healthy). When the function really errors up to the threshold, the state turns `ALARM` and your email gets a notification (as long as you already clicked the SNS confirm link).
 
 ### 3) Use Logs Insights to query "how many errors in the last hour, and when"
 
@@ -202,17 +202,17 @@ In the console under **Logs, Logs Insights**, select the log group `/aws/lambda/
 ```
 fields @timestamp, @message
 | filter @message like /ERROR/
-| stats count() as errorCount by bin(5m)
-| sort @timestamp desc
+| stats count() as errorCount by bin(5m) as timeSlot
+| sort timeSlot desc
 ```
 
-**Expected result**: it lists the error count (`errorCount`) in one row per 5 minutes, so you instantly see which time window the errors spiked in. Swap `like /ERROR/` for your own keyword (such as an orderId) to pull every log line of a specific request.
+**Expected result**: it lists the error count (`errorCount`) in one row per 5 minutes, so you instantly see which time window the errors spiked in. Swap `like /ERROR/` for your own keyword (such as an orderId) and drop the last two lines (`stats` and `sort`) to pull every log line of a specific request.
 
 ## Real-world use: more than the exam
 
 <Scenario title="Real scenario: tie all logs of one request together with a request ID">
 
-A user reports that one order was double charged. You know the request ID of that call (available from the API Gateway response or the front-end log). In Logs Insights, run `filter @requestId = "<that id>"` over `/aws/lambda/order-processor` to pull every log line of that one execution from start to finish, and see whether a retry caused double processing (in which case go back and check the function is idempotent). This is far faster than blindly scanning the whole group, and it is why the advice above was to put a request ID on every log line.
+A user reports that one order was double charged. You know the Lambda request ID of that call (the function has to put `context.awsRequestId` in its response for the front-end log to have it; the ID in the API Gateway response headers is a different one). In Logs Insights, run `filter @requestId = "<that id>"` over `/aws/lambda/order-processor` to pull every log line of that one execution from start to finish, and see whether a retry caused double processing (in which case go back and check the function is idempotent). This is far faster than blindly scanning the whole group, and it is why the advice above was to put a request ID on every log line.
 
 </Scenario>
 
@@ -237,7 +237,7 @@ A user reports that one order was double charged. You know the request ID of tha
 - [CloudWatch Logs Insights query syntax](https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/CWL_QuerySyntax.html)
 - [Publishing custom metrics and the EMF embedded metric format](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch_Embedded_Metric_Format.html)
 - [Using CloudWatch alarms](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/AlarmThatSendsEmail.html)
-- [How CloudTrail, CloudWatch, and X-Ray differ](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-user-guide.html)
+- [AWS CloudTrail User Guide](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-user-guide.html)
 
 </Refs>
 

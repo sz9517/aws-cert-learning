@@ -39,7 +39,7 @@ title: S3 資料安全
 
 ### ① 封鎖公開存取（Block Public Access）—— 最重要的總開關
 
-這是 S3 安全的**第一道、也是最關鍵的防線**。帳號層級與貯體層級都可以開啟，**預設是開著的**。除非你真的要做公開網站，否則**永遠保持開啟**。
+這是 S3 安全的**第一道、也是最關鍵的防線**。帳號層級與貯體層級都可以開啟，**新貯體預設是開著的**。除非你真的要做公開網站，否則**永遠保持開啟**。
 
 :::tip[💡 考試重點]
 題目若問「如何確保一個貯體**絕對不會**被意外公開」，答案就是 **啟用 Block Public Access**。它會凌駕（覆蓋）任何不小心設成公開的貯體政策或 ACL。
@@ -123,7 +123,7 @@ Block Public Access **只擋「公開」**（對匿名大眾或整個網際網�
 
 - **預設、不想傷腦筋** → **SSE-S3**。免費、自動、對絕大多數資料夠用。
 - **要合規、要輪替金鑰、要知道「誰在什麼時候解了這份資料」** → **SSE-KMS**。它的 CloudTrail 紀錄常是稽核題的正解。
-- **連 AWS 都不能持有金鑰**（極少見的法規場景） → **SSE-C**，但代價是**金鑰遺失＝資料永遠救不回**，且每次存取都得自己帶金鑰。
+- **連 AWS 都不能持有金鑰**（極少見的法規場景） → **SSE-C**，但代價是**金鑰遺失＝資料永遠救不回**，且每次存取都得自己帶金鑰。2026 年 4 月起新貯體預設停用 SSE-C，要先在貯體的加密設定開啟。
 
 <Analogy title="🔑 生活比喻：三種保險箱">
 
@@ -162,7 +162,7 @@ $ aws s3api put-bucket-encryption \
 ### ④ 版本控制與稽核
 
 - **版本控制（Versioning）**：檔案被覆蓋或刪除時保留舊版，可救回誤刪或被勒索軟體加密的檔案。
-- **MFA Delete**：刪除物件需要額外的 MFA 驗證，防止惡意刪除。
+- **MFA Delete**：永久刪除物件的某個版本、或變更版本控制狀態時，需要額外的 MFA 驗證，防止惡意刪除。
 - **S3 存取日誌 / CloudTrail**：記錄誰存取了什麼（詳見下一篇[稽核與監控](./logging-monitoring.md)）。
 
 ## 怎麼安全地分享「單一檔案」給外部？
@@ -200,7 +200,10 @@ $ aws s3 presign s3://my-company-reports/report.csv \
     "Effect": "Deny",
     "Principal": "*",
     "Action": "s3:*",
-    "Resource": "arn:aws:s3:::my-company-reports/*",
+    "Resource": [
+      "arn:aws:s3:::my-company-reports",
+      "arn:aws:s3:::my-company-reports/*"
+    ],
     "Condition": { "Bool": { "aws:SecureTransport": "false" } }
   }]
 }
@@ -226,7 +229,7 @@ $ aws s3 presign s3://my-company-reports/report.csv \
 }
 ```
 
-*這段的意思：只允許合作夥伴帳號 `444455556666` **讀取與列出**這個貯體，不給寫入或刪除。*
+*這段的意思：允許合作夥伴帳號 `444455556666` **讀取與列出**這個貯體，沒有給它寫入或刪除（不影響其他人原有的權限）。*
 
 **用 CLI 套上這段政策並驗證：**
 
@@ -238,7 +241,7 @@ $ aws s3api put-bucket-policy \
 
 # 預期結果：指令沒有輸出即成功。回查確認：
 $ aws s3api get-bucket-policy --bucket my-company-reports
-# 會把你剛套上的 JSON 原樣回傳出來
+# 會回傳 {"Policy": "..."}，你剛套上的 JSON 就在這個字串裡（引號會變成 \"）
 ```
 
 :::info[🔑 這招為什麼需要「兩邊都設」]
@@ -253,9 +256,9 @@ S3 的安全功能——**封鎖公開存取、貯體政策、版本控制開關
 
 :::warning[🚑 常踩雷]
 - **為了「暫時方便」把貯體設公開**，然後忘記關 → 最常見的外洩原因。要分享單一檔案請用**預簽章網址**，不要開放整個貯體。
-- **用 ACL 誤把物件設成公開**：舊的 `public-read` ACL 很容易手滑開到。新貯體請直接啟用 **Object Ownership = Bucket owner enforced** 停用 ACL，全部改走貯體政策，從根源避免。
+- **用 ACL 誤把物件設成公開**：舊的 `public-read` ACL 很容易手滑開到。新貯體預設已是 **Object Ownership = Bucket owner enforced**（ACL 停用），保持這樣就好；舊貯體請手動改成這個設定，全部改走貯體政策，從根源避免。
 - **為了「讓某個東西能連」而關掉 Block Public Access**：這是把保險絲拔掉。正確做法是**保持 Block Public Access 開著**，改用**具名授權**（貯體政策指定帳號／角色）或**預簽章網址**——它們都不受 Block Public Access 影響。
-- **沒強制 TLS／沒強制加密**：資料可能以明文在網路上傳輸、或有人上傳未加密物件。用貯體政策的 `Condition` 兩道都補上：`aws:SecureTransport=false` 一律 `Deny`（強制 HTTPS）、`s3:x-amz-server-side-encryption` 不符就 `Deny`（強制加密上傳）。
+- **沒強制 TLS／沒強制加密**：資料可能以明文在網路上傳輸、或有人上傳的物件沒用你規定的 SSE-KMS（S3 現在至少會自動用 SSE-S3 加密，不會有完全沒加密的新物件）。用貯體政策的 `Condition` 兩道都補上：`aws:SecureTransport=false` 一律 `Deny`（強制 HTTPS）、`s3:x-amz-server-side-encryption` 不符就 `Deny`（強制用指定的加密方式上傳）。
 - **以為私有就不用加密**：存取控制和加密是**兩回事**，兩個都要做。
 - **寫貯體政策手滑打成 `Principal: "*"`**：那就是對全世界開放。寫完務必看一下 S3 主控台貯體列表有沒有跳 **「Public」** 紅字警示。
 - **關閉版本控制以為能省錢**，卻失去誤刪救援能力 → 建議保留版本控制，用生命週期規則清理舊版即可。

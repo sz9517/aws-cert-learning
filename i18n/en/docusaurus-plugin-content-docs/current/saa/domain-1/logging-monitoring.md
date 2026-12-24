@@ -36,7 +36,7 @@ The next day the system has problems, and the boss asks: "**Who** changed it, at
 :::tip[💡 The distinctions most commonly tested]
 - To find "**which user deleted a resource / called which API**" → **CloudTrail** (audit, API history).
 - To "**monitor CPU usage and alarm when too high**" → **CloudWatch**.
-- To "**ensure all S3 buckets are encrypted and alert on non-compliance**" → **AWS Config** (compliance checks).
+- To "**ensure all EBS volumes are encrypted and alert on non-compliance**" → **AWS Config** (compliance checks).
 - To "**automatically detect abnormal logins and malicious IP connections**" → **GuardDuty**.
 :::
 
@@ -107,18 +107,18 @@ In plain English, chained together:
   <div className="flow-arrow">→</div>
   <div className="flow-node">GuardDuty analyzes logs for threats</div>
   <div className="flow-arrow">→</div>
-  <div className="flow-node">CloudWatch raises an alarm to notify you</div>
+  <div className="flow-node">EventBridge triggers a notification (e.g. SNS)</div>
 </div>
 
-*Diagram: these services are often chained — CloudTrail provides records, GuardDuty analyzes, CloudWatch alerts.*
+*Diagram: these services are often chained — CloudTrail provides records, GuardDuty analyzes, EventBridge triggers the alert.*
 
 ## Real-world application
 
-### 🛠️ Hands-on: enable CloudTrail to record all account activity
+### 🛠️ Hands-on: enable CloudTrail to record the account's management activity
 
 1. Console → search `CloudTrail` → **Create trail**
 2. Name it `account-activity`, specify an S3 bucket to store logs (one is suggested automatically)
-3. Once created, **all API operations in the account are recorded**
+3. Once created, **all management events in the account are recorded** (data events such as S3 object reads/writes are not logged by default; enable them separately)
 4. Then use **Event history** to search "who did what, and when"
 
 Query recent activity via CLI:
@@ -136,7 +136,7 @@ $ aws cloudtrail lookup-events \
 When you create a trail in the console it **defaults to all Regions** (keep it that way), and be sure to get two things right:
 - **Multi-region**: ensures operations in **any Region** are recorded; otherwise an attacker only has to act in a Region you did not cover and you will not be able to investigate it.
 - **Log file validation**: once enabled, CloudTrail digitally signs the logs so you can later prove the **logs have not been tampered with** — which is what makes an audit hold up.
-Set both at once via CLI:
+Set both at once via CLI (the S3 bucket must already exist, with a bucket policy that lets CloudTrail write to it):
 
 ```bash
 $ aws cloudtrail create-trail \
@@ -190,7 +190,7 @@ $ aws configservice get-compliance-details-by-config-rule \
 - **Logs not stored in S3 + not encrypted / not validated**: audit records lose their value if they can be tampered with. The S3 bucket storing logs must have **encryption on and permissions locked down**, and enable **log file validation** so you can later prove the records were not altered.
 - **Config rule and recording costs running wild**: Config is **billed by the number of configuration items recorded + rule evaluations** — record every resource type plus a pile of rules and the bill quietly explodes. Record only the resource types and rules you truly care about.
 - **Assuming GuardDuty blocks things itself**: it only **alerts**, it does not **block** — pair it with EventBridge + Lambda / Security Hub for automated response. Also turn it off after testing, since it bills continuously by log volume.
-- **Never enabling CloudTrail**: when something happens, you cannot look up any history — like having no security camera. Enable it as soon as the account is created (the first management-events trail is free).
+- **Never creating a CloudTrail trail**: without one, Event history only shows the last 90 days of management events, and anything older is gone. Create a trail that stores its logs in S3 as soon as the account is created (the first management-events trail is free).
 :::
 
 ## The Domain 1 map so far

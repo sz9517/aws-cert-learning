@@ -22,7 +22,7 @@ title: Domain 4 閃卡
 
 <Flashcards>
   <Flashcard term="CloudWatch vs CloudTrail vs X-Ray">三者常被搞混：CloudWatch 看「系統表現如何」（指標、日誌、告警）；CloudTrail 記「誰在什麼時候呼叫了哪個 API」（稽核與安全）；X-Ray 追「一個請求在各服務間怎麼流動、慢在哪」（分散式追蹤）。要查誰刪了資源找 CloudTrail，要查為什麼變慢找 X-Ray。</Flashcard>
-  <Flashcard term="CloudTrail">記錄帳號內所有 AWS API 呼叫的稽核日誌：誰（哪個身分）、何時、從哪個 IP、對哪個資源做了什麼。用來追查「是誰改了設定／刪了儲存貯體」以及符合法遵要求，不是拿來看效能的。</Flashcard>
+  <Flashcard term="CloudTrail">記錄帳號內 AWS API 呼叫的稽核日誌（預設只記管理事件，S3 物件讀寫這類資料事件要另外開）：誰（哪個身分）、何時、從哪個 IP、對哪個資源做了什麼。用來追查「是誰改了設定／刪了儲存貯體」以及符合法遵要求，不是拿來看效能的。</Flashcard>
 </Flashcards>
 
 ## X-Ray 分散式追蹤
@@ -32,7 +32,7 @@ title: Domain 4 閃卡
   <Flashcard term="Annotation vs Metadata">兩者都是你附加在 trace 上的額外資訊。Annotation 會建索引、可拿來在 X-Ray 裡過濾與搜尋（如 userId、orderStatus），只能放簡單值；Metadata 不建索引、不能搜尋，但能放大塊的詳細資料供事後檢視。要搜尋就用 annotation。</Flashcard>
   <Flashcard term="Service Map（服務地圖）">X-Ray 自動把各服務畫成節點與連線的圖，標出每段的延遲、流量與錯誤率。一眼就能看出哪個下游服務是瓶頸或在噴錯，是排查分散式系統的起點。</Flashcard>
   <Flashcard term="X-Ray 取樣（Sampling）">不是每個請求都完整追蹤，而是依取樣規則抽一部分（如每秒保底 1 筆 + 其餘 5%），兼顧觀測品質與成本／效能。流量很大時靠取樣避免 trace 量與費用爆炸。</Flashcard>
-  <Flashcard term="X-Ray Daemon / SDK">應用程式用 X-Ray SDK 產生 trace 資料，先送給本機的 X-Ray daemon（或 Lambda 內建代理），daemon 再批次上傳到 X-Ray 服務。知道這條路徑，才懂為何在 EC2/ECS 上要自己跑 daemon 並給對 IAM 權限。</Flashcard>
+  <Flashcard term="X-Ray Daemon / SDK">應用程式用 X-Ray SDK 產生 trace 資料，先送給本機的 X-Ray daemon（或 Lambda 內建代理），daemon 再批次上傳到 X-Ray 服務。知道這條路徑，才懂為何在 EC2/ECS 上要自己跑 daemon 並給對 IAM 權限。兩者都已進入維護模式，新專案改用 OpenTelemetry（ADOT）埋點，資料一樣送進 X-Ray。</Flashcard>
 </Flashcards>
 
 ## 錯誤處理與重試
@@ -53,8 +53,8 @@ title: Domain 4 閃卡
   <Flashcard term="Lambda 記憶體 ↔ CPU">Lambda 沒有獨立調 CPU 的旋鈕——你調的是記憶體，CPU（與網路頻寬）會依記憶體成比例一起變多。所以「跑太慢」有時加記憶體反而更快又更便宜，因為執行時間縮短，值得用 Power Tuning 找甜蜜點。</Flashcard>
   <Flashcard term="連線重用（Connection Reuse）">把資料庫連線、SDK 用戶端這些昂貴物件建在處理函式「外面」（初始化階段），讓同一個執行環境的後續呼叫重複使用，不用每次都重新建連線。這是降低 Lambda 延遲最有效的小改動之一。</Flashcard>
   <Flashcard term="Provisioned Concurrency（預置並發）">預先把一批 Lambda 執行環境初始化好、隨時待命，讓請求進來免去冷啟動的延遲。適合對延遲敏感、流量可預期的場景；缺點是即使沒請求也要付費，要和 On-demand 權衡成本。</Flashcard>
-  <Flashcard term="冷啟動（Cold Start）">Lambda 某個執行環境第一次被用到時，要先下載程式、啟動執行期、跑初始化，這段額外延遲就是冷啟動。可用 provisioned concurrency、精簡套件、連線重用、選對執行期來緩解。</Flashcard>
-  <Flashcard term="ElastiCache">放在資料庫前面的記憶體快取（Redis／Memcached），把熱門查詢結果暫存起來，讓重複讀取不必每次都打資料庫。常用 cache-aside 模式大幅降低讀取延遲與資料庫負載，記得設 TTL 處理資料新鮮度。</Flashcard>
+  <Flashcard term="冷啟動（Cold Start）">Lambda 某個執行環境第一次被用到時，要先下載程式、啟動執行期、跑初始化，這段額外延遲就是冷啟動。可用 provisioned concurrency、SnapStart（Java、Python、.NET）、精簡套件、選對執行期來緩解。</Flashcard>
+  <Flashcard term="ElastiCache">放在資料庫前面的記憶體快取（Valkey／Redis OSS／Memcached），把熱門查詢結果暫存起來，讓重複讀取不必每次都打資料庫。常用 cache-aside 模式大幅降低讀取延遲與資料庫負載，記得設 TTL 處理資料新鮮度。</Flashcard>
   <Flashcard term="DAX（DynamoDB Accelerator）">專為 DynamoDB 設計的記憶體快取層，讓讀取從毫秒級降到微秒級，而且和 DynamoDB API 相容、幾乎不用改程式。適合極高頻的讀取密集情境；只加速讀、對寫入與強一致性讀沒幫助。</Flashcard>
   <Flashcard term="API Gateway 快取">在 API Gateway 這一層對某個端點的回應做快取，設定 TTL 後相同請求直接回快取，不必每次都觸發後端 Lambda 或整合。能降低後端負載與延遲、省呼叫成本，適合變動不頻繁的 GET 查詢。</Flashcard>
   <Flashcard term="CloudFront">AWS 的 CDN，把靜態內容（甚至動態 API 回應）快取在全球各地的邊緣節點，讓使用者就近取得、降低延遲與來源負載。常擺在 S3、API Gateway、ALB 前面，是面向終端使用者的第一層快取與加速。</Flashcard>
@@ -63,7 +63,7 @@ title: Domain 4 閃卡
 ## AI 輔助除錯
 
 <Flashcards>
-  <Flashcard term="Amazon Q Developer">AWS 的 AI 開發助手，可在 IDE 或主控台裡幫你解讀錯誤訊息、分析 CloudWatch 日誌、找出效能瓶頸並提出修正建議，加快疑難排解。DVA-C03 新增「AI 輔助開發」重點，把它當成陪你一起查錯與最佳化的夥伴。</Flashcard>
+  <Flashcard term="Kiro（接替 Amazon Q Developer）">AWS 的 AI 開發環境與 CLI，可幫你解讀錯誤訊息、分析日誌、找出程式的效能瓶頸並提出修正建議，加快疑難排解；要讓 AI 翻查 CloudWatch 的指標與日誌、提出可能原因，用 CloudWatch investigations。Amazon Q Developer 已不收新用戶，IDE 外掛到 2027-04-30 停用。DVA-C03 新增「AI 輔助開發」重點，把 Kiro 當成陪你一起查錯與最佳化的夥伴。</Flashcard>
 </Flashcards>
 
 👉 來測驗：[Domain 4 練習題](./quiz.md)

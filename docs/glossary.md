@@ -45,20 +45,20 @@ sidebar_class_name: sidebar-secondary
 | **Route 53** | — | AWS 的 DNS 服務，把網域名稱解析到資源，並支援多種路由策略。 |
 | **RPO** | Recovery Point Objective | 復原點目標：能容忍遺失多少「資料」（時間長度）。 |
 | **RTO** | Recovery Time Objective | 復原時間目標：能容忍多久「無法服務」。 |
-| **Multi-AZ** | — | 跨可用區同步備援，主庫故障自動容錯移轉；用於高可用（不分擔讀取）。 |
+| **Multi-AZ** | — | 跨可用區同步備援，主庫故障自動容錯移轉；用於高可用（不分擔讀取；Multi-AZ DB 叢集例外，2 台備援可讀）。 |
 | **Read Replica** | — | 唯讀複本，非同步複寫、可跨區，用於分攤讀取流量（非高可用方案）。 |
 | **CRR** | Cross-Region Replication | S3 跨區域自動複寫，用於異地備援。 |
-| **EFS** | Elastic File System | 可多個可用區共享掛載的檔案系統（EBS 則綁單一 AZ）。 |
+| **EFS** | Elastic File System | 可多個可用區共享掛載的檔案系統（EBS 預設綁單一 AZ）。 |
 
 ## Domain 3：高效能架構
 
 | 縮寫／名詞 | 英文全名 | 白話說明 |
 | --- | --- | --- |
 | **EC2** | Elastic Compute Cloud | 虛擬伺服器，租一整台機器，需完整 OS 控制／長時間執行時選它。 |
-| **Lambda** | AWS Lambda | 無伺服器運算，事件觸發、按執行毫秒計費，單次最長 15 分鐘。 |
+| **Lambda** | AWS Lambda | 無伺服器運算，事件觸發、按執行毫秒計費，單次最長 30 分鐘（舊教材常寫 15 分鐘）。 |
 | **Fargate** | AWS Fargate | 無伺服器容器引擎，跑 ECS／EKS 但免管底層 EC2 節點。 |
 | **ECS / EKS** | Elastic Container Service／Elastic Kubernetes Service | AWS 的容器編排服務（EKS 為託管 Kubernetes）。 |
-| **Placement Group** | — | 執行個體擺放策略；cluster 擠同機架取得超低延遲，用於 HPC。 |
+| **Placement Group** | — | 執行個體擺放策略；cluster 集中在同一個 AZ 內取得超低延遲，用於 HPC。 |
 | **EBS** | Elastic Block Store | 持久區塊儲存；gp3 均衡、io2 最高 IOPS、st1 吞吐、sc1 冷儲存。 |
 | **Instance Store** | — | 實體直連的暫存碟，IOPS 極高但關機即消失（不持久）。 |
 | **FSx** | Amazon FSx | 託管檔案系統家族；for Windows 走 SMB、for Lustre 供 HPC 高吞吐。 |
@@ -66,7 +66,7 @@ sidebar_class_name: sidebar-secondary
 | **Aurora** | Amazon Aurora | 相容 MySQL／PostgreSQL、效能數倍於 RDS、儲存自動擴展。 |
 | **DynamoDB** | Amazon DynamoDB | 無伺服器 NoSQL，個位數毫秒延遲、近乎無限擴展。 |
 | **DAX** | DynamoDB Accelerator | DynamoDB 專用的微秒級記憶體快取。 |
-| **ElastiCache** | Amazon ElastiCache | 託管記憶體快取；Redis 功能豐富／可持久，Memcached 單純多執行緒。 |
+| **ElastiCache** | Amazon ElastiCache | 託管記憶體快取；Valkey／Redis OSS 功能豐富／可持久，Memcached 單純多執行緒。 |
 | **CloudFront** | — | CDN，把內容快取到邊緣節點，加速全球存取。 |
 | **Global Accelerator** | — | 用 AWS 骨幹＋anycast 固定 IP 加速連線路徑，適合非 HTTP 的 TCP/UDP。 |
 | **Kinesis Data Streams** | — | 即時串流，多消費者可讀同一份、可重播，以分片擴展吞吐。 |
@@ -91,13 +91,13 @@ sidebar_class_name: sidebar-secondary
 | **Lifecycle** | 生命週期政策 | 自動把物件 transition 降級或 expiration 刪除。 |
 | **Cost Explorer** | — | 視覺化分析花費趨勢、找出花最多的服務。 |
 | **Budgets** | AWS Budgets | 對成本／用量設門檻，超過就告警（可用預測型）。 |
-| **CUR** | Cost and Usage Report | 最細的逐行帳單明細，輸出到 S3 分析。 |
+| **CUR** | Cost and Usage Report | 最細的逐行帳單明細，現由 AWS Data Exports 匯出（CUR 2.0）到 S3 分析。 |
 | **Cost Allocation Tags** | 成本分攤標籤 | 用標籤把成本拆到部門／專案（需先啟用）。 |
 | **Consolidated Billing** | 合併帳單 | Organizations 一張總帳單，量折扣加總、RI／SP 共享。 |
 | **Cost Anomaly Detection** | 成本異常偵測 | 用機器學習自動抓花費異常暴增。 |
 | **Aurora Serverless v2** | — | 依用量自動伸縮的 Aurora，適合變動／間歇負載。 |
 | **NAT Gateway** | — | 讓私有子網連外；每小時＋每 GB 處理費，流量大時很貴。 |
-| **VPC Endpoint** | VPC 端點 | Gateway Endpoint 免費存取 S3／DynamoDB、省 NAT 與傳輸費。 |
+| **VPC Endpoint** | VPC 端點 | Gateway Endpoint 免費存取 S3／DynamoDB，省下 NAT 處理費。 |
 | **Direct Connect** | — | 到 AWS 的專線，前期成本高但大流量長期較省、傳輸費低。 |
 | **Right-Sizing** | 右規模 | 把過大／閒置資源調到合適大小；用 Compute Optimizer／Trusted Advisor 找。 |
 
@@ -122,7 +122,7 @@ sidebar_class_name: sidebar-secondary
 | **SigV4 簽章** | Signature Version 4 | AWS API 請求的標準簽章流程，用金鑰對請求簽名以驗證身分與防竄改。 |
 | **預簽章 URL** | Presigned URL | 一條帶臨時簽章、限時有效的連結，讓沒有 AWS 憑證的人也能上傳或下載指定 S3 物件。 |
 | **STS AssumeRole** | Security Token Service AssumeRole | 扮演某個角色以取得一組臨時憑證，用於跨帳號存取或短期授權。 |
-| **信封加密** | Envelope Encryption | 用資料金鑰加密資料、再用 KMS 主金鑰加密那把資料金鑰，兼顧效能與安全。 |
+| **信封加密** | Envelope Encryption | 用資料金鑰加密資料、再用 KMS 金鑰（KMS key，舊稱主金鑰 CMK）加密那把資料金鑰，兼顧效能與安全。 |
 | **資料金鑰** | Data Key | KMS 產生、實際用來加解密資料的金鑰；通常與密文一起保存其加密版本。 |
 | **Secrets Manager vs Parameter Store** | — | 兩者都存設定／機密；Secrets Manager 支援自動輪替、按筆收費，Parameter Store 標準參數免費、適合一般設定。 |
 | **變更集** | CloudFormation Change Set | 部署前先預覽這次堆疊更新會新增／修改／刪除哪些資源，確認後再執行。 |

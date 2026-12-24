@@ -118,7 +118,7 @@ Decoupling cuts that chain and inserts a buffer layer (a queue or topic) in the 
 
 <Analogy title="🏢 Analogy: direct calls are a manual relay, decoupling is dropping into mailboxes">
 
-Synchronous direct calls are like handing a document **in sequence** to three colleagues by hand, and standing there waiting for each one to sign before you can leave — if one is out sick (crashed), you're stuck. Decoupling is like dropping the document into three **mailboxes**: you leave the moment you drop it, each colleague picks it up on their own time and owns their own progress. If one is out sick, the other two carry on, and you just re-drop that one letter when they're back.
+Synchronous direct calls are like handing a document **in sequence** to three colleagues by hand, and standing there waiting for each one to sign before you can leave — if one is out sick (crashed), you're stuck. Decoupling is like dropping the document into three **mailboxes**: you leave the moment you drop it, each colleague picks it up on their own time and owns their own progress. If one is out sick, the other two carry on, and that one letter simply waits in the mailbox until they're back to pick it up.
 
 </Analogy>
 
@@ -137,12 +137,12 @@ Decoupling questions rarely ask "should you decouple"; they ask "which component
 
 - **Why it's the one**: one event must feed several unrelated downstreams (inventory, notifications, analytics) **at the same time**. SNS is a **push**-model publish/subscribe — publish once, and it auto-copies to every subscriber.
 - **Pros**: one-to-many fan-out, subscribers can be added or removed anytime without the producer changing anything, and it supports Email / SMS / HTTP / Lambda / SQS endpoints.
-- **Cons / limits**: SNS **pushes and forgets** — if a subscriber is down at that moment and misses it, the message is gone (unless it's an SQS queue behind it that retains it). SNS itself has **no queue buffering or replay**.
+- **Cons / limits**: SNS **pushes and forgets** — if a subscriber is down, SNS only retries for a while; once the retries run out, the message is gone (unless the subscription has a DLQ, or it's an SQS queue behind it that retains it). A standard topic itself has **no queue buffering or replay** (only FIFO topics can archive and replay).
 - **When not to use**: with a single downstream and only peak-shaving needs, do not bolt on SNS (pure over-engineering, see below). When you want "broadcast AND each downstream never loses a message", the right answer is **an SQS queue behind each SNS subscription**, combining the strengths of both.
 
 ### EventBridge: you want "rule-based routing + native AWS events"
 
-- **Why it's the one**: you want to route by "what the event looks like" (rule matching), or to react to **events AWS services emit themselves** (S3 upload, EC2 state change, scheduled cron) to auto-trigger flows. That is something SNS and SQS cannot do.
+- **Why it's the one**: you want to route by "what the event looks like" (rule matching), or to react to **events AWS services emit themselves** (S3 upload, EC2 state change, scheduled cron) to auto-trigger flows. SQS has no such routing; SNS can filter by content with a subscription filter policy, but it cannot plug rules straight into hundreds of AWS service events the way EventBridge does.
 - **Pros**: content-based rule routing, deep integration with hundreds of AWS service events, scheduling support, built-in retry and DLQ, plus a schema registry to manage event formats.
 - **Cons / limits**: throughput and latency are not as razor-sharp as SNS/SQS "just moving messages"; once rules and event formats get complex, debugging is more work than a plain queue.
 - **When not to use**: if you just want a plain point-to-point "A sends to B" buffer, SQS is enough — pulling out EventBridge's rule engine is using a sledgehammer to crack a nut.

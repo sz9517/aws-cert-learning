@@ -63,11 +63,11 @@ When you build an SDK client (`boto3`, the JS SDK, the Java SDK, and so on) with
   <div className="flow-arrow">→</div>
   <div className="flow-node">3. ~/.aws/credentials file (for local development)</div>
   <div className="flow-arrow">→</div>
-  <div className="flow-node">4. The role from EC2/ECS/Lambda (instance profile)</div>
+  <div className="flow-node">4. The role from EC2/ECS (instance profile, task role)</div>
 </div>
 
-- **During local development**: usually `~/.aws/credentials` (created by `aws configure` or SSO), or environment variables for the short term.
-- **Once in the cloud**: the last stop, temporary credentials provided by the environment (EC2 instance profile, ECS task role, Lambda execution role). This is the state you want: no long-term keys in either the code or the machine.
+- **During local development**: usually `~/.aws/credentials` (created by `aws configure`) or `~/.aws/config` (when you sign in with `aws login` or IAM Identity Center, formerly AWS SSO), or environment variables for the short term.
+- **Once in the cloud**: the environment provides temporary credentials: an EC2 instance profile or ECS task role is found at the last stop, while Lambda puts its execution role's credentials into environment variables, so they are found at step 2. This is the state you want: no long-term keys in either the code or the machine.
 
 ### EC2: the instance profile
 
@@ -137,8 +137,9 @@ A policy with `"Principal": {...}` is a resource-based policy (attached to a res
 
 Least privilege means granting only just enough permission and no more. It is IAM's core principle and the default correct direction for DVA scenario questions.
 
+Good: allow reading only one prefix of one bucket
+
 ```json
-// Good: allow reading only one prefix of one bucket
 {
   "Version": "2012-10-17",
   "Statement": [{
@@ -149,8 +150,9 @@ Least privilege means granting only just enough permission and no more. It is IA
 }
 ```
 
+Bad: wildcard permissions, meaning anything goes, almost always the wrong answer
+
 ```json
-// Bad: wildcard permissions, meaning anything goes, almost always the wrong answer
 {
   "Effect": "Allow",
   "Action": "*",
@@ -166,7 +168,7 @@ Least privilege means granting only just enough permission and no more. It is IA
 
 ## Development detail 4: temporary credentials and role chaining (why short-lived is safer)
 
-Temporary credentials have an expiry (`AssumeRole` defaults to 1 hour, adjustable from 15 minutes to 12 hours). The benefit of being short-lived is that even if they leak, the attacker has only a short window to use them, and the SDK renews them automatically in the background, so your program does not break when a credential expires.
+Temporary credentials have an expiry (`AssumeRole` defaults to 1 hour, adjustable from 15 minutes up to the maximum set on the role, 12 hours at most; with role chaining, meaning you use one role's credentials to assume another role, the limit is 1 hour). The benefit of being short-lived is that even if they leak, the attacker has only a short window to use them, and for a role attached to the environment the SDK renews them automatically in the background, so your program does not break when a credential expires.
 
 This mechanism lets programs on EC2, Lambda, and ECS touch only temporary credentials the whole time. Long-term keys are best reserved for the few cases where a role truly is not an option (such as some legacy systems outside AWS).
 
@@ -177,7 +179,7 @@ This is the core decision of this article, and you must be able to explain it pl
 **Why a role (what it solves)**
 - The program holds no long-term keys at all, so there is no where do I hide the key safely problem, because there is no long-term key to leak.
 - Credentials are short-lived and auto-rotated: they renew automatically with no rotation logic for you to write, and any leak is capped by time.
-- Who assumed the role and what they did goes into CloudTrail (with `RoleSessionName`), giving clear auditing.
+- Who assumed the role and what they did goes into CloudTrail (with `RoleSessionName`; data events such as S3 object reads and writes are not logged by default and must be enabled separately), giving clear auditing.
 - The same `AssumeRole` model covers cross-account and cross-service access, cleanly and consistently.
 
 **Pros**
@@ -192,7 +194,7 @@ This is the core decision of this article, and you must be able to explain it pl
 
 **When to not use it (or be extra careful)**
 - **A system running outside AWS that cannot reach an AWS identity source at all**: with no instance profile available, you may have to fall back to a long-term key. In that case apply least privilege plus regular rotation, or use IAM Roles Anywhere so on-premises systems can use roles too.
-- **Local personal development**: a short-term `aws configure` profile or SSO is fine; do not build a whole AssumeRole setup just for local testing.
+- **Local personal development**: a short-term `aws configure` profile or IAM Identity Center is fine; do not build a whole AssumeRole setup just for local testing.
 - Never paste long-term keys into code, or bake them into environment variables inside an image, for convenience. That is the most common and most serious anti-pattern.
 
 ## Real-world use: more than just the exam
@@ -247,11 +249,16 @@ aws ec2 associate-iam-instance-profile \
   --iam-instance-profile Name=AppS3WriterProfile
 ```
 
-**Expected result**: after SSHing into that EC2, running `aws sts get-caller-identity` should return an ARN starting with **`assumed-role/AppS3WriterRole/...`** (meaning your current identity is an assumed role, not a user). Then `aws s3 cp test.txt s3://my-app-bucket/test.txt` should upload successfully, but `aws s3 ls` (list all buckets) is denied (`AccessDenied`) because the policy did not grant `s3:ListAllMyBuckets`. That is least privilege doing its job.
+**Expected result**: after SSHing into that EC2, running `aws sts get-caller-identity` should return an ARN containing **`assumed-role/AppS3WriterRole/...`** (meaning your current identity is an assumed role, not a user). Then `aws s3 cp test.txt s3://my-app-bucket/test.txt` should upload successfully, but `aws s3 ls` (list all buckets) is denied (`AccessDenied`) because the policy did not grant `s3:ListAllMyBuckets`. That is least privilege doing its job.
 
 **(Alternative) verify by calling `AssumeRole` in code**:
 
 ```bash
+# First let your own account assume this role too (the trust policy above trusts only EC2,
+# so running assume-role directly returns AccessDenied)
+aws iam update-assume-role-policy --role-name AppS3WriterRole \
+  --policy-document '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"Service":"ec2.amazonaws.com","AWS":"arn:aws:iam::111122223333:root"},"Action":"sts:AssumeRole"}]}'
+
 # Get temporary credentials (the response includes a SessionToken)
 aws sts assume-role \
   --role-arn arn:aws:iam::111122223333:role/AppS3WriterRole \
@@ -271,7 +278,7 @@ IAM itself is completely free (roles, policies, users, and STS `AssumeRole` cost
 - **Hard-coding an access key into code, or stuffing it into environment variables or an image**: the most serious anti-pattern. Use a role (instance profile / execution role) so the program carries no keys.
 - **Setting the trust policy direction wrong**: a trust policy answers who may assume this role (the Principal is the assumer, such as `ec2.amazonaws.com`); do not confuse it with what this role can do (the identity-based policy). Reversing the direction gives endless `AccessDenied` or `is not authorized to perform: sts:AssumeRole`.
 - **Forgetting to attach the role to the instance**: the role is created and the policy is correct, but without attaching the instance profile to the EC2, the program still cannot get credentials (the SDK errors because it finds none).
-- **Assuming temporary credentials do not need a SessionToken**: credentials from `AssumeRole` need all three values (ID / Secret / SessionToken); omitting the token gives `InvalidClientTokenId`.
+- **Assuming temporary credentials do not need a SessionToken**: credentials from `AssumeRole` need all three values (ID / Secret / SessionToken); omitting the token gives `InvalidClientTokenId` (S3 returns `InvalidAccessKeyId`).
 :::
 
 <Refs title="📚 Official docs & further reading">

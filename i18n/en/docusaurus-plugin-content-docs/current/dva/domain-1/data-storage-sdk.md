@@ -68,7 +68,7 @@ A hardcoded long-lived key is like cutting a **master key for a lock you never c
 
 ### Region and client initialization
 
-Every client needs to know which **Region** to reach. The Region can come from the `AWS_REGION` environment variable, a config file, or be set explicitly when you build the client. Initialize a client once and reuse it; do not create a new one on every call and waste connections.
+Every client needs to know which **Region** to reach. The Region can come from the `AWS_REGION` environment variable (boto3 reads `AWS_DEFAULT_REGION` instead), a config file, or be set explicitly when you build the client. Initialize a client once and reuse it; do not create a new one on every call and waste connections.
 
 ```python
 import boto3
@@ -150,9 +150,14 @@ The point of a presigned URL is to **let the user's browser talk to S3 directly 
 
 - **Pros**: saves your bandwidth and CPU, scales naturally (traffic goes to S3), gives temporary access without making the bucket public, and permission can be scoped precisely to "one key + one operation + a few minutes".
 - **Cons / caveats**: once generated, the URL **cannot be revoked before it expires** (you can only wait it out, or change permissions / rotate the key); it carries the permissions of whoever signed it (do not sign with an over-privileged identity); the signed URL **is itself a credential**, so leaking it means granting access.
-- **When not to use it**: when you need **fine-grained access control, the ability to revoke at any time, or an audit log of who downloaded what** → use **CloudFront signed URLs/cookies** or control it at the application layer; for file transfer between internal systems that both already hold IAM credentials, just call the SDK directly — **no presigned URL needed**.
+- **When not to use it**: when you need **finer access control** (limit by source IP, one grant for many files) → use **CloudFront signed URLs/cookies**; when you need **the ability to revoke at any time, or an audit log of who downloaded what** → control it at the application layer (a single CloudFront signed URL cannot be revoked either); for file transfer between internal systems that both already hold IAM credentials, just call the SDK directly — **no presigned URL needed**.
 
 ```python
+from botocore.config import Config
+
+# Sign with SigV4; otherwise boto3 produces a legacy (SigV2) URL in older Regions such as Tokyo
+s3 = boto3.client("s3", region_name="ap-northeast-1", config=Config(signature_version="s3v4"))
+
 # Generate a download link valid for 1 hour, handed to a frontend user
 url = s3.generate_presigned_url(
     ClientMethod="get_object",
@@ -162,7 +167,7 @@ url = s3.generate_presigned_url(
 print(url)
 ```
 
-**Expected result**: it prints a URL like `https://my-app-bucket.s3.ap-northeast-1.amazonaws.com/reports/2026.csv?X-Amz-Algorithm=...&X-Amz-Expires=3600&X-Amz-Signature=...`. **Anyone** who opens it in a browser within the hour can download that object; open it after the hour and it returns `AccessDenied`. Note: if the credentials used to sign the URL **do not have** `s3:GetObject`, the URL looks fine but is rejected on use — **a presigned URL never exceeds the signer's permissions**.
+**Expected result**: it prints a URL like `https://my-app-bucket.s3.amazonaws.com/reports/2026.csv?X-Amz-Algorithm=...&X-Amz-Expires=3600&X-Amz-Signature=...`. **Anyone** who opens it in a browser within the hour can download that object; open it after the hour and it returns `AccessDenied`. Note: if the credentials used to sign the URL **do not have** `s3:GetObject`, the URL looks fine but is rejected on use — **a presigned URL never exceeds the signer's permissions**.
 
 <Scenario title="Real scenario: let users upload avatars directly, bypassing your server">
 
@@ -187,29 +192,29 @@ This behavior is **configurable**: the number of retries and the retry mode (suc
 ```python
 from botocore.config import Config
 
-# Custom retries: up to 5 attempts, adaptive mode (adjusts pace based on throttling)
+# Custom retries: up to 5 retries, adaptive mode (adjusts pace based on throttling)
 cfg = Config(retries={"max_attempts": 5, "mode": "adaptive"})
 s3 = boto3.client("s3", config=cfg)
 ```
 
 :::tip[💡 Exam focus]
-When you see throttling errors such as **`ThrottlingException`, `503 SlowDown`, or `ProvisionedThroughputExceeded`**, the answer is to **retry with exponential backoff and jitter** (usually already built into the SDK), not to retry with no delay or to give up. DVA loves this developer detail.
+When you see throttling errors such as **`ThrottlingException`, `503 SlowDown`, or `ProvisionedThroughputExceededException`**, the answer is to **retry with exponential backoff and jitter** (usually already built into the SDK), not to retry with no delay or to give up. DVA loves this developer detail.
 :::
 
 ## ElastiCache: caching hot data at the application layer
 
-S3 stores objects, but applications often **read the same hot data repeatedly** (leaderboards, product info). Hitting the database every time is slow and heavy. The fix is an in-memory cache in front of the application layer — <Term en="Amazon ElastiCache" desc="AWS managed in-memory cache service supporting the Redis and Memcached engines, dropping read latency to microseconds.">ElastiCache</Term>.
+S3 stores objects, but applications often **read the same hot data repeatedly** (leaderboards, product info). Hitting the database every time is slow and heavy. The fix is an in-memory cache in front of the application layer — <Term en="Amazon ElastiCache" desc="AWS managed in-memory cache service supporting the Valkey (an open-source fork of Redis), Redis OSS, and Memcached engines, dropping read latency to microseconds.">ElastiCache</Term>.
 
-### Redis vs Memcached (in brief)
+### Valkey / Redis OSS vs Memcached (in brief)
 
-| Comparison | **Redis** | **Memcached** |
+| Comparison | **Valkey / Redis OSS** | **Memcached** |
 | --- | --- | --- |
 | Data structures | Rich (lists, sets, sorted sets, hashes…) | Simple key-value |
 | Persistence / replication / HA | ✅ Supported | ❌ Not supported |
 | Multithreading | Mostly single-threaded | ✅ Multithreaded |
 | Typical use | Leaderboards, sessions needing persistence, advanced structures | Simple, horizontally scalable object cache |
 
-In one line: **need persistence, replication, or advanced structures → Redis; just want a simple, horizontally scalable cache → Memcached.**
+In one line: **need persistence, replication, or advanced structures → Valkey / Redis OSS; just want a simple, horizontally scalable cache → Memcached.**
 
 ### Caching strategies: Lazy Loading vs Write-Through
 
@@ -239,13 +244,15 @@ The core tradeoff is "**memory vs freshness vs first-read latency**", and neithe
 - **In practice they are often combined**: use lazy loading generally to save memory, add write-through for the critical data that "must read correctly right after a write", and put a **TTL** on everything as a fuse — even if the strategy has a gap, the data self-corrects once the TTL expires.
 
 ```python
+import json
+
 # Classic lazy-loading pattern (Redis as cache, hit the DB only on a miss)
 def get_product(redis, db, pid):
     cached = redis.get(f"product:{pid}")
     if cached is not None:
-        return cached                      # hit: return directly (fast)
+        return json.loads(cached)          # hit: return directly (fast)
     row = db.query_product(pid)            # miss: fetch from the DB
-    redis.set(f"product:{pid}", row, ex=300)  # write back to cache with a 300s TTL
+    redis.set(f"product:{pid}", json.dumps(row), ex=300)  # write back to cache as a JSON string with a 300s TTL
     return row
 # Expected result: the first lookup for a pid hits the DB (a bit slow), then for 300s it returns from Redis (fast), and after the TTL expires it misses once more.
 ```

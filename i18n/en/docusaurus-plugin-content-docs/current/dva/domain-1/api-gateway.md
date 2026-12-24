@@ -43,7 +43,7 @@ Intuitively "more features means stronger", but the default answer in practice a
 | API keys / usage plans | Not supported | Supported |
 | VTL mapping templates | Not supported | Supported |
 | Response caching | Not supported | Supported |
-| Private endpoints, WAF, request validation | Mostly unsupported | Supported |
+| Private endpoints, WAF, request validation | Not supported | Supported |
 
 :::info[🔑 When to NOT use HTTP API]
 If you need to **meter and sell an API externally (API keys + usage plans)**, do **request/response transforms (VTL)** at the gateway layer, use **caching** to relieve the backend, or attach **WAF** or a **private endpoint** - HTTP API cannot do any of these, so switch to **REST API**. Conversely, if you are just proxying Lambda for an internal service, using REST API is overkill and wastes money.
@@ -56,7 +56,7 @@ API Gateway is not the only thing that can route traffic to a backend. The DVA t
 | Option | When to choose it | Strengths | Shortcomings |
 | --- | --- | --- | --- |
 | **API Gateway** | You need **real API management**: authorizers, throttling, usage plans, keys, caching, request validation, multiple stages | One stop handles auth/throttle/transform/monitoring, so you do not write it yourself | One more service, extra cost and latency |
-| **Application Load Balancer (ALB)** | The backend is **long-running containers/EC2** needing L7 routing, with high and simple request volume | **Low per-request cost** at high concurrency, supports long connections, fits microservice clusters | No API keys, usage plans, or native JWT authorization |
+| **Application Load Balancer (ALB)** | The backend is **long-running containers/EC2** needing L7 routing, with high and simple request volume | **Low per-request cost** at high concurrency, supports long connections, fits microservice clusters | No API keys, usage plans, or similar API management features (JWT validation is now available in HTTPS listener rules) |
 | **Lambda Function URL** | You just need a **plain HTTPS endpoint** for a Lambda, internal use or receiving webhooks | Zero extra service, free, minimal setup | No authorizers (only IAM or NONE), no throttling, no custom domain management, no usage plans |
 
 :::tip[💡 How to quickly decide whether to put API Gateway in front]
@@ -102,12 +102,12 @@ And Lambda **must return a fixed format**, otherwise API Gateway responds with `
 ```
 
 :::warning[🚑 Common mistake: body must be a string]
-The `body` returned by proxy integration **must be a string** (wrapped with `JSON.stringify`); you cannot return an object directly. Returning an object directly, or omitting `statusCode`, makes the caller receive a `502`. This is a trap the DVA loves to bury.
+The `body` returned by proxy integration **must be a string** (wrapped with `JSON.stringify`); you cannot return an object directly. With a REST API, returning an object directly, or omitting `statusCode`, makes the caller receive a `502`. This is a trap the DVA loves to bury.
 :::
 
 ## Stages and Deployment: Changes Take Effect Only After You "Deploy"
 
-This is the concept beginners get stuck on most: changing a setting in API Gateway **does not go live automatically**. You must create a **Deployment** and point it at a **Stage**.
+This is the concept beginners get stuck on most: changing a setting in API Gateway **does not go live automatically**. You must create a **Deployment** and point it at a **Stage** (exception: an HTTP API stage can have automatic deployment turned on).
 
 <div className="flow"><div className="flow-node">Change settings</div><div className="flow-arrow">→</div><div className="flow-node">Create a<br/>Deployment</div><div className="flow-arrow">→</div><div className="flow-node">Point at a stage<br/>dev / prod</div><div className="flow-arrow">→</div><div className="flow-node">Invokable URL produced</div></div>
 
@@ -126,7 +126,7 @@ API Gateway can shield the backend from traffic spikes and allocate quotas to di
 - **Usage Plans + API Keys**: first hand the caller an **API key**, then attach the key to a **usage plan** whose quota and throttle settings define "how many calls per day, how many per second". Commonly used to sell an API to different customer tiers (free vs paid).
 
 :::warning[🚑 Common mistake: API keys are not for authentication]
-API keys are used only to **identify callers so a usage plan and metering can be applied**; they are **not an authentication mechanism**. To verify "who you are and whether you have permission", use the authorizers below. Also, **usage plans and API keys are supported only by REST API**, not HTTP API.
+API keys are used only to **identify callers so a usage plan and metering can be applied**; they are **not an authentication mechanism**. To verify "who you are and whether you have permission", use the authorizers below. Also, **HTTP API does not support usage plans or API keys**; choose REST API when you need them.
 :::
 
 ## Authorization: Three Ways to Gate Access

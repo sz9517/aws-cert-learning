@@ -53,10 +53,10 @@ You may know all the names, but "**why does this question want EFS and not EBS?*
 | Service | Class | How many machines | Persistence | Why pick it | Pros | Cons / when not to use |
 | --- | --- | --- | --- | --- | --- | --- |
 | **EBS** | Block | Single (usually) | Persistent | You need one EC2 to have a disk that keeps data and has tunable performance | Persistent, tunable IOPS/throughput, snapshot backups | No multi-machine sharing by default, tied to one AZ; do not use it for sharing |
-| **Instance Store** | Block | Single | **Volatile** | You need "blazing fast but disposable" scratch (caches, intermediate files) | Highest latency/IOPS (physically on the host), no extra charge | **Gone on stop/terminate**; never put data you must keep |
+| **Instance Store** | Block | Single | **Volatile** | You need "blazing fast but disposable" scratch (caches, intermediate files) | Lowest latency, highest IOPS (physically on the host), no extra charge | **Gone on stop/terminate**; never put data you must keep |
 | **EFS** | Shared file (NFS) | **Many Linux** | Persistent | You need a fleet of Linux EC2s to share one file set, with auto-growing capacity | Concurrent access, multi-AZ HA, elastic with no pre-provisioning | Linux only (NFS); for single-machine high IOPS it loses to EBS, do not use it as a single-machine disk |
 | **FSx for Windows** | Shared file (SMB) | Many Windows | Persistent | You need native Windows file sharing with AD integration | Native SMB, AD/ACL support, fully managed | For Windows workloads; do not use it for HPC extreme throughput |
-| **FSx for Lustre** | Shared file (HPC) | Many (HPC) | Persistent | You need an extreme-throughput scratch file system for HPC/ML that links to S3 | Extreme throughput/IOPS, seamless S3 dataset mount | Purpose-built for HPC/ML; do not use it for ordinary Windows file shares |
+| **FSx for Lustre** | Shared file (HPC) | Many (HPC) | Your choice (persistent or scratch) | You need an extreme-throughput scratch file system for HPC/ML that links to S3 | Extreme throughput/IOPS, seamless S3 dataset mount | Purpose-built for HPC/ML; do not use it for ordinary Windows file shares |
 
 :::info[🔑 The single easiest judgment to confuse]
 **"Block" or "file"** is the first fork: EBS/Instance Store are a **raw disk attached to one machine (block)**; EFS/FSx are **file systems built for many-machine sharing**. The moment a question says "**multiple EC2s accessing the same data at once**", immediately rule out EBS (unless it specifically mentions io1/io2 Multi-Attach in the same AZ) and think EFS/FSx.
@@ -145,8 +145,8 @@ Your orders database sits on a **gp3** volume — fine normally, but during a sa
 
 1. In the console search `EC2` → left menu **Volumes** → select the database's volume.
 2. **Actions** → **Modify Volume**.
-3. Confirm the type is `gp3`; raise **IOPS** above the default 3000 (gp3 maxes at 16000), and **Throughput** above 125 MB/s (up to 1000 MB/s). The beauty of gp3 is that **the two scale independently** — you don't have to buy a bigger volume just to get a bit more IOPS.
-4. If your needs far exceed gp3 (e.g. 64000+ IOPS), create a new volume as `io2` instead; larger capacity allows higher IOPS.
+3. Confirm the type is `gp3`; raise **IOPS** above the default 3000 (gp3 now maxes at 80000; older material says 16000), and **Throughput** above 125 MB/s (up to 2000 MB/s; older material says 1000). The beauty of gp3 is that **the two scale independently** — you don't have to buy a bigger volume just to get a bit more IOPS.
+4. If your needs far exceed gp3 (e.g. 100,000+ IOPS), create a new volume as `io2` instead; larger capacity allows higher IOPS.
 5. Save, then check monitoring to see latency drop.
 
 ```bash
@@ -181,13 +181,13 @@ $ df -h | grep shared        # confirm the mount succeeded
 
 <Cost>
 
-**EBS is billed on "provisioned capacity + any extra IOPS/throughput you buy"**: gp3's baseline 3000 IOPS and 125 MB/s are included free, and only extra is charged — so gp3 is usually cheaper than the older gp2. **io2 is the most expensive** (you pay for extreme performance); the **HDDs st1/sc1 are the cheapest**. **EFS/FSx are billed by usage**, and EFS can auto-move rarely used files to a cheaper tier via lifecycle policy. When done practicing, remember to **delete test volumes and file systems** — EBS snapshots also keep accruing charges.
+**EBS is billed on "provisioned capacity + any extra IOPS/throughput you buy"**: gp3's baseline 3000 IOPS and 125 MB/s are included free, and only extra is charged — so gp3 is usually cheaper than the older gp2. **io2 is the most expensive** (you pay for extreme performance); the **HDDs st1/sc1 are the cheapest**. **EFS is billed by usage, FSx mostly by the storage and throughput you provision**, and EFS can auto-move rarely used files to a cheaper tier via lifecycle policy. When done practicing, remember to **delete test volumes and file systems** — EBS snapshots also keep accruing charges.
 
 </Cost>
 
 :::warning[🚑 Common pitfalls]
-- **Putting important data on the volatile Instance Store**: this is the most painful one — Instance Store is **wiped whole the moment you stop or terminate the instance** (a reboot can also land you on a fresh host and clear it). Use it only for cache/scratch/recomputable intermediate files. Keep data must live on **EBS/EFS/FSx**. Expected result if you get this wrong: one maintenance or scaling event stops the instance and the data **does not go to any recycle bin and cannot be recovered**.
-- **Locking EBS into a single Availability Zone (AZ)**: an EBS volume exists only in **the AZ it was created in** and cannot attach to an EC2 in another AZ. When designing for high availability, locking the only copy of data into one AZ means an AZ failure takes everything down. To cross AZs: use an **EBS snapshot** (stored at the Region level) to recreate the volume in another AZ, or switch to the natively multi-AZ **EFS**.
+- **Putting important data on the volatile Instance Store**: this is the most painful one — Instance Store is **wiped whole the moment you stop or terminate the instance** (a plain reboot keeps the data; a stop and start moves you to a fresh host and clears it). Use it only for cache/scratch/recomputable intermediate files. Keep data must live on **EBS/EFS/FSx**. Expected result if you get this wrong: one maintenance or scaling event stops the instance and the data **does not go to any recycle bin and cannot be recovered**.
+- **Locking EBS into a single Availability Zone (AZ)**: by default, an EBS volume exists only in **the AZ it was created in** (an option that syncs it to a second AZ arrived in late November 2026, too new for the exam) and cannot attach to an EC2 in another AZ. When designing for high availability, locking the only copy of data into one AZ means an AZ failure takes everything down. To cross AZs: use an **EBS snapshot** (stored at the Region level) to recreate the volume in another AZ, or switch to the natively multi-AZ **EFS**.
 - **Using EFS as a single-machine disk**: EFS shines at "many-machine sharing", but it is accessed over the network (NFS), so its **single-machine latency and peak IOPS trail a locally attached EBS**. If you have one machine chasing very high single-machine IOPS (e.g. a single-node database), EFS is slower and pricier — use **EBS gp3/io2** instead.
 - **Confusing FSx for Windows with FSx for Lustre**: both are called FSx but serve completely different jobs — **Windows File Server** is **SMB file sharing + AD integration** for Windows; **Lustre** is an **extreme-throughput** scratch file system for **HPC/machine learning** that links to S3. See "Windows/SMB/AD" pick Windows; see "HPC/ML/extreme throughput/link an S3 dataset" pick Lustre — do not swap them.
 - **Running a database on HDD (st1/sc1)**: scattered small I/O performs terribly — always use SSD (gp3/io2) for databases.

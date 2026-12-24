@@ -29,7 +29,7 @@ Encryption must cover two directions — **both are required**:
 
 | Direction | Plain meaning | How to achieve it |
 | --- | --- | --- |
-| **At Rest** | Data is locked **while sitting on disk** | Enable encryption on S3, EBS, RDS (backed by KMS) |
+| **At Rest** | Data is locked **while sitting on disk** | S3 encrypts by default; enable encryption on EBS and RDS (backed by KMS) |
 | **In Transit** | Data is locked **while moving** | Use HTTPS / TLS connections |
 
 ## What is KMS? A safe-deposit analogy
@@ -59,7 +59,7 @@ The point of KMS is to hand all these "key lifecycle headaches" over to AWS's de
 | --- | --- |
 | Wherever you store the key, you fear a leak; the master key **could be copied out** | The master key is **locked inside a Hardware Security Module (HSM) and can never be exported** — even you cannot get the plaintext |
 | Permissions rely on code you write, easy to get wrong | Use **key policy + IAM** to uniformly control who can encrypt/decrypt |
-| Rotation means scheduling and swapping it yourself, easy to forget | A CMK can **turn on automatic yearly rotation with one click**; old data still decrypts |
+| Rotation means scheduling and swapping it yourself, easy to forget | A CMK can **turn on automatic rotation with one click** (every 365 days by default, adjustable); old data still decrypts |
 | Nobody knows "who used this key" | Every encrypt/decrypt is logged to **CloudTrail**, fully auditable |
 | You have to wire up S3 / EBS / RDS integration yourself | AWS services **integrate natively** — tick a box and it uses KMS |
 
@@ -76,7 +76,7 @@ What KMS solves for you is not "the encryption algorithm" (those have been stand
 | **Customer managed (CMK)** | **You create and control it** | Custom permissions, rotation, disable, audit | **$1/month each** + API calls |
 
 :::tip[💡 Exam key point: when do you need a "customer managed key" (CMK)?]
-When a question emphasizes that you need to **control key permissions yourself, set a custom rotation schedule, or audit who used the key**, the answer is a **Customer managed key**. If you just need "encryption, but don't care who manages the key", an AWS managed key is enough (and has no monthly fee).
+When a question emphasizes that you need to **control key permissions yourself, set a custom rotation schedule, or be able to disable/delete the key**, the answer is a **Customer managed key**. If you just need "encryption, but don't care who manages the key", an AWS managed key is enough (and has no monthly fee).
 :::
 
 ### AWS managed vs customer managed (CMK): how do you choose?
@@ -87,7 +87,7 @@ Both lock the master key inside AWS's HSM, and you can never get the plaintext o
 | --- | --- | --- |
 | Created / owned by | AWS creates it, tied to a service | **You create and own it** |
 | Key policy (who can use it) | Fixed, **you cannot change it** | **Customizable**, down to a specific role/account |
-| Automatic rotation | Fixed **yearly**, cannot turn off or adjust | **Optional on/off**, can rotate yearly |
+| Automatic rotation | Fixed **yearly**, cannot turn off or adjust | **Optional on/off**, period adjustable from 90 to 2,560 days (default 365; older material says yearly only) |
 | Disable / schedule deletion | No (controlled by AWS) | **Can disable, can schedule deletion** |
 | Cross-account sharing | No | **Yes** (grant other accounts via key policy) |
 | Import your own key material | No | **Yes** (BYOK, import key material) |
@@ -96,7 +96,7 @@ Both lock the master key inside AWS's HSM, and you can never get the plaintext o
 **Plain-language choice:**
 
 - **Just want "encrypt the thing", no management** → use an AWS managed key. Cheap, zero maintenance; "just encrypt it" style exam wording usually points here.
-- **Need control yourself** (custom who-can-use, audit a specific key, be able to disable at any time, cross-account sharing, bring your own key material, compliance requiring "key controlled by the customer") → **it has to be a CMK**.
+- **Need control yourself** (custom who-can-use, be able to disable at any time, cross-account sharing, bring your own key material, compliance requiring "key controlled by the customer") → **it has to be a CMK**.
 
 :::info[🔑 An easily confused difference: both can be audited, but "degree of control" differs]
 Usage of both AWS managed and customer managed keys **is logged to CloudTrail**, so "we need auditing" alone is not enough to conclude you need a CMK. The real keywords that force a **CMK** are: **custom key policy / cross-account / disable or delete the key / optional rotation / bring your own key material (BYOK)**. Just "being able to see who used it" is achievable with an AWS managed key too.
@@ -162,17 +162,17 @@ When a question asks "how to encrypt S3", remember the difference between these 
 | --- | --- | --- | --- |
 | **SSE-S3** | Server-Side Encryption with S3 keys | AWS handles everything | Easiest, the default |
 | **SSE-KMS** | Server-Side Encryption with KMS | Uses KMS (can use your CMK) | Permission control & auditing; pick this when the question wants "audit/control" |
-| **SSE-C** | Server-Side Encryption with Customer keys | **You provide and keep the key** | AWS doesn't store your key — lose it and the data is gone |
+| **SSE-C** | Server-Side Encryption with Customer keys | **You provide and keep the key** | AWS doesn't store your key — lose it and the data is gone; disabled by default on new buckets, enable it first |
 
 ## Real-world application
 
-### 🛠️ Hands-on: make an S3 bucket encrypt by default
+### 🛠️ Hands-on: make an S3 bucket encrypt with KMS by default
 
 1. AWS console → search `S3` → open your bucket
 2. Top tabs → **Properties**
 3. Find **Default encryption** → Edit
 4. Choose **SSE-KMS**, key `aws/s3` (or your own CMK) → Save
-5. From now on, uploaded files are **automatically encrypted** — no manual step each time
+5. From now on, uploaded files are **automatically encrypted with SSE-KMS** — no manual step each time (if you change nothing, S3 already encrypts with SSE-S3 by default)
 
 Upload a file via CLI with KMS encryption:
 
@@ -208,6 +208,7 @@ $ aws kms create-alias \
 $ aws kms encrypt \
     --key-id alias/my-first-cmk \
     --plaintext "hello-kms" \
+    --cli-binary-format raw-in-base64-out \
     --query CiphertextBlob --output text
 # Expected result: prints a long base64 ciphertext, e.g. AQICAHh... (unreadable is normal — that is the ciphertext)
 
@@ -221,9 +222,9 @@ $ aws kms decrypt \
 ```
 
 ```bash
-# Cleanup after practice: schedule key deletion (minimum 7-day waiting period, cancellable meanwhile)
+# Cleanup after practice: schedule key deletion (minimum 7-day waiting period, cancellable meanwhile; an alias is not accepted here, use the KeyId)
 $ aws kms schedule-key-deletion \
-    --key-id alias/my-first-cmk \
+    --key-id 1234abcd-.... \
     --pending-window-in-days 7
 # Expected result: returns "KeyState": "PendingDeletion" and a "DeletionDate"
 # Changed your mind: aws kms cancel-key-deletion --key-id ...
@@ -245,8 +246,8 @@ $ aws kms schedule-key-deletion \
 :::warning[🚑 Common pitfalls]
 - **Keys are Regional!** A KMS key only exists in the Region where it was created and **does not cross Regions automatically**. A key you create in `us-east-1` is invisible and unusable to a service in `ap-northeast-1`. To use one key across Regions, use a **Multi-Region Key**.
 - **When copying encrypted data across Regions, do not forget the key must come along**: when you **copy** a CMK-encrypted EBS snapshot / S3 object from `us-east-1` to another Region, the destination Region needs a key that can decrypt it — otherwise the copy is **undecryptable** on arrival. For S3 Cross-Region Replication (CRR) or cross-Region EBS snapshot copies, specify a local KMS key in the destination Region (or use a Multi-Region Key).
-- **Deleting/disabling a key = permanently unrecoverable data, and it is irreversible!** Everything encrypted with that key becomes undecryptable. That is why KMS **does not let you delete immediately** — you can only **schedule deletion**, with a **7-30 day waiting period** during which you can `cancel-key-deletion`; once actually deleted it **cannot be recovered**. (To temporarily disable while keeping a way back, use `disable-key` rather than deletion.)
-- **Assuming "IAM permission is enough to use a key"**: a KMS key also has its own **Key Policy** — **both the IAM allow and the key policy allow must pass** (dual authorization). Many an `AccessDeniedException` is just the key policy not granting that role. If you wipe out the default key policy when creating a new CMK, you can lock even yourself out.
+- **Deleting a key = permanently unrecoverable data, and it is irreversible!** Everything encrypted with that key becomes undecryptable. That is why KMS **does not let you delete immediately** — you can only **schedule deletion**, with a **7-30 day waiting period** during which you can `cancel-key-deletion`; once actually deleted it **cannot be recovered**. (To temporarily disable while keeping a way back, use `disable-key` rather than deletion.)
+- **Assuming "IAM permission is enough to use a key"**: a KMS key also has its own **Key Policy** — **if the key policy does not let you in, an IAM allow alone is useless** (a key policy can authorize a role directly, or let the account's own IAM policies do the authorizing; for cross-account use, both sides must allow). Many an `AccessDeniedException` is just the key policy not granting that role. If you wipe out the default key policy when creating a new CMK, you can lock even yourself out.
 - **Losing your own SSE-C key**: AWS keeps nothing for you — lost is lost.
 :::
 

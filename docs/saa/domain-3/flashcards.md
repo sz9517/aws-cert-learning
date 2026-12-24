@@ -11,10 +11,10 @@ title: 重點速記 / 閃卡
 
 <Flashcards>
   <Flashcard term="EC2 執行個體家族">C 系列＝運算最佳化（高 CPU）；R/X＝記憶體最佳化（大記憶體、資料庫）；I/D＝儲存最佳化（高 IOPS 本機碟）；P/G＝GPU（機器學習、繪圖）。</Flashcard>
-  <Flashcard term="何時用 Lambda">短任務、事件驅動、不想管伺服器、按毫秒計費。單次執行上限 15 分鐘、有冷啟動。</Flashcard>
+  <Flashcard term="何時用 Lambda">短任務、事件驅動、不想管伺服器、按毫秒計費。單次執行上限 30 分鐘（舊教材常寫 15 分鐘）、有冷啟動。</Flashcard>
   <Flashcard term="何時用 EC2">需要完整 OS 控制、長時間執行、特殊軟體／授權、可預測的穩定負載。</Flashcard>
   <Flashcard term="Fargate">無伺服器容器：跑 ECS/EKS 但不用自己管理 EC2 節點，按容器用量計費。</Flashcard>
-  <Flashcard term="Cluster Placement Group">把執行個體擠在同一機架，取得節點間超低延遲、高網路吞吐——HPC 高效能運算用。</Flashcard>
+  <Flashcard term="Cluster Placement Group">把執行個體緊靠著擺在同一個可用區內，取得節點間超低延遲、高網路吞吐——HPC 高效能運算用。</Flashcard>
 </Flashcards>
 
 ## 儲存效能選型（EBS／執行個體儲存／EFS／FSx）
@@ -41,7 +41,7 @@ title: 重點速記 / 閃卡
 
 <Flashcards>
   <Flashcard term="為什麼要快取">把熱門資料放記憶體，省去每次打資料庫，延遲從毫秒降到微秒、同時減輕後端壓力。</Flashcard>
-  <Flashcard term="Redis vs Memcached">Redis＝支援持久化、複製、排序結構（排行榜）；Memcached＝單純、多執行緒、易水平擴展的物件快取。</Flashcard>
+  <Flashcard term="Valkey／Redis OSS vs Memcached">Valkey／Redis OSS＝支援持久化、複製、排序結構（排行榜）；Memcached＝單純、多執行緒、易水平擴展的物件快取。</Flashcard>
   <Flashcard term="DAX">DynamoDB Accelerator，專為 DynamoDB 的微秒級快取（別用一般 ElastiCache 去快取 DynamoDB）。</Flashcard>
   <Flashcard term="快取策略">Lazy Loading＝用到才載入；Write-Through＝寫入時同步更新快取；用 TTL 控制過期。</Flashcard>
   <Flashcard term="工作階段儲存">把 session 放 ElastiCache，讓多台 EC2 無狀態、可自由擴展。</Flashcard>
@@ -63,7 +63,7 @@ title: 重點速記 / 閃卡
   <Flashcard term="為什麼要解耦">用佇列／串流吸收尖峰流量、隔開前後端，後端照自己的速度處理、不被打爆。</Flashcard>
   <Flashcard term="SQS（效能角度）">訊息佇列，一個消費者處理後刪除訊息；吸收尖峰、平滑負載。</Flashcard>
   <Flashcard term="Kinesis Data Streams">即時串流，多個消費者可讀同一份、可重播（保留期內）、用分片 Shard 擴展吞吐。</Flashcard>
-  <Flashcard term="Kinesis Data Firehose">近即時把串流資料自動載入 S3／Redshift／OpenSearch，免寫程式。</Flashcard>
+  <Flashcard term="Amazon Data Firehose（原名 Kinesis Data Firehose）">近即時把串流資料自動載入 S3／Redshift／OpenSearch，免寫程式。</Flashcard>
   <Flashcard term="Kinesis vs SQS">要「多消費者＋可重播＋排序」→ Kinesis；要「單純任務佇列、處理後刪除」→ SQS。</Flashcard>
 </Flashcards>
 

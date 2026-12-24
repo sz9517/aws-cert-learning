@@ -72,9 +72,9 @@ title: 重點速記 / 閃卡
 ## 資料庫與儲存高可用
 
 <Flashcards>
-  <Flashcard term="RDS Multi-AZ">高可用！同步複寫到另一個 AZ 的備援，故障自動容錯移轉，但不分擔讀取。</Flashcard>
+  <Flashcard term="RDS Multi-AZ">高可用！同步複寫到另一個 AZ 的備援，故障自動容錯移轉，但不分擔讀取（Multi-AZ DB 叢集例外，2 台備援可讀）。</Flashcard>
   <Flashcard term="Read Replica">讀取擴展！非同步複寫、可跨區，分攤讀取流量，可升為獨立資料庫。</Flashcard>
   <Flashcard term="別搞混">要「高可用」選 Multi-AZ；要「讀取變快」選 Read Replica。</Flashcard>
-  <Flashcard term="EFS vs EBS">EFS＝可多 AZ 共享的檔案系統；EBS＝綁單一 AZ 的區塊儲存。</Flashcard>
+  <Flashcard term="EFS vs EBS">EFS＝可多 AZ 共享的檔案系統；EBS＝預設綁單一 AZ 的區塊儲存。</Flashcard>
   <Flashcard term="S3 耐久性">11 個 9（99.999999999%），跨區複寫（CRR）做異地備援。</Flashcard>
 </Flashcards>

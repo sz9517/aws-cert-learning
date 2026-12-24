@@ -5,7 +5,7 @@ title: "Security & Compliance"
 
 # Security & Compliance: This Domain Is a Full 30% of CLF
 
-Security and compliance is the **highest-weighted** domain on the CLF exam (about 30%), but don't let that scare you. Almost everything here tests **concepts**, not hands-on configuration or policy code. Get clear on just a few things — who's responsible for what, how to protect your account, and how data gets encrypted — and the points come easily. This page walks you through it all in plain language.
+Security and compliance is the **second-highest-weighted** domain on the CLF exam (about 30%, just behind Cloud Technology & Services at 34%), but don't let that scare you. Almost everything here tests **concepts**, not hands-on configuration or policy code. Get clear on just a few things — who's responsible for what, how to protect your account, and how data gets encrypted — and the points come easily. This page walks you through it all in plain language.
 
 ## Shared Responsibility Model: AWS Secures the Cloud, You Secure What's in It
 
@@ -62,7 +62,7 @@ You could, but that's the start of a disaster. Picture it:
 - **Everyone shares one set of credentials** → when something goes wrong, you **can't tell who did it**, and a departed employee's password might still work.
 - **Everyone uses their own IAM user** → every action is logged, you can shut off one individual, and you can grant each person only "just enough" permissions.
 
-The whole point of IAM is to replace "one master key passed around" with "**each person holding a keycard with exactly the right access, and every entry and exit logged**." That's also why AWS keeps stressing: lock that root master key in a safe, and use IAM users for daily work.
+The whole point of IAM is to replace "one master key passed around" with "**each person holding a keycard with exactly the right access, and every entry and exit logged**." That's also why AWS keeps stressing: lock that root master key in a safe, and use IAM users for daily work (AWS now recommends signing in through **IAM Identity Center** instead, which gives you temporary credentials).
 :::
 
 <Analogy title="🏢 Everyday analogy: think of your AWS account as an office building">
@@ -99,7 +99,7 @@ The whole point of IAM is to replace "one master key passed around" with "**each
 Here are the four most common conceptual mistakes in this domain — and the ones the exam loves to turn into traps:
 
 - **Thinking "once it's on the cloud, security is entirely AWS's job"** → wrong. **The vast majority of cloud data breaches come from misconfiguration on the customer's side** — the classic disaster is leaving an **S3 bucket set to public**, so the whole dataset is searchable by the entire world. AWS builds the warehouse to be rock-solid, but if you leave your own door wide open, AWS can't save you.
-- **Using the root user for daily operations** → root is the master key: its permissions can't be narrowed and it can't be switched off. Using it day to day is like leaving the vault key in the lock every day; the moment those credentials leak, the entire account falls. For daily work, use an **IAM user with just-enough permissions** instead.
+- **Using the root user for daily operations** → root is the master key: its permissions can't be narrowed and it can't be switched off (exception: in an organization's member accounts, SCPs do limit root, and the management account can remove its credentials centrally). Using it day to day is like leaving the vault key in the lock every day; the moment those credentials leak, the entire account falls. For daily work, use an **IAM user with just-enough permissions** instead.
 - **Not turning on MFA** → relying on a password alone means one phishing attempt or leak logs the attacker straight in. **Root and all important IAM users must have MFA enabled** — it's the cheapest move with the biggest payoff.
 - **Getting the responsibility line wrong, especially the OS on EC2** → many people assume "the machine is AWS's, so of course AWS patches the OS." **Wrong! On EC2, OS patching, updates, and anti-malware are all YOUR (the customer's) responsibility** — AWS only handles the hardware and virtualization layer beneath it. This is the most classic exam point in this domain, so lock it in: **the OS on EC2 = customer's job; the underlying OS of S3/RDS/Lambda = AWS's job.**
 :::

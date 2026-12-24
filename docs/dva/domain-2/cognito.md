@@ -52,7 +52,7 @@ title: Cognito（使用者驗證與授權）
 | 比較項 | User Pool（使用者池） | Identity Pool（身分池） |
 | --- | --- | --- |
 | **負責什麼** | **驗證**（AuthN）：你是誰 | **授權**（AuthZ）：你能動哪些 AWS 資源 |
-| **產出什麼** | **JWT**（ID / Access / Refresh token） | **臨時 AWS 憑證**（AccessKeyId、SecretKey、SessionToken） |
+| **產出什麼** | **JWT**（ID / Access token）與 Refresh token | **臨時 AWS 憑證**（AccessKeyId、SecretKey、SessionToken） |
 | **拿來做什麼** | 保護你**自己的 API**（給 API Gateway / ALB 驗權杖） | 讓前端**直接呼叫 AWS 服務**（S3 上傳、DynamoDB 讀寫） |
 | **使用者從哪來** | Cognito 自己的使用者目錄，或聯合 Google/SAML | 吃「已驗證的身分」：可來自 User Pool、Google、Apple…甚至允許訪客（guest） |
 | **典型搭配** | API Gateway Cognito 授權方、App 登入畫面 | 行動/網頁前端要存取 S3、DynamoDB、分析服務 |
@@ -71,13 +71,13 @@ title: Cognito（使用者驗證與授權）
 | --- | --- | --- | --- |
 | **ID token** | 使用者的身分資訊（email、姓名等 claims） | 給**你的 App 前端**知道「登入的是誰」、顯示使用者資料 | 短（預設 1 小時） |
 | **Access token** | 使用者的權限範圍（scopes、群組） | 給**後端 API / 資源伺服器**驗證「這個請求可不可以做」 | 短（預設 1 小時） |
-| **Refresh token** | 用來換新的 ID/Access token | ID/Access 過期時，**不用重新登入**就換一組新的 | 長（可設定幾天到幾個月） |
+| **Refresh token** | 用來換新的 ID/Access token | ID/Access 過期時，**不用重新登入**就換一組新的 | 長（預設 30 天，可設 1 小時到 10 年） |
 
 :::tip[💡 考試重點：哪個權杖做什麼]
 - 題目問「驗證使用者身分、取得使用者屬性」→ **ID token**。
 - 題目問「授權 API 存取、檢查 scope / 群組」→ **Access token**。
 - 題目問「權杖過期了但不想逼使用者重登」→ 用 **Refresh token** 換新的。
-- 這三個都是 **JWT**，可被 API Gateway / ALB 直接驗簽、不用打回 Cognito。
+- ID token 和 Access token 是 **JWT**，可被 API Gateway / ALB 直接驗簽、不用打回 Cognito；Refresh token 是加密的，只有 Cognito 讀得懂。
 :::
 
 ## User Pool 與 Identity Pool 怎麼搭：完整登入到存取流程
@@ -87,7 +87,7 @@ title: Cognito（使用者驗證與授權）
 <div className="flow">
   <div className="flow-node">① 使用者在 App 用 User Pool 登入</div>
   <div className="flow-arrow">→</div>
-  <div className="flow-node">② User Pool 回傳 JWT（ID/Access/Refresh）</div>
+  <div className="flow-node">② User Pool 回傳權杖（ID/Access/Refresh）</div>
   <div className="flow-arrow">→</div>
   <div className="flow-node">③ App 把 ID token 交給 Identity Pool</div>
   <div className="flow-arrow">→</div>
@@ -99,7 +99,7 @@ title: Cognito（使用者驗證與授權）
 說明：
 
 1. **登入**：使用者在 App 輸入帳密（或用 Google 登入），**User Pool** 負責驗證。
-2. **拿權杖**：驗證成功，User Pool 回傳三個 JWT。此時你已經可以保護自己的 API 了。
+2. **拿權杖**：驗證成功，User Pool 回傳三個權杖。此時你已經可以保護自己的 API 了。
 3. **交換身分**：若前端還需要直接碰 AWS 服務，就把 **ID token** 交給 **Identity Pool**。
 4. **換憑證**：Identity Pool 背後呼叫 <Term en="Security Token Service" desc="AWS 發放臨時安全憑證的服務，憑證有時效，到期自動失效。">STS</Term>，依你設定的 **IAM 角色** 發一組**臨時 AWS 憑證**。
 5. **存取**：App 拿這組臨時憑證（有時效）直接呼叫 S3、DynamoDB 等，權限由那個 IAM 角色決定。
@@ -118,8 +118,8 @@ Identity Pool 綁定**兩個 IAM 角色**：一個給**已驗證使用者（auth
 4. 登入成功拿到 **JWT**；要保護自己的 API，就在 **API Gateway** 設 **Cognito 授權方**，前端把 token 放在 `Authorization` 標頭送出。
 5. 若前端要直接存取 AWS 服務，再建一個 **Identity Pool**，把 User Pool 設為它的身分來源，前端用 ID token 換臨時憑證。
 
-:::tip[💡 開發者常用：代管登入頁（Hosted UI）]
-不想自己刻登入畫面？User Pool 內建一個 **Hosted UI（代管登入頁）**，開好就有現成的註冊/登入/社群登入畫面，走標準 **OAuth 2.0 / OIDC** 流程，登入完把權杖透過重新導向交給你的 App。趕時間時超省事。
+:::tip[💡 開發者常用：代管登入頁（managed login，舊版叫 Hosted UI）]
+不想自己刻登入畫面？User Pool 內建一個 **managed login（代管登入頁）**，開好就有現成的註冊/登入/社群登入畫面，走標準 **OAuth 2.0 / OIDC** 流程，登入完把權杖透過重新導向交給你的 App。趕時間時超省事。
 :::
 
 ## 為什麼用 Cognito 而不是自己做驗證？優點／缺點／何時別用
@@ -133,18 +133,18 @@ Identity Pool 綁定**兩個 IAM 角色**：一個給**已驗證使用者（auth
 - **不用自己存密碼、不用自己簽發權杖**：安全地雷大多由 AWS 扛。
 - **內建 MFA、忘記密碼、社群/企業聯合登入（Google、Apple、SAML、OIDC）**，開關即用。
 - **和 AWS 深度整合**：API Gateway / ALB 可直接驗 Cognito 權杖；Identity Pool 直接換臨時 AWS 憑證存取 S3/DynamoDB。
-- **免費額度大**，中小型 App 常常不用錢。
+- **有免費額度**（Lite 與 Essentials 方案每月前 10,000 位活躍使用者），小型 App 常常不用錢。
 
 **缺點／限制**
-- **客製化有邊界**：Hosted UI 外觀可調但不是完全自由；特殊登入流程可能要搭 Lambda 觸發器硬凹。
+- **客製化有邊界**：代管登入頁外觀可調但不是完全自由；特殊登入流程可能要搭 Lambda 觸發器硬凹。
 - **學習曲線＋名詞易混**：User Pool vs Identity Pool、三種權杖，新手很容易接錯。
 - **綁 AWS**：深度用了之後要搬到別家不容易。
-- **某些進階功能（如進階安全防護）另外收費**。
+- **某些進階功能（如威脅防護，原名進階安全防護）要用較貴的 Plus 方案**。
 
 **什麼時候反而別用它**
 - 你的團隊**已經有一套成熟的身分系統**（如企業自建 Keycloak / Auth0 已上線），再疊 Cognito 只是徒增複雜。
 - 需求**極度客製化**、Cognito 的流程卡住你，第三方 IdP（Auth0、Okta）可能更靈活。
-- 只是**單純的機器對機器**、沒有「人類使用者」要登入——那你要的是 IAM 角色 / 服務憑證，不是 Cognito。
+- 只是**單純的機器對機器**、沒有「人類使用者」要登入——那通常用 IAM 角色 / 服務憑證就好；要用 OAuth scope 保護自己的 API 時，才用 User Pool 的 client credentials 流程。
 
 ## 實務應用：不只是考試
 
@@ -167,6 +167,7 @@ Identity Pool 綁定**兩個 IAM 角色**：一個給**已驗證使用者（auth
 # 1) 建立 User Pool，允許用 email 登入，密碼至少 8 碼
 aws cognito-idp create-user-pool \
   --pool-name demo-user-pool \
+  --username-attributes email \
   --auto-verified-attributes email \
   --policies '{"PasswordPolicy":{"MinimumLength":8,"RequireUppercase":true,"RequireNumbers":true}}'
 # 預期結果：回傳 JSON，裡面有 "Id": "us-east-1_xxxxxxxxx"（記下這個 UserPoolId）
@@ -197,14 +198,14 @@ aws cognito-idp initiate-auth \
   --client-id xxxxxxxxxxxxxxxxxx \
   --auth-flow USER_PASSWORD_AUTH \
   --auth-parameters USERNAME=alice@example.com,PASSWORD='Passw0rd123'
-# 預期結果：回傳 "AuthenticationResult"，裡面有 IdToken、AccessToken、RefreshToken 三個 JWT
+# 預期結果：回傳 "AuthenticationResult"，裡面有 IdToken、AccessToken、RefreshToken 三個權杖
 ```
 
 拿到的 `IdToken` 貼到 [jwt.io](https://jwt.io) 解開，就能看到裡面的 `email`、`sub`（使用者唯一 ID）、`exp`（過期時間）等 claims——這就是你的 App 前端用來「知道登入的是誰」的資訊。
 
 <Cost>
 
-**Cognito User Pool 有每月免費額度**（以每月活躍使用者 MAU 計，額度相當大），中小型 App 常常完全不用錢；**Identity Pool 本身不收費**，你付的是換到臨時憑證後實際用掉的 AWS 服務（如 S3 流量）。要注意的是**進階安全防護（Advanced Security，如偵測盜用登入）另外計費**，不需要時別開。練習完記得把測試用的 User Pool / Identity Pool 清掉。
+**Cognito User Pool 有每月免費額度**（以每月活躍使用者 MAU 計，Lite 與 Essentials 方案前 10,000 位免費，Plus 方案沒有），小型 App 常常完全不用錢；**Identity Pool 本身不收費**，你付的是換到臨時憑證後實際用掉的 AWS 服務（如 S3 流量）。要注意的是**威脅防護（threat protection，原名 Advanced Security，如偵測盜用登入）要用較貴的 Plus 方案**，不需要時別開。練習完記得把測試用的 User Pool / Identity Pool 清掉。
 
 </Cost>
 

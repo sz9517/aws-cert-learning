@@ -11,7 +11,7 @@ title: 重點速記 / 閃卡
 
 <Flashcards>
   <Flashcard term="On-Demand">按秒／按時計費、隨開隨關、無承諾，最有彈性但單價最貴，適合短期或無法預測的負載。</Flashcard>
-  <Flashcard term="Reserved Instances：Standard vs Convertible">承諾 1 或 3 年換折扣。Standard＝折扣最大但不能換機型；Convertible＝折扣略小但可更換家族／OS／租用方式。</Flashcard>
+  <Flashcard term="Reserved Instances：Standard vs Convertible">承諾 1 或 3 年換折扣。Standard＝折扣最大但不能換機型家族；Convertible＝折扣略小但可更換家族／OS／租用方式。</Flashcard>
   <Flashcard term="Savings Plans：Compute vs EC2 Instance">承諾每小時花費金額換折扣。Compute SP＝最有彈性（跨家族／區域／Fargate／Lambda）；EC2 Instance SP＝折扣更高但綁定特定家族與區域。</Flashcard>
   <Flashcard term="Spot Instances">用閒置產能最高省 90%，但 AWS 可回收，僅提前 2 分鐘中斷通知；適合可容錯、可中斷的批次／大數據工作。</Flashcard>
   <Flashcard term="Dedicated Hosts">整台實體主機專屬給你，可帶自有授權（BYOL，依實體核心計價）、滿足合規與軟體授權需求。</Flashcard>
@@ -42,7 +42,7 @@ title: 重點速記 / 閃卡
 <Flashcards>
   <Flashcard term="Cost Explorer">視覺化查看與分析歷史花費趨勢、按服務／標籤細分，並預測未來成本，找出花費大戶。</Flashcard>
   <Flashcard term="AWS Budgets">設定成本或用量預算門檻，超過（或預測超過）就發出警示，主動控管支出。</Flashcard>
-  <Flashcard term="Cost and Usage Report（CUR）">最細、最完整的帳務明細報表，匯出到 S3 供深入分析（搭配 Athena／QuickSight）。</Flashcard>
+  <Flashcard term="Cost and Usage Report（CUR）">最細、最完整的帳務明細報表，現在由 AWS Data Exports 匯出（CUR 2.0）到 S3 供深入分析（搭配 Athena／Quick Sight，原名 QuickSight）。</Flashcard>
   <Flashcard term="Cost Allocation Tags">用成本分配標籤把花費依專案／團隊／環境歸類，才能在 Cost Explorer／CUR 中分帳與歸責。</Flashcard>
   <Flashcard term="Organizations 合併帳單">多帳號集中到一個組織統一出帳（Consolidated Billing），用量合併後更容易觸及折扣級距、共享 RI／Savings Plans。</Flashcard>
   <Flashcard term="Cost Anomaly Detection">用機器學習偵測異常花費並自動通知，及早抓到暴衝的成本。</Flashcard>
@@ -65,7 +65,7 @@ title: 重點速記 / 閃卡
   <Flashcard term="managed／serverless＝較低營運負擔">用受管或無伺服器服務（Lambda／Fargate／DynamoDB／Aurora Serverless）把維運與閒置成本交給 AWS，只為實際用量付費。</Flashcard>
   <Flashcard term="Right-Sizing 右規模">用 Compute Optimizer 與 Trusted Advisor 找出過度配置的資源，調降到符合實際需求的規格以省錢。</Flashcard>
   <Flashcard term="供需匹配">用 Auto Scaling 讓容量隨需求自動增減，流量低時縮編、不為尖峰長期多付。</Flashcard>
-  <Flashcard term="Well-Architected 成本支柱">涵蓋雲端財務管理、量入為出、採用消費模式、評估效益、停止為不需要的東西付費。</Flashcard>
+  <Flashcard term="Well-Architected 成本支柱">涵蓋雲端財務管理、採用消費模式、評估整體效益、不再花錢做無差異化的繁重工作、分析並歸屬支出。</Flashcard>
 </Flashcards>
 
 ---

@@ -22,7 +22,7 @@ title: "Network Security: Security Group vs NACL"
 
 <Scenario title="Real scenario: your database is reachable by anyone on the internet">
 
-You spin up a database host but forget to configure the firewall — now **the whole world can try to connect to your database** and brute-force the password. A firewall's job is: **allow only the traffic you permit, and block everything else**. AWS gives you two layers — SG and NACL.
+You spin up a database host but open its firewall to every source — now **the whole world can try to connect to your database** and brute-force the password. A firewall's job is: **allow only the traffic you permit, and block everything else**. AWS gives you two layers — SG and NACL.
 
 </Scenario>
 

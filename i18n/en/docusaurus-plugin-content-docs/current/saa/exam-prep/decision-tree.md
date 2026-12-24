@@ -13,7 +13,7 @@ Every tree works the same way: **first circle the requirement keywords in the st
 
 ## Compute Selection
 
-<Term en="Compute" desc="Compute services decide where your code actually runs" />. First ask: do you need to control the operating system yourself?
+<Term en="Compute" desc="Compute services decide where your code actually runs">Compute</Term>. First ask: do you need to control the operating system yourself?
 
 - Need full OS control, long-running workloads, a special environment? → **EC2**
 - Event-driven, short tasks, pay per execution, least operations? → **Lambda**
@@ -56,12 +56,12 @@ Storage need
 
 First ask: do you need relational (SQL) or non-relational (NoSQL)?
 
-- Relational, transactional (<Term en="OLTP" desc="Online Transaction Processing: fast reads and writes of individual transactions" />), standard needs? → **RDS**
-- Relational, but need higher performance, higher availability, or global reach? → **Aurora**
+- Relational, transactional (<Term en="Online Transaction Processing" desc="Fast reads and writes of individual transactions">OLTP</Term>), standard needs? → **RDS**
+- Relational, but need higher performance, higher availability, or low-latency reads worldwide? → **Aurora**
 - NoSQL, key-value, massive scale, single-digit millisecond, serverless? → **DynamoDB**
 - Need an in-memory cache to relieve database load? → **ElastiCache**
 - A read cache that turns DynamoDB's milliseconds into microseconds? → **DAX**
-- Data warehouse, <Term en="OLAP" desc="Online Analytical Processing: aggregating and analyzing large data sets for reporting" /> analytics and reporting? → **Redshift**
+- Data warehouse, <Term en="Online Analytical Processing" desc="Aggregating and analyzing large data sets for reporting">OLAP</Term> analytics and reporting? → **Redshift**
 
 ```text
 Database need
@@ -79,7 +79,7 @@ Database need
 
 First ask: is this point-to-point buffering, one-to-many broadcast, real-time streaming, or rule-based event routing?
 
-- Need to decouple, buffer, absorb spikes, each message consumed once? → **SQS**
+- Need to decouple, buffer, absorb spikes, each message handled by one consumer? → **SQS**
 - Need one-to-many, fan the same message out to many subscribers? → **SNS**
 - Need real-time streaming, retention and replay, ordering? → **Kinesis**
 - Need an event bus that routes events to different targets by rules? → **EventBridge**
@@ -139,7 +139,7 @@ See "cacheable, website, video, static content" and it's **CloudFront**; see "no
 First ask: are you surviving a single-AZ failure, or an entire Region failure?
 
 - Survive a single-AZ failure and stay up within the same Region? → **Multi-AZ deployment**: ALB + Auto Scaling Group + RDS Multi-AZ
-- Survive an entire Region failure? → Based on how strict your <Term en="RTO" desc="Recovery Time Objective: how much downtime you can accept" /> and <Term en="RPO" desc="Recovery Point Objective: how much data loss you can accept" /> are, pick a DR strategy from cheapest to most expensive:
+- Survive an entire Region failure? → Based on how strict your <Term en="Recovery Time Objective" desc="How much downtime you can accept">RTO</Term> and <Term en="Recovery Point Objective" desc="How much data loss you can accept">RPO</Term> are, pick a DR strategy from cheapest to most expensive:
   - RTO/RPO can be very relaxed, cheapest? → **Backup & Restore**
   - Need it faster, keep a minimal core? → **Pilot Light**
   - Need it even faster, a scaled-down environment always on standby? → **Warm Standby**
@@ -159,14 +159,14 @@ HA / DR need
 
 First ask: are you moving bulk data, persistent on-prem storage, online file sync, or a database?
 
-- Petabyte-scale data, insufficient bandwidth, too slow over the network? → **Snowball**
+- Petabyte-scale data, insufficient bandwidth, too slow over the network? → **Data Transfer Terminal** (bring your own storage devices to an AWS site and upload at high speed) or **Direct Connect + DataSync** (older questions expect **Snowball**, the ship-a-device option, which has been closed to new customers since 2025-11-07)
 - On-premises wants ongoing use of cloud storage or to replace physical tapes? → **Storage Gateway**
 - Need to sync large volumes of files to AWS continuously over the network? → **DataSync**
 - Need to migrate a database (including heterogeneous engine changes)? → **DMS** (pair with **SCT** to convert schemas for heterogeneous migrations)
 
 ```text
 Migration need
-├─ PB-scale data + insufficient bandwidth ───────→ Snowball
+├─ PB-scale data + insufficient bandwidth ───────→ Data Transfer Terminal (older questions: Snowball)
 ├─ On-prem ongoing cloud storage / replace tape ─→ Storage Gateway
 ├─ Online bulk file sync ─────────────────────────→ DataSync
 └─ Database migration

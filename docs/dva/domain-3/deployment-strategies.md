@@ -100,11 +100,11 @@ title: 部署策略（藍綠、金絲雀、滾動）
 | **EC2／On-Premises** | `CodeDeployDefault.AllAtOnce` | 一次全換（等於就地一次全上） |
 | | `CodeDeployDefault.HalfAtATime` | 一次換一半（滾動） |
 | | `CodeDeployDefault.OneAtATime` | 一次換一台（最保守的滾動） |
-| **Lambda／ECS** | `CodeDeployDefault.LambdaCanary10Percent5Minutes` | 先切 10%，等 5 分鐘再切其餘（金絲雀） |
+| **Lambda** | `CodeDeployDefault.LambdaCanary10Percent5Minutes` | 先切 10%，等 5 分鐘再切其餘（金絲雀） |
 | | `CodeDeployDefault.LambdaLinear10PercentEvery1Minute` | 每 1 分鐘加 10%（線性） |
 | | `CodeDeployDefault.LambdaAllAtOnce` | 一次全切 |
 
-命名規則很好記：**`平台 + Canary/Linear/AllAtOnce + 百分比 + 時間`**。看到 `Canary10Percent5Minutes` 就是「先 10%、等 5 分鐘、再全切」。
+命名規則很好記：**`平台 + Canary/Linear/AllAtOnce + 百分比 + 時間`**。看到 `Canary10Percent5Minutes` 就是「先 10%、等 5 分鐘、再全切」。ECS 要用 `ECS` 開頭的另一組，例如 `CodeDeployDefault.ECSCanary10Percent5Minutes`。
 
 :::info[🔑 CodeDeploy 的 AppSpec 與生命週期鉤子]
 CodeDeploy 靠一個 `appspec.yml` 描述怎麼部署，裡面可掛**生命週期鉤子（lifecycle hooks）**跑你的 Lambda 驗證函式。對 Lambda／ECS 藍綠，關鍵鉤子是 **`BeforeAllowTraffic`**（切流量前驗證）與 **`AfterAllowTraffic`**（切流量後驗證）。驗證不過，CodeDeploy 會**自動回復**。這是把「金絲雀 + 自動回復」做成自動化的核心。
@@ -128,7 +128,7 @@ aws lambda update-alias \
 
 ### ECS 藍綠（搭配 CodeDeploy）
 
-<Term en="Elastic Container Service" desc="AWS 的容器編排服務，跑你的 Docker 容器。可搭配 CodeDeploy 做藍綠部署。">ECS</Term> 做藍綠時，CodeDeploy 會在**新的目標群組（target group）**啟動一組新版任務（綠），透過 **Application Load Balancer** 把測試流量導過去驗證，驗證通過再把正式監聽器（listener）切到綠的目標群組。出事時把監聽器切回藍的目標群組即可回復。
+<Term en="Elastic Container Service" desc="AWS 的容器編排服務，跑你的 Docker 容器。可搭配 CodeDeploy 做藍綠部署。">ECS</Term> 做藍綠時，CodeDeploy 會在**新的目標群組（target group）** 啟動一組新版任務（綠），透過 **Application Load Balancer** 把測試流量導過去驗證，驗證通過再把正式監聽器（listener）切到綠的目標群組。出事時把監聽器切回藍的目標群組即可回復。ECS 服務現在也**內建**藍綠、線性與金絲雀部署（在服務上選部署策略），不用 CodeDeploy 也能做到；舊教材常寫一定要搭配 CodeDeploy。
 
 ### Elastic Beanstalk 部署政策（Deployment Policies）
 
@@ -186,20 +186,25 @@ Resources:
         CurrentVersion: 1
         TargetVersion: 2
 Hooks:
+  # 函式名稱以 CodeDeployHook_ 開頭，受管角色 AWSCodeDeployRoleForLambda 才有權限呼叫
   # 切流量「之前」跑驗證函式；不過就不切、直接失敗
-  - BeforeAllowTraffic: validate-before
+  - BeforeAllowTraffic: CodeDeployHook_validate-before
   # 切流量「之後」再跑一次驗證
-  - AfterAllowTraffic: validate-after
+  - AfterAllowTraffic: CodeDeployHook_validate-after
 ```
 
 ```bash
-# 建一個部署群組，指定金絲雀設定 + 綁一個 CloudWatch 警報做自動回復
+# 先建 CodeDeploy 應用程式，運算平台選 Lambda
+aws deploy create-application --application-name order-api-app --compute-platform Lambda
+
+# 建一個部署群組，指定金絲雀設定 + 綁一個 CloudWatch 警報做自動回復（Lambda 一定要設成藍綠 + 流量控制）
 aws deploy create-deployment-group \
   --application-name order-api-app \
   --deployment-group-name order-api-dg \
   --deployment-config-name CodeDeployDefault.LambdaCanary10Percent5Minutes \
+  --deployment-style deploymentType=BLUE_GREEN,deploymentOption=WITH_TRAFFIC_CONTROL \
   --service-role-arn arn:aws:iam::111122223333:role/CodeDeployRole \
-  --alarm-configuration enabled=true,alarms=[{name=order-api-5xx-errors}] \
+  --alarm-configuration "enabled=true,alarms=[{name=order-api-5xx-errors}]" \
   --auto-rollback-configuration enabled=true,events=DEPLOYMENT_FAILURE,DEPLOYMENT_STOP_ON_ALARM
 ```
 
@@ -211,7 +216,7 @@ aws deploy create-deployment-group \
 
 <Cost>
 
-**藍綠在部署期間成本接近雙倍**，因為同時養兩套環境；切換完成、確認沒問題後**記得清掉舊（藍）環境**，別兩套一直開著燒錢。金絲雀／線性本身幾乎不增加成本（同一套環境調流量比例），但**一定要有 CloudWatch 警報**才有意義——警報本身費用極低，卻是自動回復的命脈。CodeDeploy 對 EC2／On-Premises 以外（Lambda、ECS）大多無額外費用，你付的是底層運算資源。練習完把測試用的部署群組、額外環境、警報清一清。
+**藍綠在部署期間成本接近雙倍**，因為同時養兩套環境；切換完成、確認沒問題後**記得清掉舊（藍）環境**，別兩套一直開著燒錢。金絲雀／線性本身幾乎不增加成本（同一套環境調流量比例），但**一定要有 CloudWatch 警報**才有意義——警報本身費用極低，卻是自動回復的命脈。CodeDeploy 部署到 EC2、Lambda、ECS 都沒有額外費用（只有地端伺服器按每台每次更新收費），你付的是底層運算資源。練習完把測試用的部署群組、額外環境、警報清一清。
 
 </Cost>
 

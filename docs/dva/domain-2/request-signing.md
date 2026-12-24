@@ -65,7 +65,7 @@ s3.put_object(Bucket="my-bucket", Key="hello.txt", Body=b"hi")
 - 要對 **API Gateway 用 IAM 授權**的端點發請求，而你不是透過產生好的 SDK。
 - 自己實作一個輕量客戶端、不想帶整包 SDK。
 
-這時可用 SDK 提供的簽章輔助工具（如 botocore 的 `SigV4Auth`、JS 的 `@aws-sdk/signature-v4`）來簽，而**不要自己手刻演算法**——SigV4 的正規化（canonicalization）步驟很容易寫錯。
+這時可用 SDK 提供的簽章輔助工具（如 botocore 的 `SigV4Auth`、JS 的 `@smithy/signature-v4`，舊名 `@aws-sdk/signature-v4`）來簽，而**不要自己手刻演算法**——SigV4 的正規化（canonicalization）步驟很容易寫錯。
 
 :::info[🔑 一個最常混的觀念：簽章 vs 加密]
 SigV4 簽章**不是加密**。它不把請求內容藏起來（傳輸的保密是靠 **HTTPS/TLS**），它只做兩件事：**證明是你發的**＋**保證沒被竄改**。別把「簽章」和「加密」混為一談。
@@ -87,7 +87,7 @@ SigV4 簽章**不是加密**。它不把請求內容藏起來（傳輸的保密�
   <div className="flow-node">使用者的瀏覽器直接 PUT/GET 到 S3</div>
 </div>
 
-重點在於：**URL 攜帶的權限，等於「產生這條 URL 的那個身分」當下的權限**。使用者本身沒有身分，他只是「借用」你簽好的那一次授權。而且 URL 內嵌一個**到期時間**（`X-Amz-Expires`），過期就作廢。
+重點在於：**URL 攜帶的權限，等於「產生這條 URL 的那個身分」的權限**（有人使用時，S3 才檢查）。使用者本身沒有身分，他只是「借用」你簽好的那一次授權。而且 URL 內嵌一個**到期時間**（`X-Amz-Expires`），過期就作廢。
 
 <Analogy title="🏢 生活比喻：預簽章 URL 像一張限時、限門的臨時門卡">
 
@@ -102,7 +102,7 @@ SigV4 簽章**不是加密**。它不把請求內容藏起來（傳輸的保密�
 
 當你的程式需要**一組會過期、權限受限的鑰匙**（而不是長期金鑰）時，就跟 <Term en="Security Token Service" desc="AWS 發放臨時憑證的服務，回傳的憑證包含 Access Key、Secret Key、Session Token 與到期時間。">STS</Term> 換。STS 回傳的臨時憑證有**四個東西**：Access Key ID、Secret Access Key、**Session Token**、以及**到期時間（Expiration）**。用這組憑證時，SDK 會自動多帶 `X-Amz-Security-Token`。
 
-兩個最常考的 API：
+三個最常考的 API：
 
 | API | 做什麼 | 典型情境 |
 | --- | --- | --- |
@@ -155,12 +155,12 @@ print(s3.list_buckets()["Buckets"])
 
 - **要處理「過期」**：臨時憑證過期後程式要能**刷新**（重新 `AssumeRole`）；長時間作業若不刷新會中途失敗。
 - **多一層呼叫與設定**：要設好角色信任政策（trust policy）、`sts:AssumeRole` 權限，比直接一把金鑰複雜。
-- **presigned URL 無法撤銷**：發出去就收不回，只能等它到期（見常踩雷）。
+- **presigned URL 無法單獨撤銷**：沒辦法只收回某一條，通常只能等它到期（見常踩雷）。
 
 **什麼時候反而別用它 / 限制**
 
 - **真正需要「永久、無人值守」又無法掛角色的環境**：少數地端系統可能仍需長期金鑰——但這種情況應優先改用 **IAM Roles Anywhere** 或至少嚴格輪替金鑰，而非直接長期發放。
-- **presigned URL 不適合「要能隨時收回權限」的場景**：因為它無法撤銷。需要可即時撤權時，改用**短效 presigned URL** 或讓使用者走你的後端 API 代理。
+- **presigned URL 不適合「要能隨時收回權限」的場景**：因為它無法單獨撤銷。需要可即時撤權時，改用**短效 presigned URL** 或讓使用者走你的後端 API 代理。
 - **別為了「省一次呼叫」就退回長期金鑰**：長期金鑰的風險遠大於多一次 `AssumeRole` 的成本。
 
 ## 實務應用：不只是考試
@@ -176,8 +176,11 @@ print(s3.list_buckets()["Buckets"])
 ```python
 # generate_url.py
 import boto3
+from botocore.config import Config
 
-s3 = boto3.client("s3")
+# 指定用 SigV4 簽章；不指定的話，boto3 在東京等較早的區域會簽出舊式（SigV2）網址
+# region_name 填貯體所在的區域
+s3 = boto3.client("s3", region_name="ap-northeast-1", config=Config(signature_version="s3v4"))
 
 url = s3.generate_presigned_url(
     ClientMethod="get_object",
@@ -226,10 +229,10 @@ aws sts get-caller-identity
 </Cost>
 
 :::warning[🚑 常踩雷]
-- **presigned URL 的有效期與權限＝「簽署者」的權限**：URL 能做什麼，取決於**產生它的那個身分**當下的權限，不是拿 URL 的人。若簽署者權限太大，等於把過大的權力外借。
-- **presigned URL 無法撤銷**：發出去就收不回，只能等它到期。所以**有效期要設短**（幾分鐘），別一設就 7 天。需要可撤權就別用它。
+- **presigned URL 的有效期與權限＝「簽署者」的權限**：URL 能做什麼，取決於**產生它的那個身分**在 URL 被使用時的權限，不是拿 URL 的人。若簽署者權限太大，等於把過大的權力外借。
+- **presigned URL 無法單獨撤銷**：沒有「收回這一條」的功能。真的外流時，只能停用簽它的憑證或拿掉簽署者的權限，同一組憑證簽的其他 URL 也會一起失效。所以**有效期要設短**（幾分鐘），別一設就 7 天。需要可撤權就別用它。
 - **用臨時憑證簽的 presigned URL，壽命被憑證綁住**：若用 `AssumeRole` 的臨時憑證去簽，URL 實際最長只能活到**那組臨時憑證過期**為止，就算你把 `ExpiresIn` 設更久也沒用。
-- **時鐘誤差導致簽章失敗**：SigV4 把時間戳算進簽章，機器時鐘和 AWS 差太多（預設容許約 ±15 分鐘）會出現 `SignatureDoesNotMatch` 或 `RequestTimeTooSkewed`。對策：開啟 NTP 校時。
+- **時鐘誤差導致簽章失敗**：SigV4 把時間戳算進簽章，機器時鐘和 AWS 差太多（S3 容許約 15 分鐘，多數服務只有約 5 分鐘）會出現 `SignatureDoesNotMatch` 或 `RequestTimeTooSkewed`。對策：開啟 NTP 校時。
 - **把長期金鑰外流**：Access Key 寫死在前端 JS、commit 進 Git、貼到截圖——這是最嚴重的雷。正解是**掛 IAM 角色用臨時憑證**或**發 presigned URL**，前端永遠不該持有長期金鑰。
 - **臨時憑證過期沒刷新**：長時間執行的程式拿了一次 `AssumeRole` 就一直用，過了 `Expiration` 後所有呼叫報 `ExpiredToken`。對策：靠 SDK 的自動刷新（掛角色時）或自行在過期前重新 `AssumeRole`。
 :::
@@ -246,4 +249,4 @@ aws sts get-caller-identity
 
 ## 下一步
 
-👉 來複習：[Domain 2 核心名詞閃卡](./flashcards.md)
+👉 下一篇：[AI 服務安全](./ai-security.md)

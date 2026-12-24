@@ -47,8 +47,8 @@ AWS's answer: **pick the right database by data model and performance needs** �
 
 | Type | Data model | Performance / scale | Operations | Best for |
 | --- | --- | --- | --- | --- |
-| **RDS** | Relational (MySQL, PostgreSQL, MariaDB, Oracle, SQL Server) | General to mid-large, can add read replicas | Managed (AWS does backups/patching) | Standard SQL, traditional apps, less ops |
-| **Aurora** | Relational (MySQL / PostgreSQL compatible) | Higher than RDS (AWS claims ~5x MySQL throughput), storage auto-scales to 128 TB | Managed, with easier auto-scaling | Relational but needs higher performance / throughput |
+| **RDS** | Relational (MySQL, PostgreSQL, MariaDB, Oracle, SQL Server, Db2) | General to mid-large, can add read replicas | Managed (AWS does backups/patching) | Standard SQL, traditional apps, less ops |
+| **Aurora** | Relational (MySQL / PostgreSQL compatible) | Higher than RDS (AWS claims ~5x MySQL throughput), storage auto-scales up to 256 TiB (older material says 128 TB) | Managed, with easier auto-scaling | Relational but needs higher performance / throughput |
 | **DynamoDB** | NoSQL (key-value / document) | Virtually unlimited, single-digit-ms latency | Serverless, no machines to manage | Huge scale, key-value lookups, spiky traffic |
 
 <Term en="Relational Database Service" desc="AWS-managed relational database service supporting engines like MySQL and PostgreSQL.">RDS</Term>'s strength is "**standard and hassle-free**": lift your familiar MySQL/PostgreSQL straight to the cloud, and AWS handles backups, patching, and hardware. <Term en="Amazon Aurora" desc="AWS's own relational engine, compatible with MySQL/PostgreSQL, with higher performance and auto-scaling storage.">Aurora</Term> is "**same SQL, stronger engine**": compatible with existing apps, but higher throughput and storage that grows automatically with usage — no manual expansion. <Term en="Amazon DynamoDB" desc="AWS fully managed NoSQL key-value database with single-digit-millisecond latency, serverless.">DynamoDB</Term> takes a different path: it drops complex table relationships in exchange for **steady single-digit-millisecond latency even at huge scale**, and it's **serverless**, auto-scaling through traffic spikes.
@@ -85,13 +85,13 @@ Once you have decided relational vs NoSQL, drill down. Below, a fixed set of sec
 ### RDS: the "safe bet" for relational, standard, low-ops
 
 - **Why it**: you already run an app on MySQL/PostgreSQL/Oracle/SQL Server and want it on the cloud without babysitting machines. RDS lets you move it over **almost unchanged**, with backups, patching, and Multi-AZ as checkboxes.
-- **Pros**: widest compatibility (five engines), mature ecosystem and tooling, low learning curve, Free Tier for a single instance.
-- **Cons**: storage must be **provisioned in advance**, a single DB's write throughput has a ceiling, vertical scaling (bigger instance) hits a limit, and failover is slower than Aurora.
-- **When not to use**: you need very high throughput or auto-scaling storage (use Aurora); or it is genuinely a huge-scale key-value workload (use DynamoDB).
+- **Pros**: widest compatibility (six engines), mature ecosystem and tooling, low learning curve, Free Tier or new-account credits for practice.
+- **Cons**: storage must be **provisioned in advance** (autoscaling is available, but only up to a limit you set), a single DB's write throughput has a ceiling, vertical scaling (bigger instance) hits a limit, and failover is slower than Aurora.
+- **When not to use**: you need very high throughput with storage that grows entirely on its own (use Aurora); or it is genuinely a huge-scale key-value workload (use DynamoDB).
 
 ### Aurora: relational, but "faster, bigger, less worry"
 
-- **Why it**: it **speaks the same SQL and is compatible with existing apps** like RDS, but AWS rewrote the storage layer — AWS claims ~5x MySQL and ~3x PostgreSQL throughput, **storage auto-scales to 128 TB**, 6 copies across 3 AZs, and failover is typically **within 30 seconds**.
+- **Why it**: it **speaks the same SQL and is compatible with existing apps** like RDS, but AWS rewrote the storage layer — AWS claims ~5x MySQL and ~3x PostgreSQL throughput, **storage auto-scales to 256 TiB**, 6 copies across 3 AZs, and failover is typically **within 30 seconds**.
 - **Pros**: high performance, no manual storage expansion, fast recovery, supports **Aurora Serverless v2** (compute auto-scales with load, cost-effective for spiky traffic), and **Global Database** for cross-Region DR and low-latency reads.
 - **Cons**: **pricier** than equivalent RDS; only MySQL/PostgreSQL compatible (no Oracle/SQL Server); still relational, so it does not solve the fundamental "huge-scale key-value" problem.
 - **When not to use**: you are a small app with steady traffic — RDS is enough and cheaper; or you want NoSQL-style unlimited horizontal scaling (use DynamoDB).
@@ -123,11 +123,11 @@ Selection questions often throw in a scenario where the answer is "actually, not
 
 | Need keyword | Service to pick | Why |
 | --- | --- | --- |
-| **Ultra-low-latency cache, sessions, leaderboards, offload DB reads** | <Term en="Amazon ElastiCache" desc="AWS-managed in-memory cache supporting Redis/Memcached, microsecond latency, often placed in front of a database to absorb reads.">ElastiCache</Term> (Redis/Memcached) | In-memory cache, **microsecond** latency; sits in front of the DB to absorb hot reads |
+| **Ultra-low-latency cache, sessions, leaderboards, offload DB reads** | <Term en="Amazon ElastiCache" desc="AWS-managed in-memory cache supporting Valkey/Redis OSS/Memcached, microsecond latency, often placed in front of a database to absorb reads.">ElastiCache</Term> (Valkey/Redis OSS/Memcached) | In-memory cache, **microsecond** latency; sits in front of the DB to absorb hot reads |
 | **Large historical data for analytics/reporting/OLAP, complex aggregations** | <Term en="Amazon Redshift" desc="AWS cloud data warehouse optimized for large-scale analytical (OLAP) queries, using columnar storage for complex aggregations.">Redshift</Term> | Data warehouse, columnar storage, optimized to **scan large data for analytics** (not real-time OLTP) |
 | **Graph relationships: social graphs, recommendations, fraud detection** | Amazon Neptune | Graph database, built for "relationship traversal" |
 | **Document-style JSON, MongoDB compatible** | Amazon DocumentDB | Document database, MongoDB compatible |
-| **Time series: IoT sensors, monitoring metrics** | Amazon Timestream | Optimized for time-series data |
+| **Time series: IoT sensors, monitoring metrics** | Amazon Timestream for InfluxDB | Optimized for time-series data (the original Timestream for LiveAnalytics no longer takes new customers) |
 
 :::tip[💡 Exam key point: do not get locked onto the word "database"]
 - See **"offload the database, ultra-low latency, cache sessions/leaderboards/hot products"** → **ElastiCache** (not adding Read Replicas, not switching to DynamoDB).
@@ -149,7 +149,7 @@ Match the keyword straight to the answer — nearly free points:
 - Question mentions **relational but needs higher performance / throughput than RDS, auto-scaling storage** → **Aurora**
 - Question mentions **huge scale, key-value lookups, single-digit-ms latency, serverless elasticity** → **DynamoDB**
 - Question mentions **read traffic crushing the primary, need to scale reads** → add **Read Replicas** (note: high availability is Multi-AZ instead)
-- Question mentions **global, multi-Region, low-latency reads/writes** → **DynamoDB Global Tables** or **Aurora Global Database**
+- Question mentions **global, multi-Region, low-latency reads and writes in every Region** → **DynamoDB Global Tables**; relational, with other Regions needing only low-latency **reads** (writes go to the primary Region) → **Aurora Global Database**
 :::
 
 ## How it works (diagram)
@@ -203,7 +203,7 @@ $ aws rds describe-db-instances \
 
 <Cost>
 
-RDS/Aurora Read Replicas are **each a separately billed instance** — the more you run, the more it costs. DynamoDB instead bills on **read/write capacity and storage**, and in "On-Demand" mode costs almost nothing when idle. When you're done, remember to **delete the test replicas and DB instances**. A single RDS instance has Free Tier (`db.t3.micro`, limited hours), but replicas aren't covered, so deleting them right after is safest.
+RDS/Aurora Read Replicas are **each a separately billed instance** — the more you run, the more it costs. DynamoDB instead bills on **read/write capacity and storage**, and in "On-Demand" mode costs almost nothing when idle. When you're done, remember to **delete the test replicas and DB instances**. The 12-month Free Tier for a single RDS instance (`db.t3.micro`, limited hours) applies only to accounts created before 2025-07-15, and replicas aren't covered; newer accounts use credits instead, so deleting everything right after is safest.
 
 </Cost>
 

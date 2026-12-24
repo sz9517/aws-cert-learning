@@ -17,7 +17,7 @@ title: 服務比較與考前速查
 |---|---|---|---|
 | 你要管什麼 | 整台虛擬機（OS、修補） | 什麼都不用管 | 容器，不用管節點 |
 | 計費方式 | 按執行個體時間 | 按呼叫次數＋執行毫秒 | 按容器 vCPU／記憶體用量 |
-| 執行時間 | 不限 | 單次最長 15 分鐘 | 不限 |
+| 執行時間 | 不限 | 單次最長 30 分鐘（舊教材常寫 15 分鐘） | 不限 |
 | 適合 | 長時間、穩定負載、需完整控制 | 短任務、事件驅動、流量起伏大 | 容器化應用、不想管伺服器 |
 | 冷啟動 | 無 | 有（閒置後首次較慢） | 幾乎無 |
 
@@ -47,16 +47,16 @@ title: 服務比較與考前速查
 
 **考試怎麼選**：「**要標準 SQL／關聯式／託管**」→ **RDS**；「**比 RDS 更高效能的關聯式、企業級**」→ **Aurora**；「**超大規模、個位數毫秒、無伺服器彈性**」→ **DynamoDB**；「**讀取流量拖垮主庫**」→ 加 **Read Replica**。
 
-## 4. ElastiCache Redis vs Memcached vs DAX（快取）
+## 4. ElastiCache Valkey／Redis OSS vs Memcached vs DAX（快取）
 
-| 比較項目 | Redis | Memcached | DAX |
+| 比較項目 | Valkey／Redis OSS | Memcached | DAX |
 |---|---|---|---|
 | 資料結構 | 豐富（排序集合、排行榜、Pub/Sub） | 單純鍵值 | DynamoDB 項目快取 |
 | 持久化／複製 | **支援** | 不支援 | 由服務管理 |
 | 多執行緒 | 否 | **是（易水平擴展）** | — |
 | 專用對象 | 通用快取、session、排行榜 | 通用物件快取 | **專快取 DynamoDB（微秒級）** |
 
-**考試怎麼選**：「**要持久化／複製／排行榜／進階結構**」→ **Redis**；「**單純、要多執行緒水平擴展的物件快取**」→ **Memcached**；「**加速 DynamoDB 讀取到微秒**」→ **DAX**（別用一般 ElastiCache）。
+**考試怎麼選**：「**要持久化／複製／排行榜／進階結構**」→ **Valkey／Redis OSS**；「**單純、要多執行緒水平擴展的物件快取**」→ **Memcached**；「**加速 DynamoDB 讀取到微秒**」→ **DAX**（別用一般 ElastiCache）。
 
 ## 5. CloudFront vs Global Accelerator（全球加速）
 
@@ -64,7 +64,7 @@ title: 服務比較與考前速查
 |---|---|---|
 | 做什麼 | **快取內容**到邊緣節點 | 加速**連線路徑**（走 AWS 骨幹） |
 | 協定 | HTTP/HTTPS（網站、影片、API） | **任何 TCP/UDP**（遊戲、VoIP、IoT） |
-| 固定 IP | 否（給 DNS 名稱） | **是（anycast 靜態 IP）** |
+| 固定 IP | 預設否（給 DNS 名稱；可另外申請 Anycast 靜態 IP） | **是（anycast 靜態 IP）** |
 | 內容快取 | **是** | 否 |
 | 典型用途 | 靜態／動態網站加速、S3 前面 | 非 HTTP 低延遲、需固定 IP 白名單 |
 
@@ -72,7 +72,7 @@ title: 服務比較與考前速查
 
 ## 6. Kinesis Data Streams vs Firehose vs SQS（解耦與串流）
 
-| 比較項目 | Kinesis Data Streams | Kinesis Firehose | SQS |
+| 比較項目 | Kinesis Data Streams | Amazon Data Firehose（原名 Kinesis Data Firehose） | SQS |
 |---|---|---|---|
 | 性質 | 即時串流 | 近即時載入 | 訊息佇列 |
 | 多消費者讀同一份 | **是** | 否（直接入目的地） | 否（處理後刪除） |

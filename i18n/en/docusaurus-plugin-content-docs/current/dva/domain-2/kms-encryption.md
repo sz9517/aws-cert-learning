@@ -5,7 +5,7 @@ title: KMS and Encryption for Developers
 
 # KMS and Encryption: How Your Code Locks Data Up and Opens It Again
 
-> This article takes a "developer's view" of <Term en="Key Management Service" desc="AWS service that centrally creates, stores, authorizes, and audits encryption keys; your code only calls an API to encrypt or decrypt and never touches the raw key.">KMS</Term>: the difference between encryption in transit and at rest, how to call `Encrypt`/`Decrypt` directly via the SDK (and why there is a 4KB limit), why large data needs `GenerateDataKey` and envelope encryption, how to choose between client-side and server-side encryption, symmetric vs asymmetric keys, AWS managed vs customer managed keys (CMK), and the key policy plus IAM dual-authorization traps. These are the developer details that DVA-C03 Domain 2 (Security) loves to test.
+> This article takes a "developer's view" of <Term en="Key Management Service" desc="AWS service that centrally creates, stores, authorizes, and audits encryption keys; your code only calls an API to encrypt or decrypt and never touches the raw key.">KMS</Term>: the difference between encryption in transit and at rest, how to call `Encrypt`/`Decrypt` directly via the SDK (and why there is a 4KB limit), why large data needs `GenerateDataKey` and envelope encryption, how to choose between client-side and server-side encryption, symmetric vs asymmetric keys, AWS managed vs customer managed keys (CMK), and the key policy plus IAM authorization traps. These are the developer details that DVA-C03 Domain 2 (Security) loves to test.
 
 <Vocab title="📌 Terms you will meet here (no prior knowledge needed)">
 
@@ -56,7 +56,7 @@ This is the most confused pair of concepts, and DVA loves to test whether you ca
 | **Typical example** | Browser to API Gateway, SDK to S3, all over TLS | S3 objects, EBS volumes, RDS, DynamoDB encrypted on disk |
 
 :::info[🔑 The easiest point to confuse]
-"My S3 upload uses HTTPS, so the data is encrypted" is **only half right**. HTTPS protects only data **in transit**; once the file **lands on S3 disks** it needs S3 at-rest encryption (SSE, using a KMS key) to be encrypted. The two must be configured separately and you need both. Exams often use this distinction as a trap.
+"My S3 upload uses HTTPS, so the data is encrypted" is **only half right**. HTTPS protects only data **in transit**; once the file **lands on S3 disks** it relies on S3 at-rest encryption (SSE). S3 now encrypts every new object with SSE-S3 by default, and you configure something extra only to use your own KMS key. These are two different things and you need both. Exams often use this distinction as a trap.
 :::
 
 ## Part 2: Calling Encrypt / Decrypt directly via the SDK (but only up to 4KB)
@@ -159,10 +159,11 @@ Both encrypt data, but where the data gets encrypted decides how much code you w
 | **Developer effort** | Low: flip an option, specify a key (e.g. S3 `SSE-KMS`) | High: do envelope encryption yourself with the SDK or a crypto library (e.g. the **AWS Encryption SDK**) |
 | **When to use** | Most situations: sufficient and easy | When regulations demand that "not even the cloud provider may see the plaintext" for top-secret data |
 
-:::info[🔑 Do not mix up S3's three server-side encryption modes]
+:::info[🔑 Do not mix up S3's three commonly tested server-side encryption modes]
 - **SSE-S3**: uses keys S3 manages itself, easiest, but you cannot govern or audit the key.
 - **SSE-KMS**: uses a KMS key you specify, **auditable, finely authorizable, rotatable**: DVA tests this most.
-- **SSE-C**: you supply the key yourself (attached on every request) and AWS does not store it.
+- **SSE-C**: you supply the key yourself (attached on every request) and AWS does not store it. Since April 2026 new buckets have it disabled by default, so enable it in the bucket's encryption settings first.
+
 From a developer's view, default to **SSE-KMS**.
 :::
 
@@ -198,10 +199,10 @@ From a developer's view, default to **SSE-KMS**.
 | **Rotation** | Automatic (yearly), not adjustable | Can enable automatic rotation or a custom period |
 | **Delete/disable** | Cannot | Can disable, can schedule deletion |
 | **Cost** | The key itself is free | **About \$1 per key per month** + API call fees |
-| **When to use** | You just want "encrypted, and do not want to manage it" | You **need auditing, fine-grained authorization, cross-account sharing, or control over the lifecycle** |
+| **When to use** | You just want "encrypted, and do not want to manage it" | You **need fine-grained authorization, cross-account sharing, or control over the lifecycle** |
 
 :::tip[💡 Exam focus: see these phrases, pick CMK]
-When a question mentions **"control key rotation," "custom key policy," "cross-account authorization," "disable/delete a key," or "audit who decrypted"** → always pick a **customer managed key (CMK)**. An AWS managed key can do none of these.
+When a question mentions **"control key rotation," "custom key policy," "cross-account authorization," or "disable/delete a key"** → always pick a **customer managed key (CMK)**. An AWS managed key can do none of these. (CloudTrail records who used the key for both types, so "auditing" is not what tells them apart.)
 :::
 
 ### Pros and cons at a glance
@@ -210,7 +211,7 @@ When a question mentions **"control key rotation," "custom key policy," "cross-a
 - **Cons**: every encrypt/decrypt means an API call (latency and **API quotas**, watch throttling under high traffic), CMKs carry a monthly fee, and keys are **Region-scoped** (cross-Region needs separate planning).
 - **When not to use it / things to watch**:
   - Ultra-high-frequency, latency-sensitive encryption of tiny data → consider **envelope encryption + data key caching** (e.g. the AWS Encryption SDK's data key caching) instead of hitting KMS per request.
-  - You just want to "store a password / API key" → do not hand-roll KMS encrypt/decrypt, use **Secrets Manager / Parameter Store** (they use KMS underneath and add rotation).
+  - You just want to "store a password / API key" → do not hand-roll KMS encrypt/decrypt, use **Secrets Manager / Parameter Store** (they use KMS underneath; for automatic rotation pick Secrets Manager, because Parameter Store has none built in).
   - Replicating large data cross-Region → mind the Region scope of keys (see the traps below).
 
 ## Real-world application: not just for the exam
@@ -266,8 +267,8 @@ aws kms generate-data-key \
 :::warning[🚑 Common traps]
 - **Calling `Encrypt` directly on more than 4KB**: always fails (`ValidationException`). Large data **must use `GenerateDataKey` with envelope encryption**, do not force it.
 - **Keys are Region-scoped**: a key created in `us-east-1` only works in `us-east-1`. Do not assume it is global.
-- **Using encrypted data cross-Region**: when copying an encrypted S3 object or EBS snapshot to another Region, the **destination Region needs its own key** to re-encrypt (S3 cross-Region replication and EBS snapshot cross-Region copy both require a destination-Region key). A source-Region key will not decrypt in another Region.
-- **Key policy plus IAM dual authorization**: whether you can use a KMS key requires **both the key policy and the IAM policy** to allow it (two doors). A classic failure is "IAM granted `kms:Decrypt`, but the key policy does not list this role" → still denied. The reverse is equally true.
+- **Using encrypted data cross-Region**: when copying an encrypted S3 object or EBS snapshot to another Region, the **destination Region needs its own key** to re-encrypt (S3 cross-Region replication and EBS snapshot cross-Region copy both require a destination-Region key). A source-Region key will not decrypt in another Region (unless you created it as a **multi-Region key**, whose replicas in other Regions are interoperable).
+- **How the key policy and IAM work together**: **if the key policy does not let you in, an IAM allow alone is useless**. In the same account, a key policy can authorize a role directly (no IAM allow needed), or let the account's own IAM policies do the authorizing (the default key policy does this); **for cross-account use, both sides must allow** (two doors). A classic failure is "IAM granted `kms:Decrypt`, but the key policy neither lists this role nor lets IAM decide" → still denied.
 - **Separate "who can encrypt" from "who can decrypt"**: encrypt and decrypt are **different permissions** (`kms:Encrypt` vs `kms:Decrypt`). A common need is "many services can encrypt, only a few can decrypt"; authorize them separately, do not grant everything at once.
 - **Using someone else's encrypted data without decrypt permission**: if your Lambda keeps failing to read an SSE-KMS encrypted S3 object, it is usually the **execution role missing `kms:Decrypt`**, not an S3 permission problem.
 - **Forgetting to delete test keys**: a CMK keeps billing monthly; after practice remember to `schedule-key-deletion`.

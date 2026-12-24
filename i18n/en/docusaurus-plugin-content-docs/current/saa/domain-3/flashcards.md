@@ -11,10 +11,10 @@ Click a card to flip it open. Covers every Domain 3 topic (compute selection, st
 
 <Flashcards>
   <Flashcard term="EC2 instance families">C family = compute-optimized (high CPU); R/X = memory-optimized (big RAM, databases); I/D = storage-optimized (high-IOPS local disks); P/G = GPU (ML, graphics).</Flashcard>
-  <Flashcard term="When to use Lambda">Short tasks, event-driven, no servers to manage, billed per millisecond. 15-minute max runtime, has cold starts.</Flashcard>
+  <Flashcard term="When to use Lambda">Short tasks, event-driven, no servers to manage, billed per millisecond. 30-minute max runtime (older material says 15), has cold starts.</Flashcard>
   <Flashcard term="When to use EC2">Need full OS control, long-running processes, special software/licensing, or steady predictable load.</Flashcard>
   <Flashcard term="Fargate">Serverless containers: run ECS/EKS without managing EC2 nodes yourself, billed by container usage.</Flashcard>
-  <Flashcard term="Cluster Placement Group">Packs instances onto one rack for ultra-low latency and high network throughput between nodes — used for HPC.</Flashcard>
+  <Flashcard term="Cluster Placement Group">Packs instances close together inside one Availability Zone for ultra-low latency and high network throughput between nodes — used for HPC.</Flashcard>
 </Flashcards>
 
 ## Storage Performance (EBS / Instance Store / EFS / FSx)
@@ -41,7 +41,7 @@ Click a card to flip it open. Covers every Domain 3 topic (compute selection, st
 
 <Flashcards>
   <Flashcard term="Why cache">Keep hot data in memory to skip hitting the database every time — latency drops from milliseconds to microseconds while easing backend load.</Flashcard>
-  <Flashcard term="Redis vs Memcached">Redis = persistence, replication, sorted structures (leaderboards); Memcached = simple, multi-threaded, easily horizontally-scaled object cache.</Flashcard>
+  <Flashcard term="Valkey / Redis OSS vs Memcached">Valkey / Redis OSS = persistence, replication, sorted structures (leaderboards); Memcached = simple, multi-threaded, easily horizontally-scaled object cache.</Flashcard>
   <Flashcard term="DAX">DynamoDB Accelerator, a microsecond cache purpose-built for DynamoDB (do not use plain ElastiCache to cache DynamoDB).</Flashcard>
   <Flashcard term="Caching strategies">Lazy Loading = load on demand; Write-Through = update cache on every write; use TTL to control expiry.</Flashcard>
   <Flashcard term="Session store">Put sessions in ElastiCache so many EC2s stay stateless and scale freely.</Flashcard>
@@ -63,7 +63,7 @@ Click a card to flip it open. Covers every Domain 3 topic (compute selection, st
   <Flashcard term="Why decouple">Use a queue/stream to absorb traffic spikes and isolate front end from back end so the back end works at its own pace without being overwhelmed.</Flashcard>
   <Flashcard term="SQS (performance angle)">Message queue; one consumer deletes a message after processing it; absorbs spikes and smooths load.</Flashcard>
   <Flashcard term="Kinesis Data Streams">Real-time streaming, multiple consumers read the same data, replayable (within retention), scale throughput with shards.</Flashcard>
-  <Flashcard term="Kinesis Data Firehose">Near-real-time auto-loading of streaming data into S3 / Redshift / OpenSearch, no code needed.</Flashcard>
+  <Flashcard term="Amazon Data Firehose (formerly Kinesis Data Firehose)">Near-real-time auto-loading of streaming data into S3 / Redshift / OpenSearch, no code needed.</Flashcard>
   <Flashcard term="Kinesis vs SQS">Need multiple consumers + replay + ordering → Kinesis; need a simple task queue, delete-after-process → SQS.</Flashcard>
 </Flashcards>
 

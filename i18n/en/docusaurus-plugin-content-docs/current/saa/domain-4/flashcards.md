@@ -11,7 +11,7 @@ Click a card to flip it open. Covers every Domain 4 topic (compute pricing model
 
 <Flashcards>
   <Flashcard term="On-Demand">Billed per second/hour, start and stop any time, no commitment — most flexible but highest unit price, best for short-lived or unpredictable workloads.</Flashcard>
-  <Flashcard term="Reserved Instances: Standard vs Convertible">Commit to 1 or 3 years for a discount. Standard = biggest discount but cannot change instance type; Convertible = slightly smaller discount but you can swap family / OS / tenancy.</Flashcard>
+  <Flashcard term="Reserved Instances: Standard vs Convertible">Commit to 1 or 3 years for a discount. Standard = biggest discount but cannot change instance family; Convertible = slightly smaller discount but you can swap family / OS / tenancy.</Flashcard>
   <Flashcard term="Savings Plans: Compute vs EC2 Instance">Commit to an hourly spend for a discount. Compute SP = most flexible (across family / Region / Fargate / Lambda); EC2 Instance SP = higher discount but locked to a specific family and Region.</Flashcard>
   <Flashcard term="Spot Instances">Uses spare capacity for up to 90 percent savings, but AWS can reclaim it with only a 2-minute interruption notice; best for fault-tolerant, interruptible batch / big-data work.</Flashcard>
   <Flashcard term="Dedicated Hosts">A whole physical host dedicated to you, lets you bring your own license (BYOL, priced per physical core), meeting compliance and software-licensing needs.</Flashcard>
@@ -42,7 +42,7 @@ Click a card to flip it open. Covers every Domain 4 topic (compute pricing model
 <Flashcards>
   <Flashcard term="Cost Explorer">Visualize and analyze historical spend trends, break them down by service / tag, and forecast future costs to find the big spenders.</Flashcard>
   <Flashcard term="AWS Budgets">Set cost or usage budget thresholds and get alerts when you exceed (or are forecast to exceed) them, controlling spend proactively.</Flashcard>
-  <Flashcard term="Cost and Usage Report (CUR)">The most detailed and complete billing line-item report, exported to S3 for deep analysis (paired with Athena / QuickSight).</Flashcard>
+  <Flashcard term="Cost and Usage Report (CUR)">The most detailed and complete billing line-item report, now exported to S3 by AWS Data Exports (CUR 2.0) for deep analysis (paired with Athena / Quick Sight, formerly QuickSight).</Flashcard>
   <Flashcard term="Cost Allocation Tags">Use cost allocation tags to classify spend by project / team / environment so you can split and attribute costs in Cost Explorer / CUR.</Flashcard>
   <Flashcard term="Organizations consolidated billing">Centralize many accounts into one organization billed together (Consolidated Billing); pooled usage reaches volume discount tiers more easily and shares RIs / Savings Plans.</Flashcard>
   <Flashcard term="Cost Anomaly Detection">Uses machine learning to detect abnormal spend and alert you automatically, catching cost spikes early.</Flashcard>
@@ -65,7 +65,7 @@ Click a card to flip it open. Covers every Domain 4 topic (compute pricing model
   <Flashcard term="Managed / serverless lowers operational burden">Use managed or serverless services (Lambda / Fargate / DynamoDB / Aurora Serverless) to hand maintenance and idle cost to AWS and pay only for actual usage.</Flashcard>
   <Flashcard term="Right-Sizing">Use Compute Optimizer and Trusted Advisor to spot over-provisioned resources and dial them down to match real demand and save money.</Flashcard>
   <Flashcard term="Match supply to demand">Use Auto Scaling so capacity grows and shrinks with demand, scaling in during lulls instead of over-paying for peak all the time.</Flashcard>
-  <Flashcard term="Well-Architected cost pillar">Covers cloud financial management, spending within your means, adopting a consumption model, measuring efficiency, and stopping payment for things you do not need.</Flashcard>
+  <Flashcard term="Well-Architected cost pillar">Covers cloud financial management, adopting a consumption model, measuring overall efficiency, no longer spending on undifferentiated heavy lifting, and analyzing and attributing spend.</Flashcard>
 </Flashcards>
 
 ---

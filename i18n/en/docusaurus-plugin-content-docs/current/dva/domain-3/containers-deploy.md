@@ -5,7 +5,7 @@ title: Build and Deploy Containers (ECR / ECS / Fargate)
 
 # Build and Deploy Containers: push the image to ECR, let ECS / Fargate run it
 
-> This article takes a developer's view of shipping a containerised app from your laptop to the cloud: why containers matter, how to push images to ECR (tags, scanning), how to write a task definition, how an ECS service keeps the number of tasks you want running, how the Fargate and EC2 launch types differ, and the one everyone mixes up — task role vs execution role. These are high-frequency topics in DVA-C03 Domain 3 (Deployment), asked closer to how you actually deploy than SAA.
+> This article takes a developer's view of shipping a containerised app from your laptop to the cloud: why containers matter, how to push images to ECR (tags, scanning), how to write a task definition, how an ECS service keeps the number of tasks you want running, how the Fargate and EC2 launch types differ, and the one everyone mixes up — task role vs execution role. These are high-frequency topics in DVA-C03 Domain 3 (Testing and Deployment), asked closer to how you actually deploy than SAA.
 
 <Vocab title="📌 Terms you will meet here (clear even if brand new)">
 
@@ -91,7 +91,7 @@ When you push an image you attach an <Term en="Image Tag" desc="A version label 
 
 ECR can automatically scan your image to find known <Term en="Vulnerability (CVE)" desc="A publicly catalogued security flaw in software that an attacker may exploit.">security vulnerabilities (CVEs)</Term> in its packages:
 
-- **Basic scanning**: free, compares against open-source vulnerability databases.
+- **Basic scanning**: free, compares against the public CVE vulnerability database.
 - **Enhanced scanning (integrated with Amazon Inspector)**: deeper, continuous scanning of OS and language-package vulnerabilities.
 
 You can set it to scan on push, so you learn about vulnerabilities immediately instead of after you are already live and attacked.
@@ -133,7 +133,7 @@ The manager (the service) watches the roster: there must always be 3 staff (task
 
 ## Core 4: Launch types — Fargate vs EC2
 
-The same task definition can run on two launch types:
+The same task definition usually runs on one of these two launch types (there is also ECS Managed Instances: still EC2, but AWS manages the machines):
 
 | | **Fargate (serverless)** | **EC2 launch type** |
 | --- | --- | --- |
@@ -214,8 +214,9 @@ aws ecr create-repository \
 # Expected: JSON back including repositoryUri (e.g. 111122223333.dkr.ecr.ap-northeast-1.amazonaws.com/myapp)
 
 # 2) Build the image locally, tagging it directly with the version tag + full ECR address
-docker build -t $REGISTRY/$REPO:v1.0.0 .
-# Expected: a series of build steps, ending with Successfully tagged .../myapp:v1.0.0
+#    --platform: Fargate runs x86 by default, so an Apple Silicon Mac must build an x86 image too, or the task won't start
+docker build --platform linux/amd64 -t $REGISTRY/$REPO:v1.0.0 .
+# Expected: a series of build steps, ending with naming to .../myapp:v1.0.0
 
 # 3) Log in to ECR (get the 12-hour password and feed it to docker login)
 aws ecr get-login-password --region $REGION \
@@ -226,11 +227,13 @@ aws ecr get-login-password --region $REGION \
 docker push $REGISTRY/$REPO:v1.0.0
 # Expected: each layer Pushed, ending with a digest (sha256:...)
 
-# 5) Register the task definition (taskdef.json holds the two roles, image URI, CPU/memory)
+# 5) Create the log group first (the task cannot start without it), then register the task definition (taskdef.json holds the two roles, image URI, CPU/memory; both roles must already exist)
+aws logs create-log-group --log-group-name /ecs/myapp --region $REGION
 aws ecs register-task-definition --cli-input-json file://taskdef.json
 # Expected: a taskDefinitionArn back, ending with a revision number (e.g. myapp:1)
 
-# 6) Create the service: keep 2 tasks, use Fargate, in the given subnets
+# 6) Create the cluster (skip this if you have one), then the service: keep 2 tasks, use Fargate, in the given subnets
+aws ecs create-cluster --cluster-name my-cluster
 aws ecs create-service \
   --cluster my-cluster \
   --service-name myapp-svc \
@@ -240,7 +243,7 @@ aws ecs create-service \
   --network-configuration "awsvpcConfiguration={subnets=[subnet-abc,subnet-def],securityGroups=[sg-123],assignPublicIp=ENABLED}"
 # Expected: a service description back, with runningCount climbing from 0 to 2
 
-# 7) (Later, for a new version) change code → build v1.1.0 → push → update the service for a rolling replace
+# 7) (Later, for a new version) change code → build v1.1.0 → push → point taskdef.json at v1.1.0 and register it again (this gives myapp:2) → update the service for a rolling replace
 aws ecs update-service \
   --cluster my-cluster \
   --service myapp-svc \
@@ -280,7 +283,7 @@ A minimal Fargate `taskdef.json` (note how clearly the two roles are separated):
 
 <Cost>
 
-**The container itself is not billed; the compute and registry underneath are.** Fargate bills by the vCPU/memory a task uses x run time, so even with no machines to manage, 2 idle tasks keep costing money; the EC2 launch type bills by the EC2 instances you run (packed or not, which is why dense packing is what makes it cheaper). ECR bills by stored image size plus cross-region/outbound data transfer, so cleaning up old images regularly (set a lifecycle policy) saves money. After practising, set the service desired count to 0 and delete the test cluster and ECR repository.
+**The container itself is not billed; the compute and registry underneath are.** Fargate bills by the vCPU/memory a task uses x run time, so even with no machines to manage, 2 idle tasks keep costing money; the EC2 launch type bills by the EC2 instances you run (packed or not, which is why dense packing is what makes it cheaper). ECR bills by stored image size plus cross-region/outbound data transfer, so cleaning up old images regularly (set a lifecycle policy) saves money. After practising, set the service desired count to 0 and delete the service, then delete the test cluster and ECR repository.
 
 </Cost>
 

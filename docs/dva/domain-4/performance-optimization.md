@@ -105,7 +105,7 @@ exports.handler = async (event) => {
 | --- | --- | --- |
 | **CloudFront** | <Term en="Content Delivery Network" desc="遍布全球的邊緣節點，把內容快取在離使用者最近的地方，降低延遲。">CDN</Term>，最靠近使用者的邊緣節點，快取靜態資產與可快取的 API/內容 | 圖片、JS/CSS、影片、全球使用者的低延遲存取 |
 | **API Gateway 快取** | API Gateway 階段層，依請求參數快取**整個 API 回應** | 同樣的 GET 請求短時間內被打很多次，不想每次都觸發後端 Lambda |
-| **ElastiCache** | 應用層的記憶體資料庫（Redis／Memcached），由你的程式主動讀寫 | 通用快取：資料庫查詢結果、Session、排行榜、計數器 |
+| **ElastiCache** | 應用層的記憶體資料庫（Valkey／Redis OSS／Memcached），由你的程式主動讀寫 | 通用快取：資料庫查詢結果、Session、排行榜、計數器 |
 | **DAX** | <Term en="DynamoDB Accelerator" desc="DynamoDB 專屬的記憶體快取，程式幾乎不用改就能把毫秒級讀取降到微秒級。">DynamoDB Accelerator</Term>，**專門只給 DynamoDB** 的記憶體快取 | DynamoDB 讀多寫少、要把讀取從毫秒降到微秒，又不想大改程式 |
 
 ## 核心三：DynamoDB 最佳化（選對鍵、避免 Scan、DAX）
@@ -137,7 +137,7 @@ const good = await ddb.send(new QueryCommand({
 
 幾個「寫法對了就快又省」的通用招：
 
-- **連線重用與 keep-alive**：除了把 client 放 handler 外層，還要讓底層 HTTP 連線**保持存活（keep-alive）**重複使用，省掉每次重新 TCP/TLS 交握的開銷。AWS SDK for JavaScript v3 **預設就開 keep-alive**；用其他 runtime 時確認連線池有被重用。
+- **連線重用與 keep-alive**：除了把 client 放 handler 外層，還要讓底層 HTTP 連線**保持存活（keep-alive）** 重複使用，省掉每次重新 TCP/TLS 交握的開銷。AWS SDK for JavaScript v3 **預設就開 keep-alive**；用其他 runtime 時確認連線池有被重用。
 - **批次（Batching）**：與其呼叫 25 次 `GetItem`，不如用一次 `BatchGetItem`／`BatchWriteItem` 把多筆打包成一個請求——**少很多次往返（round trip）**，延遲與成本都降。
 - **分頁（Pagination）**：一次撈太多資料又慢又耗記憶體。該分頁的查詢（`Query`／`Scan`／各種 List API）就乖乖帶著分頁游標（如 DynamoDB 的 `LastEvaluatedKey`）一頁一頁拿，別硬塞一大包。
 
@@ -159,11 +159,11 @@ const good = await ddb.send(new QueryCommand({
 - **缺點**：**快取容量要額外付費**（按小時 × 容量）、TTL 內可能回到舊資料。
 - **何時別用**：寫入類請求、或要求「永遠即時最新」的資料；低流量 API 開了也不划算。
 
-### ElastiCache（Redis / Memcached）
+### ElastiCache（Valkey / Redis OSS / Memcached）
 
 - **為什麼選它**：它是**通用**的記憶體快取，什麼後端都能擋——資料庫查詢結果、Session、排行榜、計數器都行，由你的程式主動讀寫。
-- **優點**：超低延遲、通用彈性大、Redis 還有豐富資料結構與持久化選項。
-- **缺點**：**要自己管理快取邏輯**（命中/未命中、失效、一致性都得寫）、是你要維運的叢集。
+- **優點**：超低延遲、通用彈性大、Valkey／Redis OSS 還有豐富資料結構與持久化選項。
+- **缺點**：**要自己管理快取邏輯**（命中/未命中、失效、一致性都得寫）；用節點式叢集時還要自己維運（選 ElastiCache Serverless 就不用管節點）。
 - **何時別用**：只是要加速 DynamoDB 讀取、又不想寫快取邏輯時——那該用 DAX，不是 ElastiCache。
 
 ### DAX
@@ -182,7 +182,7 @@ const good = await ddb.send(new QueryCommand({
 
 ### Provisioned Concurrency
 
-- **為什麼選它**：要**消除冷啟動**、保證低延遲的可預測流量，唯一直接的解。
+- **為什麼選它**：要**消除冷啟動**、保證低延遲的可預測流量，最直接的解（Java、Python、.NET 函式也可用 SnapStart 大幅縮短冷啟動，但不是完全消除）。
 - **優點**：呼叫直接命中熱環境、延遲穩定可預測。
 - **缺點**：**開著就持續計費**（不管有沒有被呼叫）、流量尖峰超過預置量仍會冷啟動。
 - **何時別用**：流量很零散、不在意首次那點延遲的背景工作——開了只是白燒錢。

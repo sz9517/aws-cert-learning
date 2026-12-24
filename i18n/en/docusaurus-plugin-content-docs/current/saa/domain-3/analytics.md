@@ -1,6 +1,6 @@
 ---
 sidebar_position: 6.5
-title: "Analytics: Athena, Glue, Redshift & QuickSight"
+title: "Analytics: Athena, Glue, Redshift & Quick Sight"
 ---
 
 # Mining insights from a pile of data: just know who these services are
@@ -26,7 +26,7 @@ Whenever you see a term with a <Term desc="Like this! Hover over any dotted term
 
 These analytics services don't work in isolation — they often revolve around the same center, and that center is **S3**.
 
-Think of **S3 as the data lake**: every source (application logs, IoT telemetry, transaction records, exported files) gets dumped into S3 first, without worrying about format. When it's time to analyze, you **pick the right tool to read that same data**: query it directly with SQL using Athena, clean and transform it first with Glue, load it into Redshift for large-scale warehouse reporting, and finally paint the results into dashboards with QuickSight.
+Think of **S3 as the data lake**: every source (application logs, IoT telemetry, transaction records, exported files) gets dumped into S3 first, without worrying about format. When it's time to analyze, you **pick the right tool to read that same data**: query it directly with SQL using Athena, clean and transform it first with Glue, load it into Redshift for large-scale warehouse reporting, and finally paint the results into dashboards with Quick Sight (formerly QuickSight).
 
 <Analogy title="🏢 Analogy: one big ingredient warehouse, served by different kitchens and tools">
 
@@ -34,7 +34,7 @@ Think of **S3 as the data lake**: every source (application logs, IoT telemetry,
 - **Athena = a quick taste-test on the spot**: want to know what's in a crate? Check it right there, no need to haul it into a kitchen; ask your question and leave.
 - **Glue = the central prep kitchen**: it washes, chops, sorts, and labels ingredients (ETL plus a catalog) so anyone downstream can use them easily.
 - **Redshift = the big professional kitchen**: it takes large banquet orders (complex reports) and processes huge volumes of ingredients into a feast at once.
-- **QuickSight = plating and serving**: it presents the finished results beautifully to the guests (charts and dashboards).
+- **Quick Sight = plating and serving**: it presents the finished results beautifully to the guests (charts and dashboards).
 
 </Analogy>
 
@@ -61,9 +61,9 @@ Think of **S3 as the data lake**: every source (application logs, IoT telemetry,
 
 In one line: **use RDS for day-to-day transactions, Redshift for large-scale analytical reporting**.
 
-### QuickSight: turn analysis results into dashboards
+### Quick Sight: turn analysis results into dashboards
 
-<Term en="Amazon QuickSight" desc="AWS's serverless BI service that turns analysis results into interactive charts and dashboards for people to view and make decisions.">QuickSight</Term> is AWS's **BI visualization** service. After the other services have queried and crunched the data, QuickSight is what **turns the results into interactive charts and dashboards** to put in front of managers or customers. It connects to sources like Athena, Redshift, RDS, and S3. Whenever a question talks about "**make it a chart or dashboard for people to look at**", the answer is QuickSight.
+<Term en="Amazon Quick Sight" desc="AWS's serverless BI service that turns analysis results into interactive charts and dashboards for people to view and make decisions.">Quick Sight</Term> is AWS's **BI visualization** service. After the other services have queried and crunched the data, Quick Sight is what **turns the results into interactive charts and dashboards** to put in front of managers or customers. It connects to sources like Athena, Redshift, RDS, and S3. Whenever a question talks about "**make it a chart or dashboard for people to look at**", the answer is Quick Sight.
 
 ## Other analytics services that get a mention (just know the positioning)
 
@@ -88,8 +88,8 @@ This section breaks each service into "**why it's the one, pros, cons, and when 
 
 - **Why it's the one**: raw data is messy (inconsistent formats, missing fields, unknown schema) and query engines simply do not know how to read it. Glue **cleans the data up** and **builds a catalog** so others can understand it — it is the "prep station" of the analytics chain.
 - **Pros**: serverless ETL (no Spark cluster to run); **Glue Crawlers can automatically scan S3, infer schema, and register tables into the Data Catalog**; that catalog is shared by Athena, Redshift Spectrum, and EMR — build once, read everywhere.
-- **Cons / limits**: it is a **data-prep / catalog** tool, **not itself an interactive query engine** (hand querying to Athena / Redshift); ETL jobs are batch-oriented, not real-time; complex transforms still require knowing Spark / PySpark.
-- **When NOT to use it**: data is **already clean, with a fixed schema** and you just want to query it → go straight to Athena, no need to bolt on a Glue ETL layer; you need **real-time streaming** transforms → look at Kinesis Data Firehose / Flink, not batch Glue jobs.
+- **Cons / limits**: it is a **data-prep / catalog** tool, **not itself an interactive query engine** (hand querying to Athena / Redshift); ETL jobs are mainly batch (streaming ETL jobs exist too, but they work in micro-batches, not record by record); complex transforms still require knowing Spark / PySpark.
+- **When NOT to use it**: data is **already clean, with a fixed schema** and you just want to query it → go straight to Athena, no need to bolt on a Glue ETL layer; you need **real-time streaming** transforms → look at Amazon Data Firehose (formerly Kinesis Data Firehose) / Flink, not batch Glue jobs.
 
 ### Redshift — why pick it
 
@@ -98,12 +98,12 @@ This section breaks each service into "**why it's the one, pros, cons, and when 
 - **Cons / limits**: **a provisioned cluster bills you as long as it is running** (even with no queries) — this is the easiest way to blow up a bill; **not suited to OLTP** (high-frequency individual inserts / updates / deletes drag it down); loading data and operating it is heavier than Athena's "query out of the box".
 - **When NOT to use it**: you only want to **query once in a while and walk away** → use Athena, do not keep a warehouse running for sporadic queries; **high-frequency transactional writes** (orders, transfers) → use RDS / DynamoDB; data is small and queries are not complex → an analytical query on RDS may be enough.
 
-### QuickSight — why pick it
+### Quick Sight — why pick it
 
-- **Why it's the one**: the data has already been queried and crunched, but managers / customers want **understandable charts and dashboards**, not a pile of SQL output. QuickSight **visualizes the results** and lets you share and embed them.
+- **Why it's the one**: the data has already been queried and crunched, but managers / customers want **understandable charts and dashboards**, not a pile of SQL output. Quick Sight **visualizes the results** and lets you share and embed them.
 - **Pros**: serverless BI, **billed per usage / per user** with no BI server to run; a built-in **SPICE** in-memory acceleration engine makes dashboard queries faster; connects to many sources like Athena / Redshift / RDS / S3.
 - **Cons / limits**: it is a **presentation layer** and does **not do data cleaning or heavy computation** (that relies on Glue / Athena / Redshift upstream); deep customization and very complex visualizations are less flexible than some specialized BI tools.
-- **When NOT to use it**: what you actually need is **querying / computation** rather than **drawing charts** → that is Athena / Redshift's job; QuickSight is only the last-mile display.
+- **When NOT to use it**: what you actually need is **querying / computation** rather than **drawing charts** → that is Athena / Redshift's job; Quick Sight is only the last-mile display.
 
 :::info[🔑 The two "they both look fine" traps that get set most often]
 - **Athena vs Redshift (both do SQL analytics)**: the key is **frequency and scale**. The question says "**occasional / ad hoc** query over S3, no infrastructure to set up" → **Athena**; it says "**continuous, large-scale, complex OLAP reports, petabyte scale**" → **Redshift**. Seeing "serverless, no infrastructure, ad hoc, query data in S3 directly" almost always means Athena.
@@ -117,14 +117,14 @@ This section breaks each service into "**why it's the one, pros, cons, and when 
 | Want to **query logs/files in S3 directly with SQL**, no database, serverless | **Athena** |
 | Need **ETL** (clean and transform data) or to **build a metadata catalog** | **Glue** |
 | Need a **large-scale data warehouse for complex OLAP reports** (petabyte scale) | **Redshift** |
-| Need to turn results into **charts and dashboards** | **QuickSight** |
+| Need to turn results into **charts and dashboards** | **Quick Sight** |
 
 :::tip[💡 Exam key point]
 Map the keywords straight to the answer — these are nearly free points:
 - The question says **serverless, no database to build, query logs in S3 directly with SQL** → **Athena**
 - The question says **need a data warehouse for complex OLAP analytical reports, petabyte-scale data** → **Redshift**
 - The question says **do ETL / build a Data Catalog of metadata** → **Glue**
-- The question says **turn analysis results into a dashboard for people** → **QuickSight**
+- The question says **turn analysis results into a dashboard for people** → **Quick Sight**
 - An **OLTP vs OLAP** distinction shows up: day-to-day transactions are RDS (OLTP), analytical reporting is Redshift (OLAP)
 :::
 
@@ -137,16 +137,16 @@ Map the keywords straight to the answer — these are nearly free points:
   <div className="flow-arrow">→</div>
   <div className="flow-node">Athena ad hoc query / Redshift warehouse analytics</div>
   <div className="flow-arrow">→</div>
-  <div className="flow-node">QuickSight builds dashboards</div>
+  <div className="flow-node">Quick Sight builds dashboards</div>
 </div>
 
-*Diagram: centered on S3, data is tidied by Glue, analyzed with Athena or Redshift, and visualized with QuickSight — this chain is the big picture behind most AWS analytics questions.*
+*Diagram: centered on S3, data is tidied by Glue, analyzed with Athena or Redshift, and visualized with Quick Sight — this chain is the big picture behind most AWS analytics questions.*
 
 ## Real-world application: it's not just for the exam
 
 <Scenario title="Real scenario: your manager wants you to find a problem in a pile of S3 logs">
 
-Your system automatically dumps all access logs into S3 every day, and it has piled up to several TB. One day your manager asks: "That anomaly last week — which IPs were behind it? Go check." You **don't want to stand up a database and import the data just to run one query**. The answer: point Athena straight at the logs in S3, run SQL, get your answer, and walk away — paying by the amount scanned. If later you need to produce big revenue reports and complex aggregations every day, that's when it's worth loading the data into a Redshift warehouse and building a daily dashboard in QuickSight for the manager.
+Your system automatically dumps all access logs into S3 every day, and it has piled up to several TB. One day your manager asks: "That anomaly last week — which IPs were behind it? Go check." You **don't want to stand up a database and import the data just to run one query**. The answer: point Athena straight at the logs in S3, run SQL, get your answer, and walk away — paying by the amount scanned. If later you need to produce big revenue reports and complex aggregations every day, that's when it's worth loading the data into a Redshift warehouse and building a daily dashboard in Quick Sight for the manager.
 
 </Scenario>
 
@@ -165,7 +165,7 @@ LOCATION 's3://my-logs/raw/';
 -- 2) Find 500 errors for a day last week (unpartitioned -> scans all of raw/)
 SELECT ip, COUNT(*) AS hits
 FROM logs_raw
-WHERE status = 500
+WHERE ts LIKE '2026-10-19%' AND status = 500
 GROUP BY ip ORDER BY hits DESC LIMIT 10;
 ```
 
@@ -193,7 +193,7 @@ GROUP BY ip ORDER BY hits DESC LIMIT 10;
 
 <Cost>
 
-Athena is **billed by the amount of data each query scans**, charges nothing when you don't query, and is cheap to practice with (compressing and partitioning data greatly reduces the scan and therefore the cost). Glue is billed by ETL run time and Data Catalog usage. **A Redshift cluster charges you as long as it's running**, so when you're done practicing, be sure to **delete or pause the cluster**, otherwise it keeps billing. QuickSight is billed per user plan and has a trial allowance. The one that most easily blows up your bill is leaving a Redshift cluster on — remember to shut it down.
+Athena is **billed by the amount of data each query scans**, charges nothing when you don't query, and is cheap to practice with (compressing and partitioning data greatly reduces the scan and therefore the cost). Glue is billed by ETL run time and Data Catalog usage. **A Redshift cluster charges you as long as it's running**, so when you're done practicing, be sure to **delete or pause the cluster**, otherwise it keeps billing. Quick Sight is billed per user plan and has a trial allowance. The one that most easily blows up your bill is leaving a Redshift cluster on — remember to shut it down.
 
 </Cost>
 
@@ -212,7 +212,7 @@ Athena is **billed by the amount of data each query scans**, charges nothing whe
 - [AWS Docs: Amazon Athena User Guide](https://docs.aws.amazon.com/athena/latest/ug/what-is.html)
 - [AWS Glue Developer Guide](https://docs.aws.amazon.com/glue/latest/dg/what-is-glue.html)
 - [Amazon Redshift Management Guide](https://docs.aws.amazon.com/redshift/latest/mgmt/welcome.html)
-- [Amazon QuickSight User Guide](https://docs.aws.amazon.com/quicksight/latest/user/welcome.html)
+- [Amazon Quick Sight User Guide](https://docs.aws.amazon.com/quicksight/latest/user/welcome.html)
 - [Building a data lake on AWS](https://docs.aws.amazon.com/whitepapers/latest/building-data-lakes/building-data-lake-aws.html)
 
 </Refs>

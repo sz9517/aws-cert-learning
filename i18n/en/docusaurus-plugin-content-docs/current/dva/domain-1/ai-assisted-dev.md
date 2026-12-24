@@ -3,9 +3,11 @@ sidebar_position: 6
 title: AI-Assisted Development (New in C03)
 ---
 
-# AI-Assisted Development: Amazon Q Developer (New in C03)
+# AI-Assisted Development: Kiro and Amazon Bedrock (New in C03)
 
 The biggest difference between DVA-C03 and the older C02 is that **AI-assisted development is now officially part of the exam guide**. This is not marketing talk — it reflects **how developers actually work today**: you open your IDE and an AI assistant helps you complete code, explain code written by others, spot possible bugs, and generate unit tests as you go. AWS wants to confirm that, beyond wiring up services with the SDK, you also know how to **bring AI tools into your development workflow and use them responsibly**.
+
+This article covers two skills from the exam guide: **1.1.9**, using AI tools to generate, review, and optimize code, with **Kiro** as the tool; and **1.1.10**, integrating managed AI services into an application, with **Amazon Bedrock** as the service.
 
 <Scenario title="Real scenario: something you already do">
 
@@ -62,28 +64,47 @@ Not every kind of code is safe to "generate and ship." **The more it touches mon
 Ask yourself one question: **"If this code is wrong, what is the worst that happens?"** If it only breaks the layout, go ahead and let the AI draft it. But the moment it could cause **money loss, data leakage, or excessive permissions**, treat the AI output as a "draft" and review it line by line before shipping.
 :::
 
-## Amazon Q Developer: the AI assistant inside your IDE
+## Kiro: the AI development tool that writes the spec before the code (skill 1.1.9)
 
 <Vocab title="📌 Terms to know first">
 
-- **Amazon Q Developer**: AWS's AI development assistant, integrated into IDEs such as VS Code and JetBrains, with a CLI version too. It can chat, generate code, explain code, review, and transform or upgrade code.
-- **Inline suggestions**: as you type, it completes the following code based on context; press Tab to accept.
-- **Code transformation / upgrade**: automatically upgrades an older language version or framework to a newer one (for example, a Java version upgrade), saving a lot of manual rewriting.
+- **Kiro**: AWS's AI development environment (an IDE), with a command-line version (CLI) too. It can chat, generate code, explain code, review, and refactor.
+- **Spec**: three documents written before any code: requirements, design, and a task list.
+- **Steering files**: project rules you write for Kiro, such as naming conventions, which test framework to use, or no `*` in IAM permissions; it follows them when it generates code.
+- **Hook**: an action that runs automatically when an event happens, for example asking the AI to update the matching tests after you save a file.
+- **MCP server**: connects outside tools such as documentation, databases, and internal systems to Kiro through a common protocol.
 
 </Vocab>
 
-**Amazon Q Developer** is the AWS-provided AI assistant integrated inside your IDE. For DVA-C03, it is enough to remember the categories of capability it covers:
+**Kiro** is the current AI development tool from AWS. Its predecessor is Amazon Q Developer, which has taken no new sign-ups since 2026-05-15 and whose IDE plugins and subscriptions end on 2027-04-30. When older material mentions it, read Kiro instead.
+
+What sets Kiro apart is **spec-driven development**: instead of turning one sentence straight into a pile of code, you first write down what to build and then move forward step by step.
+
+<div className="flow">
+<div className="flow-node">Requirements: what it must do</div>
+<div className="flow-arrow">→</div>
+<div className="flow-node">Design: how to do it</div>
+<div className="flow-arrow">→</div>
+<div className="flow-node">Tasks: small steps</div>
+<div className="flow-arrow">→</div>
+<div className="flow-node">Code: one task at a time</div>
+</div>
+
+Read and correct each step before you move to the next. The benefit is that **mistakes surface early and are cheap to fix**: a rule like "never write the same message twice" is a one-line change in the requirements, but a rewrite if you only notice it is missing after all the code exists.
+
+For DVA-C03, it is enough to remember the categories of capability it covers:
 
 | Capability | What it does for you | How you use it while developing |
 | --- | --- | --- |
-| **Code generation** | Produces code and boilerplate from natural language or context | "Write me a Lambda that reads an S3 object" gives you a skeleton |
+| **Spec-driven generation** | Produces code and boilerplate from the requirements, design, and task list | "Write me a Lambda that reads an S3 object" first becomes a spec, then a skeleton |
 | **Explaining existing code** | Describes in plain language what a piece of code does | Ask it when you inherit code you do not understand |
 | **Automated review** | Scans for potential bugs, quality, and security issues | Let it scan before you send for review |
-| **Code transformation / upgrade** | Automatically upgrades an older language or framework | Bulk Java version upgrades, dependency updates |
+| **Security scanning** | Finds hard-coded secrets, overly broad IAM permissions, and missing input validation | A fixed step before you merge; a person judges the findings |
+| **Refactoring** | Cleans up the structure of the code without changing its behavior | Split a function that is too long, extract duplicated code |
 | **Generating unit tests** | Produces test cases for a function | Fill in test coverage and skip hand-written boilerplate |
 
 :::tip[💡 Exam focus]
-The exam will not ask you where the Amazon Q Developer button is. It tests the **concept and positioning**: it is the **AI development assistant inside your IDE** that can **generate, explain, review, transform, and produce tests**. The theme is always "**AI speeds things up, but humans still gatekeep**."
+The exam will not ask you where a button in Kiro is. It tests the **concept and positioning**: it is an **AI development tool (IDE and CLI)** that writes the spec before the code and can **generate, explain, review, refactor, and produce tests**. Know three more terms: project rules go in **steering files**, automatic actions on an event are **hooks**, and outside tools connect through **MCP**. The theme is always "**AI speeds things up, but humans still gatekeep**."
 :::
 
 ## How you use it in a real workflow
@@ -143,9 +164,9 @@ These are where AI-assisted development most often goes wrong, and the kind of t
 - **Ignoring cost impact**: the AI may hand you a "works but expensive" approach (per-item calls, no pagination, no caching) that blows up the bill once production traffic hits.
 :::
 
-## A concrete example: ask Q for a Lambda handler — what to check
+## A concrete example: ask Kiro for a Lambda handler — what to check
 
-Suppose you ask Amazon Q Developer: "Write me a Node.js Lambda handler that processes SQS messages and writes to DynamoDB." It quickly hands you a chunk of code that looks complete. **Do not rush to use it** — gatekeep it point by point with this checklist:
+Suppose you ask Kiro: "Write me a Node.js Lambda handler that processes SQS messages and writes to DynamoDB." It quickly hands you a chunk of code that looks complete. **Do not rush to use it** — gatekeep it point by point with this checklist:
 
 <div className="flow">
 <div className="flow-node">AI generates skeleton</div>
@@ -171,6 +192,54 @@ Suppose you ask Amazon Q Developer: "Write me a Node.js Lambda handler that proc
 The skeleton the AI produced saved you the doc-reading time, but the judgment on this checklist — **narrowing permissions, idempotency, retries, cost** — is exactly the development detail DVA-C03 Domain 1 loves to test, and the part the AI **cannot do for you**. Treat the AI as a "junior colleague who hands in a draft," and you own the review.
 :::
 
+## Put an AI service into your application: calling Amazon Bedrock (skill 1.1.10)
+
+So far the AI has been helping you write code. This section turns it around: **your code calls the AI**. For example, a support system receives a very long complaint, asks a model to summarize it in one sentence, and then stores the result. You do not host the model yourself: **Amazon Bedrock** is a managed service that you call with the AWS SDK, much like calling DynamoDB.
+
+Pick the right API first:
+
+| API | What is special | When to use it |
+| --- | --- | --- |
+| **`Converse`** | **One request format** for every model that supports messages, so switching models barely changes your code | Chat, summaries, classification; consider it first |
+| **`InvokeModel`** | The request body follows **each model's own format** | Generating images or embeddings, or when you need a model-specific format |
+| **`ConverseStream`**, **`InvokeModelWithResponseStream`** | The **streaming versions** of the two above; text arrives while it is being generated | A chat screen, so users see the beginning right away |
+
+```js
+// summarize.mjs: ask a model to summarize a complaint in one sentence
+import { BedrockRuntimeClient, ConverseCommand } from '@aws-sdk/client-bedrock-runtime';
+
+// create the client outside the handler and reuse it; maxAttempts includes the first call
+const client = new BedrockRuntimeClient({ maxAttempts: 5 });
+
+export const handler = async (event) => {
+  const resp = await client.send(new ConverseCommand({
+    modelId: process.env.MODEL_ID, // an environment variable, so switching models needs no code change
+    system: [{ text: 'Summarize the complaint in one sentence.' }],
+    messages: [{ role: 'user', content: [{ text: event.complaint }] }],
+    inferenceConfig: { maxTokens: 300 }, // limits the length of the response
+  }));
+  if (resp.stopReason === 'max_tokens') console.warn('Response was cut off, raise maxTokens');
+  const block = resp.output.message.content.find((item) => item.text);
+  return { summary: block?.text };
+};
+```
+
+The code itself is short. What the exam cares about is the four things around it:
+
+- **IAM permission**: the Lambda execution role needs `bedrock:InvokeModel` (`Converse` checks the same action); for the streaming versions, add `bedrock:InvokeModelWithResponseStream`. List only approved models in `Resource`; the policy is in [AI service security](../domain-2/ai-security.md). Without the permission you get `AccessDeniedException`.
+- **Throttling and retries**: when you exceed your account's quotas, Bedrock returns `ThrottlingException` (HTTP 429). The SDK retries automatically with **exponential backoff**, and `maxAttempts` sets the maximum number of tries. If it still fails, return a default message or put the work in SQS for later. Retrying never helps with `ValidationException` or `AccessDeniedException`; fix the request or the permission.
+- **Streaming**: a long answer can take the model several seconds. `ConverseStream` returns it in many small pieces (`contentBlockDelta`), so users do not stare at a blank screen. If Lambda sits in between, it has to stream as well: set the function URL's `InvokeMode` to `RESPONSE_STREAM` and write the handler for streaming; the default, `BUFFERED`, waits until the whole payload is complete.
+- **Timeout**: Lambda's default timeout is only **3 seconds**, usually too short for a model call; behind an API Gateway REST API, the integration timeout is **29 seconds** by default. Make longer work asynchronous: answer "in progress" first, then notify the user when it is done.
+
+The main thread of this article applies here too: **check the model's response before you use it**. If you ask for JSON, validate the format before passing it on, and never run a response directly as SQL or a command. Content filtering, masking personal data, and limiting what an agent can do are covered in [AI service security](../domain-2/ai-security.md).
+
+:::tip[💡 Exam focus: telling the four AI services apart]
+- **Amazon Bedrock**: lets your application call models.
+- **Amazon Bedrock AgentCore**: runs and controls AI agents that take actions.
+- **Kiro**: helps you write, review, and test code.
+- **Amazon Quick**: for analyzing data and viewing dashboards; Quick Sight is part of it.
+:::
+
 ## How AI runs through all four DVA domains
 
 C03 does not cram AI into one chapter — it **weaves it through all four domains**. See it as a single thread:
@@ -187,23 +256,26 @@ C03 does not cram AI into one chapter — it **weaves it through all four domain
 <div className="flow-node">Domain 4 performance tips</div>
 </div>
 
-| Domain | Where AI assistance fits in |
-| --- | --- |
-| **1. Development with AWS services (30%)** | Generate Lambda / SDK boilerplate, explain existing code, automated review |
-| **3. Testing and deployment (22%)** | Generate unit / regression tests; automated deployment approval in CI/CD |
-| **4. Troubleshooting and optimization (22%)** | Error analysis and debugging tips, performance optimization tips |
+| Domain | Exam guide skills | Where AI assistance fits in |
+| --- | --- | --- |
+| **1. Development with AWS services (30%)** | 1.1.9, 1.1.10 | Generate Lambda / SDK boilerplate, explain existing code, automated review; call Bedrock from your application |
+| **2. Security (26%)** | 2.3.1 to 2.3.5 | Security risks of using and integrating AI services: model access, data privacy, content filtering, agent permissions, log protection |
+| **3. Testing and deployment (22%)** | 3.2.5, 3.3.9 | Generate unit / regression tests; automated deployment approval, provisioning, and validation in CI/CD |
+| **4. Troubleshooting and optimization (22%)** | 4.1.5, 4.3.6 | Error analysis and debugging tips, performance optimization tips |
 
-(Domain 2, Security, works the other way around — the AI's output itself must pass a **security review**; do not let it hand out permissions and secrets carelessly.)
+(Domain 2 has another side too — the AI's output itself must pass a **security review**; do not let it hand out permissions and secrets carelessly.)
 
 :::tip[💡 How this site handles it]
-This site treats AI-assisted development as a **cross-domain bonus highlight** and covers it in one dedicated article (this one). Other domain articles only mention it briefly instead of repeating the full explanation. You just need to remember the main thread: "the AI helper can show up at every step, but humans must gatekeep."
+The ideas that apply everywhere are in this article, and each domain has its own article for the practice: [AI service security](../domain-2/ai-security.md), [testing and AI-assisted testing](../domain-3/testing-ai-assisted.md), and [troubleshooting and AI-assisted debugging](../domain-4/troubleshooting-ai-assisted.md). You just need to remember the main thread: "the AI helper can show up at every step, but humans must gatekeep."
 :::
 
 <Refs title="📚 Official docs & further reading">
 
-- [Amazon Q Developer (official product page)](https://aws.amazon.com/q/developer/)
-- [Amazon Q Developer User Guide](https://docs.aws.amazon.com/amazonq/latest/qdeveloper-ug/what-is.html)
-- [Amazon Q (AWS documentation overview)](https://docs.aws.amazon.com/amazonq/)
+- [Kiro documentation](https://kiro.dev/docs/)
+- [Amazon Bedrock: using the Converse API](https://docs.aws.amazon.com/bedrock/latest/userguide/conversation-inference-call.html)
+- [InvokeModel (API reference)](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_InvokeModel.html)
+- [Bedrock API error codes and how to fix them](https://docs.aws.amazon.com/bedrock/latest/userguide/troubleshooting-api-error-codes.html)
+- [Retry behavior in the AWS SDKs](https://docs.aws.amazon.com/sdkref/latest/guide/feature-retry-behavior.html)
 
 </Refs>
 

@@ -5,7 +5,7 @@ title: 測試與 AI 輔助測試（C03 新重點）
 
 # 測試與 AI 輔助測試：上線前把錯抓出來，順便讓 AI 幫你寫測試
 
-> 本篇用「開發者視角」帶你搞懂 DVA-C03 Domain 3 的測試主題：為什麼要測試、測試分哪幾層（單元 vs 整合）、怎麼用 **moto** mock 掉 AWS 服務、怎麼用 **SAM local** 在自己電腦跑 Lambda、怎麼把測試放進 CI，最後是 **C03 全新納入的「AI 輔助測試」**——用 **Amazon Q Developer** 自動產生單元測試、回歸測試、找邊界案例。考試會問你「這個情境該用哪一層測試」「怎麼不花錢又能測到 AWS 互動」，這正是這篇要講清楚的。
+> 本篇用「開發者視角」帶你搞懂 DVA-C03 Domain 3 的測試主題：為什麼要測試、測試分哪幾層（單元 vs 整合）、怎麼用 **moto** mock 掉 AWS 服務、怎麼用 **SAM local** 在自己電腦跑 Lambda、怎麼把測試放進 CI，最後是 **C03 全新納入的「AI 輔助測試」**——用 **Kiro** 自動產生單元測試、回歸測試、找邊界案例，再看 CI/CD 裡用 AI 工具時，關卡該放在哪。考試會問你「這個情境該用哪一層測試」「怎麼不花錢又能測到 AWS 互動」，這正是這篇要講清楚的。
 
 <Vocab title="📌 先認識這篇會出現的名詞（完全沒碰過也能懂）">
 
@@ -110,7 +110,7 @@ moto 驗的是「你有沒有用對 API、傳對參數、處理對回傳值」�
 - **`sam local start-api`**：在本機 `http://127.0.0.1:3000` 起一個模擬的 API Gateway，你用瀏覽器或 curl 打它，就像在雲端呼叫一樣。
 
 ```bash
-# 用範例事件在本機跑一次 Lambda（不碰雲端）
+# 用範例事件在本機跑一次 Lambda（不用部署；函式呼叫的 AWS 服務仍是真的）
 sam local invoke OrderFunction --event events/order.json
 
 # 在本機起一個模擬 API，之後用 curl 打 http://127.0.0.1:3000/orders
@@ -119,7 +119,7 @@ sam local start-api
 
 :::tip[💡 SAM local vs moto 怎麼分？]
 - **moto**：在**測試程式碼裡**把 AWS 的 API 回應假裝出來，測的是「你的函式邏輯 + 有沒有正確呼叫 AWS SDK」。單元測試用。
-- **SAM local**：在**本機真的跑一個像 Lambda 的執行環境**（Docker），測的是「打包、handler 設定、事件格式、API 路由」這些**部署層面**的東西對不對。比較接近整合測試，但仍在你電腦、不花雲端錢。
+- **SAM local**：在**本機真的跑一個像 Lambda 的執行環境**（Docker），測的是「打包、handler 設定、事件格式、API 路由」這些**部署層面**的東西對不對。比較接近整合測試，但 Lambda 與 API 都在你電腦上跑，不用部署。
 :::
 
 ## 測試層級四：在 CI 跑測試（讓機器幫你把關）
@@ -146,29 +146,44 @@ phases:
 一套寫得再漂亮的測試，如果只躺在 repo 裡、沒人跑，等於不存在。CI 的重點是把它變成**部署前的強制關卡**：測試綠燈才准往下走。考試常把「怎麼確保壞程式不會被部署」導向「在 pipeline 的 build/test 階段跑自動化測試」。
 :::
 
-## 🤖 C03 新重點：AI 輔助測試（Amazon Q Developer）
+## 🤖 C03 新重點：AI 輔助測試（Kiro，技能 3.2.5）
 
-這是 **DVA-C03 相對 C02 最大的新增主題**：把 **<Term en="Amazon Q Developer" desc="AWS 的 AI 編碼助理，可在 IDE 內產生程式碼、單元測試、找 bug、解釋程式，並整進開發/CI 流程。">Amazon Q Developer</Term>** 這類 AI 編碼助理放進你的測試流程。考試會問你「AI 可以幫忙做哪些測試工作」「AI 產出的測試要注意什麼」。
+這是 **DVA-C03 相對 C02 的新增主題**，對應考綱的技能 **3.2.5**：用 AI 工具產生測試，並把測試自動化。做法是把 **<Term en="Kiro" desc="AWS 的 AI 開發環境，有 IDE 與命令列兩種版本，可以產生程式碼與單元測試、找 bug、解釋程式。">Kiro</Term>** 這類 AI 開發工具放進你的測試流程（它的前身是 Amazon Q Developer，IDE 外掛與訂閱在 2027/4/30 終止）。考試會問你「AI 可以幫忙做哪些測試工作」「AI 產出的測試要注意什麼」。
 
 AI 輔助測試能幫的幾件事：
 
 | AI 能幫的事 | 具體怎麼用 | 開發者得到什麼 |
 | --- | --- | --- |
-| **自動產生單元測試** | 選中一個函式，請 Q Developer「幫我為這個函式寫 pytest 單元測試」 | 幾秒鐘生出一批測試骨架，省掉手刻的時間 |
+| **自動產生單元測試** | 選中一個函式，請 Kiro「幫我為這個函式寫 pytest 單元測試」 | 幾秒鐘生出一批測試骨架，省掉手刻的時間 |
 | **找邊界案例** | 請 AI「列出這個函式可能的邊界與例外輸入並寫對應測試」 | 補上你沒想到的空值／負數／超長輸入等案例 |
 | **產生回歸測試** | 改完程式後請 AI「針對這次改動補上回歸測試」 | 鎖住既有行為，防止改 A 弄壞 B |
+| **讓測試跟上程式** | 在 Kiro 設定 hook：存檔時請 AI 檢查對應的測試要不要一起改 | 程式改了，測試不會被忘在後面 |
 | **在 CI/CD 自動化** | 把 AI 產出的測試納入 `pytest`，由 CodeBuild/pipeline 每次自動跑 | AI 產的測試和手寫的一視同仁，進關卡把關 |
 
 <Analogy title="🏢 生活比喻：AI 輔助測試像一位很勤快的實習生">
 
-Amazon Q Developer 像一位**打字飛快、不喊累的實習生**：你說「幫這個函式寫一批測試、把奇怪的輸入也考慮進去」，他幾秒就交出一疊草稿。但他**不懂你的業務規則**——他不知道「折扣碼為空時絕不能變負數」是你們公司的鐵律。所以草稿交回來，**資深的你一定要逐條檢查**：這個測試有真的驗到重點嗎？斷言寫對了嗎？別把實習生的草稿直接當成品送出。
+Kiro 像一位**打字飛快、不喊累的實習生**：你說「幫這個函式寫一批測試、把奇怪的輸入也考慮進去」，他幾秒就交出一疊草稿。但他**不懂你的業務規則**——他不知道「折扣碼為空時絕不能變負數」是你們公司的鐵律。所以草稿交回來，**資深的你一定要逐條檢查**：這個測試有真的驗到重點嗎？斷言寫對了嗎？別把實習生的草稿直接當成品送出。
 
 </Analogy>
 
 :::tip[💡 考試重點：AI 輔助測試怎麼考]
-- 看到 **「如何加速撰寫單元測試／找出沒想到的邊界案例／產生回歸測試」** → 聯想 **Amazon Q Developer**（在 IDE 內產生測試）。
+- 看到 **「如何加速撰寫單元測試／找出沒想到的邊界案例／產生回歸測試」** → 聯想 **Kiro**（在 IDE 或命令列裡產生測試）。
 - AI 產出的測試一樣要**納入既有測試框架（pytest 等）並進 CI/CD 自動跑**，不是跑一次就算。
 - 核心觀念：AI **加速**產出，但**不取代**開發者的判斷——產出的測試一定要**人工審查**是否真的驗到正確行為。
+:::
+
+## 🤖 C03 新重點：在 CI/CD 裡用 AI 工具（技能 3.3.9）
+
+測試進了 pipeline 之後，AI 工具還能幫三個環節：**核准、佈建、驗證**。三個環節守同一條原則：**AI 提供草稿與判斷依據，放行靠固定規則或人**。
+
+| 環節 | AI 可以幫什麼 | 關卡放在哪 |
+| --- | --- | --- |
+| **核准（Approvals）** | 把變更內容、測試結果與風險整理成摘要；低風險的變更可以照你訂的規則自動放行 | 高風險的變更停在 CodePipeline 的**人工核准動作**，由人按下核准或拒絕 |
+| **佈建（Provisioning）** | 依需求起草或修改 SAM、CDK、CloudFormation 範本 | 先用**變更集**（change set）看清楚會新增、修改、刪除哪些資源，再執行 |
+| **驗證（Validation）** | 部署後比對日誌與指標，指出和平常不一樣的地方 | 用 CloudWatch 警報讓 CodeDeploy **自動回滾**，不必等 AI 下結論 |
+
+:::warning[🚑 別讓 AI 自己核准自己]
+CodePipeline 的人工核准也可以由程式回覆（`PutApprovalResult`）。所以能改程式的 AI 工具，**不要同時給它 `codepipeline:PutApprovalResult` 權限**，否則這道關卡等於不存在。核准的權限只留給負責審查的人，或你自己寫的固定規則。
 :::
 
 ## 🧭 固定段落：為什麼要分測試層級？各自抓什麼？怎麼取捨？
@@ -256,8 +271,8 @@ def test_negative_amount_rejected():    # 邊界案例（AI 常幫你補的那�
 ```
 
 ```bash
-# 3) 跑測試
-pytest -q
+# 3) 在專案根目錄跑測試（區域要和測試裡建表的 us-east-1 相同）
+AWS_DEFAULT_REGION=us-east-1 python -m pytest -q
 ```
 
 **預期結果：**
@@ -271,6 +286,7 @@ pytest -q
 
 ```bash
 # 4) （選用）在本機用 SAM 真的跑一次 Lambda 執行環境
+#    需要 SAM 範本（template.yaml）；handler 會寫進真的 DynamoDB，所以也要有憑證與測試用的 orders 資料表
 sam local invoke OrderFunction --event events/order.json
 ```
 
@@ -285,7 +301,7 @@ END RequestId: ...
 :::warning[🚑 常踩雷]
 - **只測 happy path**：只驗「正常輸入會成功」，不測空值、負數、例外。bug 最愛躲在邊界——前面那個「折扣碼為空算負數」正是沒測邊界的下場。
 - **整合測試打到真實資源**：直接對正式 S3／DynamoDB 跑測試會**產生真實資料、花錢、有副作用**（甚至污染正式資料）。單元測試一律用 **moto** 之類 mock；真要整合測試，用**獨立的測試帳號／環境**並事後清理。
-- **AI 產的測試沒人檢查**：Amazon Q Developer 產的測試可能**斷言寫得很鬆**（例如只檢查「有回傳」卻沒驗「回傳值對不對」），看起來綠燈其實沒測到重點。AI 產出**一定要人工審查**是否真的驗到正確行為。
+- **AI 產的測試沒人檢查**：Kiro 產的測試可能**斷言寫得很鬆**（例如只檢查「有回傳」卻沒驗「回傳值對不對」），看起來綠燈其實沒測到重點。AI 產出**一定要人工審查**是否真的驗到正確行為。
 - **沒把測試放進 CI，形同沒有**：測試只躺在 repo、靠人記得跑，遲早被略過。一定要綁進 **CodeBuild／pipeline**，當成部署前的強制關卡。
 - **測試依賴真實憑證**：測試裡放真實 AWS 金鑰（或假設環境有登入憑證）既不安全、也讓測試在別人電腦／CI 上跑不起來。單元測試用 moto 就**完全不需要憑證**；需要身分時用 CI 角色，別把金鑰寫死進程式或測試。
 :::
@@ -294,8 +310,9 @@ END RequestId: ...
 
 - [AWS Lambda 測試（單元 / 整合 / 本地）](https://docs.aws.amazon.com/lambda/latest/dg/testing-functions.html)
 - [AWS SAM CLI 本地測試（sam local invoke / start-api）](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/using-sam-cli-local.html)
-- [Amazon Q Developer 開發人員指南](https://docs.aws.amazon.com/amazonq/latest/qdeveloper-ug/what-is.html)
-- [Amazon Q Developer：產生單元測試](https://docs.aws.amazon.com/amazonq/latest/qdeveloper-ug/test-generation.html)
+- [Kiro 官方文件](https://kiro.dev/docs/)
+- [CodePipeline：設定誰能核准或拒絕人工核准動作](https://docs.aws.amazon.com/codepipeline/latest/userguide/approvals-iam-permissions.html)
+- [CloudFormation：用變更集更新堆疊](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-cfn-updating-stacks-changesets.html)
 - [AWS CodeBuild buildspec 參考](https://docs.aws.amazon.com/codebuild/latest/userguide/build-spec-ref.html)
 
 </Refs>

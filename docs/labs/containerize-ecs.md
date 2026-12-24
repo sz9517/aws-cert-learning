@@ -86,7 +86,7 @@ http.createServer((req, res) => {
 
 ```dockerfile
 # 用官方精簡基底映像，體積小、受信任
-FROM node:20-alpine
+FROM node:24-alpine
 
 # 容器內的工作目錄
 WORKDIR /app
@@ -106,7 +106,7 @@ CMD ["node", "server.js"]
 ```
 
 :::info[🤔 為什麼這樣做：Dockerfile 的順序不是隨便排的]
-- **用 `node:20-alpine` 這種精簡基底**：Alpine 版本體積極小，映像越小，push／pull 越快、受攻擊面也越小。別一開始就抓肥大的完整版。
+- **用 `node:24-alpine` 這種精簡基底**：Alpine 版本體積極小，映像越小，push／pull 越快、受攻擊面也越小。別一開始就抓肥大的完整版。
 - **先 `COPY package*.json` 再 `COPY . .`**：Docker 是**一層一層**建的，每層會快取。相依清單沒變時，`npm install` 那層直接吃快取、不重跑；你只改了程式碼時，重建會快很多。順序顛倒就享受不到這個快取。
 - **`EXPOSE 3000` 要跟程式實際聽的埠一致**：這行是「宣告」，後面任務定義的埠對應、安全群組開的埠都要跟它對上，對不上就是「服務起來了卻連不到」。
 
@@ -119,10 +119,11 @@ CMD ["node", "server.js"]
 
 ```bash
 # 做出一個叫 hello-ecs 的映像（結尾的 . 代表「用目前資料夾當建置脈絡」）
-$ docker build -t hello-ecs:v1 .
+# --platform：Fargate 預設跑 x86，用 Apple Silicon 的 Mac 也要做出 x86 映像，不然任務起不來
+$ docker build --platform linux/amd64 -t hello-ecs:v1 .
 
-# 本機先跑一下，確認映像真的能動（把本機 3000 導到容器 3000）
-$ docker run --rm -p 3000:3000 hello-ecs:v1
+# 本機先跑一下，確認映像真的能動（把本機 3000 導到容器 3000；有 --init 才能用 Ctrl+C 停掉）
+$ docker run --rm --init -p 3000:3000 hello-ecs:v1
 ```
 
 另開一個瀏覽器分頁打開 `http://localhost:3000`，看到 `Hello from ECS Fargate!` 就代表映像本身沒問題。按 `Ctrl+C` 停掉。
@@ -187,7 +188,7 @@ ECR 的登入權杖是**臨時的、會過期**（約 12 小時），所以沒�
 
 ### 步驟五：寫任務定義（Task Definition）
 
-任務定義是「這個容器要怎麼跑」的藍圖。在本機存一個 `task-def.json`（把 `<帳號>`、區域、兩個角色 ARN 換成你的）：
+任務定義是「這個容器要怎麼跑」的藍圖。在本機存一個 `task-def.json`（把 `<帳號>`、區域、角色 ARN 換成你的）：
 
 ```json
 {
@@ -210,9 +211,18 @@ ECR 的登入權杖是**臨時的、會過期**（約 12 小時），所以沒�
 }
 ```
 
-用 CLI 註冊它：
+用 CLI 先建執行角色，再註冊任務定義：
 
 ```bash
+# 1. 建執行角色（帳號裡已經有 ecsTaskExecutionRole 就跳過這兩個指令）
+$ aws iam create-role \
+    --role-name ecsTaskExecutionRole \
+    --assume-role-policy-document '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"Service":"ecs-tasks.amazonaws.com"},"Action":"sts:AssumeRole"}]}'
+$ aws iam attach-role-policy \
+    --role-name ecsTaskExecutionRole \
+    --policy-arn arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy
+
+# 2. 註冊任務定義
 $ aws ecs register-task-definition \
     --cli-input-json file://task-def.json \
     --region ap-northeast-1
@@ -221,7 +231,7 @@ $ aws ecs register-task-definition \
 :::info[🤔 為什麼這樣做：把任務角色和執行角色分清楚（這是 DVA 愛考的點）]
 任務定義裡有兩種角色，初學者最常搞混，一定要分清楚：
 
-- **執行角色（Execution Role，`executionRoleArn`）**：給 **ECS 代理人**用的，讓它能**代你去 ECR 拉映像、把容器日誌寫進 CloudWatch**。沒有它，任務根本拉不到映像、起不來。AWS 內建一個 `ecsTaskExecutionRole`（主控台建叢集時常會提示自動建），附的受管政策是 `AmazonECSTaskExecutionRolePolicy`。
+- **執行角色（Execution Role，`executionRoleArn`）**：給 **ECS 代理人**用的，讓它能**代你去 ECR 拉映像、把容器日誌寫進 CloudWatch**。沒有它，任務根本拉不到映像、起不來。這個角色習慣取名 `ecsTaskExecutionRole`，新帳號裡不會自己出現（在主控台建任務定義時可以順手自動建，走 CLI 就像上面那樣自己建），附的受管政策是 `AmazonECSTaskExecutionRolePolicy`。
 - **任務角色（Task Role，`taskRoleArn`）**：給**容器裡的程式**用的，讓你的 app 去存取別的 AWS 服務（例如讀 S3、寫 DynamoDB）。本篇的 Hello app 不碰其他服務，所以**沒填任務角色**——需要時才加。
 
 一句話記法：**執行角色是「幫 ECS 把容器搬上來」，任務角色是「容器跑起來之後程式自己要用的」。**
@@ -237,17 +247,17 @@ $ aws ecs register-task-definition \
 2. 進叢集 → **服務（Services）** 分頁 → **建立（Create）**。
 3. **啟動類型**選 **Fargate**；**任務定義**選剛註冊的 `hello-ecs-task`（版本 1）。
 4. **服務名稱** `hello-service`；**所需任務數（Desired tasks）** 填 `1`。
-5. **網路**：選你的 VPC 與至少兩個公有子網路（跨可用區比較穩）。
-6. **安全群組**：新建或選一個，**務必開放 TCP 3000 的入站**（來源：ALB 的安全群組，或先用 `0.0.0.0/0` 測完再收斂）。
+5. **網路**：選你的 VPC 與至少兩個公有子網路（跨可用區比較穩），**公有 IP（Public IP）保持開啟**，任務才連得到 ECR 拉映像。
+6. **安全群組**：新建或選一個，**務必開放 TCP 80 和 TCP 3000 的入站**（在這個畫面一起新建的 ALB 通常會套用同一個安全群組：80 給瀏覽器連 ALB，3000 給 ALB 連容器；來源先用 `0.0.0.0/0`，測完再收斂）。
 7. **負載平衡（Load balancing）**：選 **Application Load Balancer**，新建一個 ALB，監聽埠 `80`，目標群組指向容器的 `3000` 埠，健康檢查路徑先用 `/`。
 8. **建立服務**。
 
 :::info[🤔 為什麼這樣做：為什麼掛 ALB，而不是只靠公有 IP]
-Fargate 任務可以配一個**公有 IP** 直接連（測試很快），但那個 IP **會隨任務重開而改變**，而且沒有健康檢查、沒法把流量分散到多份任務。**ALB（Application Load Balancer）** 給你一個**固定的網址**，會自動把流量導到健康的任務、某份掛了就不送它流量——這才是正式服務該有的樣子。本篇用 ALB 示範正規做法；若你只想最快看到畫面，也可以在建服務時關掉 ALB、改在網路設定勾「指派公有 IP」，用那個 IP:3000 直接測（記得安全群組開 3000）。
+Fargate 任務可以配一個**公有 IP** 直接連（測試很快），但那個 IP **會隨任務重開而改變**，而且沒有健康檢查、沒法把流量分散到多份任務。**ALB（Application Load Balancer）** 給你一個**固定的網址**，會自動把流量導到健康的任務、某份掛了就不送它流量——這才是正式服務該有的樣子。本篇用 ALB 示範正規做法；若你只想最快看到畫面，也可以在建服務時不掛 ALB，用任務的公有 IP:3000 直接測（記得安全群組開 3000）。
 
 **預期會看到**：
 - 服務建立後，**任務（Tasks）** 分頁會出現一份任務，狀態從 `PROVISIONING` → `PENDING` → 最後停在 **`RUNNING`**（約 1~3 分鐘）。
-- 若卡在 `PENDING` 一直重啟，多半是映像拉不到（執行角色問題）或容器起來就掛（看 CloudWatch 日誌）。
+- 若卡在 `PENDING` 一直重啟，多半是映像拉不到（執行角色有問題，或公有 IP 沒開）或容器起來就掛（點進任務看「停止原因（Stopped reason）」；上面的任務定義沒設定日誌，CloudWatch 裡看不到紀錄）。
 :::
 
 ### 步驟七：用瀏覽器測試
@@ -260,7 +270,7 @@ Fargate 任務可以配一個**公有 IP** 直接連（測試很快），但那�
 :::note[🔍 預期會看到什麼（逐條對照）]
 - ALB DNS 開啟後，頁面顯示 `Hello from ECS Fargate!`。
 - 回 ECS 服務的 **健康（Health）** 狀態，目標群組裡那份任務是 **`healthy`**。
-- 若瀏覽器一直轉圈或 504：十之八九是**安全群組沒開 ALB 到容器的 3000 埠**，或**健康檢查路徑／埠設錯**導致目標被判 `unhealthy`、ALB 不送流量。
+- 若瀏覽器一直轉圈或 504：十之八九是**安全群組沒開 ALB 到容器的 3000 埠**，或**健康檢查路徑／埠設錯**導致目標被判 `unhealthy`、ECS 一直把任務停掉重開。
 :::
 
 ---
@@ -279,7 +289,7 @@ $ aws ecs execute-command \
     --region ap-northeast-1
 ```
 
-（前提：建服務時啟用了 `enableExecuteCommand`，且任務角色有對應的 SSM 權限。）這就是 Fargate 世界的「SSH 替代品」，查環境變數、看檔案、測連線都靠它。
+（前提：本機裝了 AWS CLI 的 Session Manager 外掛、建服務時啟用了 `enableExecuteCommand`，且任務角色有對應的 SSM 權限。）這就是 Fargate 世界的「SSH 替代品」，查環境變數、看檔案、測連線都靠它。
 
 ---
 
@@ -325,7 +335,7 @@ $ aws ecr delete-repository \
 
 <Cost title="💰 成本提醒">
 
-這篇真正會扣錢的是**執行中的 Fargate 任務**（按 vCPU／記憶體用量以秒計費）與 **ALB**（只要存在就按小時 + 流量計費）。ECR 存一個小映像、少量流量費用極低。照步驟做、做完**立刻清理**（服務歸零 → 刪服務 → 刪叢集 → 刪 ALB／目標群組 → 清 ECR），基本上花不了多少錢。最容易中招的是**忘了刪 ALB**——它會一直默默計費。記住：**資源開了就要記得關。**
+這篇真正會扣錢的是**執行中的 Fargate 任務**（按 vCPU／記憶體用量以秒計費）、**ALB**（只要存在就按小時 + 流量計費），以及兩者的公有 IPv4 位址（按小時計費，刪掉任務和 ALB 就停）。ECR 存一個小映像、少量流量費用極低。照步驟做、做完**立刻清理**（服務歸零 → 刪服務 → 刪叢集 → 刪 ALB／目標群組 → 清 ECR），基本上花不了多少錢。最容易中招的是**忘了刪 ALB**——它會一直默默計費。記住：**資源開了就要記得關。**
 
 </Cost>
 
@@ -335,7 +345,7 @@ $ aws ecr delete-repository \
 
 DVA 的「測試與部署」領域很愛考這條容器鏈，請牢記：
 
-- **「要跑容器、但不想管底層伺服器」→ 答案通常是 ECS Fargate（或 App Runner、EKS Fargate 視情境）**；題目強調「serverless 容器、免維運機器」時，Fargate 幾乎是標準答案。
+- **「要跑容器、但不想管底層伺服器」→ 答案通常是 ECS Fargate（或 EKS Fargate 視情境）**；題目強調「serverless 容器、免維運機器」時，Fargate 幾乎是標準答案（舊教材常列的 App Runner 已不開放新客戶）。
 - **執行角色（Execution Role）與任務角色（Task Role）的分工是高頻考點**：拉映像／寫日誌 = 執行角色；容器內程式呼叫 AWS 服務 = 任務角色。看到「容器要讀 S3，權限該放哪」，選**任務角色**。
 - **連不到服務先想網路**：安全群組／目標群組埠／健康檢查，是「服務 RUNNING 卻連不到」的三大元兇。
 - **映像標籤別用 `latest`**：可回溯、可回滾是部署的基本功，考題談「安全部署／回滾」時要往這個方向想。

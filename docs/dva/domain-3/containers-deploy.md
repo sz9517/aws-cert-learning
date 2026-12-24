@@ -91,7 +91,7 @@ aws ecr get-login-password --region ap-northeast-1 \
 
 ECR 可以自動掃描你的映像，找出裡面的套件有沒有已知<Term en="Vulnerability (CVE)" desc="軟體中已被公開登錄的安全漏洞，攻擊者可能據此入侵。">安全漏洞（CVE）</Term>：
 
-- **基本掃描（Basic scanning）**：免費，比對開源漏洞資料庫。
+- **基本掃描（Basic scanning）**：免費，比對公開的 CVE 漏洞資料庫。
 - **增強掃描（Enhanced scanning，整合 Amazon Inspector）**：更深入、持續掃描作業系統與語言套件層級的漏洞。
 
 可設定成「**每次推送自動掃描（scan on push）**」，有漏洞立刻知道，而不是上線後才被打。
@@ -133,7 +133,7 @@ ECR 可以自動掃描你的映像，找出裡面的套件有沒有已知<Term e
 
 ## 核心四：啟動類型——Fargate vs EC2
 
-同樣一份任務定義，可以跑在兩種**啟動類型（launch type）**上：
+同樣一份任務定義，最常見的是跑在這兩種**啟動類型（launch type）** 上（另有 ECS Managed Instances：一樣是 EC2，但機器由 AWS 代管）：
 
 | | **Fargate（無伺服器）** | **EC2 啟動類型** |
 | --- | --- | --- |
@@ -214,8 +214,9 @@ aws ecr create-repository \
 # 預期結果：回傳 JSON，含 repositoryUri（如 111122223333.dkr.ecr.ap-northeast-1.amazonaws.com/myapp）
 
 # 2) 本機建映像，並直接貼上「版本標籤 + 完整 ECR 位址」
-docker build -t $REGISTRY/$REPO:v1.0.0 .
-# 預期結果：一連串 build 步驟，最後 Successfully tagged .../myapp:v1.0.0
+#    --platform：Fargate 預設跑 x86，用 Apple Silicon 的 Mac 也要做出 x86 映像，不然任務起不來
+docker build --platform linux/amd64 -t $REGISTRY/$REPO:v1.0.0 .
+# 預期結果：一連串 build 步驟，最後出現 naming to .../myapp:v1.0.0
 
 # 3) 登入 ECR（拿 12 小時有效的密碼餵給 docker login）
 aws ecr get-login-password --region $REGION \
@@ -226,11 +227,13 @@ aws ecr get-login-password --region $REGION \
 docker push $REGISTRY/$REPO:v1.0.0
 # 預期結果：各層 Pushed，最後顯示 digest（sha256:...）
 
-# 5) 註冊任務定義（taskdef.json 內含兩個角色、映像 URI、CPU/記憶體）
+# 5) 先建日誌群組（沒有它任務起不來），再註冊任務定義（taskdef.json 內含兩個角色、映像 URI、CPU/記憶體；兩個角色也要先建好）
+aws logs create-log-group --log-group-name /ecs/myapp --region $REGION
 aws ecs register-task-definition --cli-input-json file://taskdef.json
 # 預期結果：回傳 taskDefinitionArn，結尾帶修訂版號（如 myapp:1）
 
-# 6) 建立服務：維持 2 個任務、用 Fargate、掛在指定子網路
+# 6) 建叢集（已經有就跳過），再建立服務：維持 2 個任務、用 Fargate、掛在指定子網路
+aws ecs create-cluster --cluster-name my-cluster
 aws ecs create-service \
   --cluster my-cluster \
   --service-name myapp-svc \
@@ -240,7 +243,7 @@ aws ecs create-service \
   --network-configuration "awsvpcConfiguration={subnets=[subnet-abc,subnet-def],securityGroups=[sg-123],assignPublicIp=ENABLED}"
 # 預期結果：回傳服務描述，runningCount 會從 0 逐漸變成 2
 
-# 7)（之後要上新版）改完程式 → build v1.1.0 → push → 更新服務做滾動替換
+# 7)（之後要上新版）改完程式 → build v1.1.0 → push → 把 taskdef.json 的映像改成 v1.1.0 再註冊一次（得到 myapp:2）→ 更新服務做滾動替換
 aws ecs update-service \
   --cluster my-cluster \
   --service myapp-svc \
@@ -280,7 +283,7 @@ aws ecs update-service \
 
 <Cost>
 
-**容器本身不收錢，收的是底下的運算與倉庫**。Fargate 按**任務用到的 vCPU／記憶體 × 執行時間**計費，不用管機器但閒置著開 2 個任務也會一直算錢；EC2 啟動類型按**你開的 EC2 機器**收費（塞不滿也照算，所以要靠排得密才划算）。ECR 按**儲存的映像容量**＋跨區／對外的資料傳輸收費，所以**定期清掉舊映像**（可設生命週期政策）能省錢。練習完記得把服務 desired count 設 0、刪掉測試叢集與 ECR 倉庫。
+**容器本身不收錢，收的是底下的運算與倉庫**。Fargate 按**任務用到的 vCPU／記憶體 × 執行時間**計費，不用管機器但閒置著開 2 個任務也會一直算錢；EC2 啟動類型按**你開的 EC2 機器**收費（塞不滿也照算，所以要靠排得密才划算）。ECR 按**儲存的映像容量**＋跨區／對外的資料傳輸收費，所以**定期清掉舊映像**（可設生命週期政策）能省錢。練習完記得把服務 desired count 設 0 並刪掉服務，再刪掉測試叢集與 ECR 倉庫。
 
 </Cost>
 

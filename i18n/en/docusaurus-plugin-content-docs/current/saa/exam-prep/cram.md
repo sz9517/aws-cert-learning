@@ -18,7 +18,7 @@ SAA-C03 is almost all **scenario-based selection**: you get a business scenario 
 | **D1 Design Secure Architectures** | **30%** | Least privilege, encrypt in transit and at rest, use roles not keys, layered network defense |
 | **D2 Design Resilient (Highly Available) Architectures** | **26%** | Span multiple AZs to kill single points of failure, auto scale, decouple, self-heal |
 | **D3 Design High-Performing Architectures** | **24%** | Right service for the job, add caching, scale horizontally, pick by load pattern |
-| **D4 Design Cost-Optimized Architectures** | **18%** | Commit for discounts, move cold data down tiers, prefer managed and free endpoints |
+| **D4 Design Cost-Optimized Architectures** | **20%** | Commit for discounts, move cold data down tiers, prefer managed and free endpoints |
 
 :::info[Weight equals time allocation]
 D1 Security has the highest weight (30%) and the best payoff — when reviewing, lock in IAM, encryption, and VPC security first so you do not drop points.
@@ -34,7 +34,7 @@ This is the one table most worth memorizing. **When you see the word on the left
 | **LEAST operational overhead** | Go fully managed/serverless: Lambda, Fargate, Aurora Serverless, S3, SQS, managed services — stop babysitting servers |
 | **HIGHLY available / fault-tolerant** | Multiple AZs, Multi-AZ, Auto Scaling, ELB, decoupling; eliminate single-AZ, single-instance answers first |
 | **MOST secure / MOST restrictive** | Least privilege, roles over long-term keys, encryption (KMS), private subnets, tighten Security Group/NACL |
-| **real-time / streaming** | Kinesis (replayable), stream processing; if it needs ordering or replay it is not SQS/SNS |
+| **real-time / streaming** | Kinesis (replayable), stream processing; if it needs replay it is not SQS, but for ordering alone SQS FIFO works |
 | **lowest latency** | Get close to users: CloudFront, Global Accelerator, edge locations, ElastiCache/DAX caching, nearest Region |
 | **decouple** | SQS (queue) or SNS (fan-out); turn synchronous calls into asynchronous messages |
 | **disaster recovery** | Cross-Region: Backup & Restore → Pilot Light → Warm Standby → Multi-Site, pick a pricier tier as RTO/RPO must drop lower |
@@ -49,7 +49,7 @@ This is the one table most worth memorizing. **When you see the word on the left
 For each pair, just remember the **one deciding line**.
 
 **High availability vs read scaling**
-- **Multi-AZ**: synchronous replica in another AZ, automatic failover if the primary dies — tests **high availability/fault tolerance**, does not offload read traffic.
+- **Multi-AZ**: synchronous replica in another AZ, automatic failover if the primary dies — tests **high availability/fault tolerance**, does not offload read traffic (except a Multi-AZ DB cluster, which has 2 readable standbys).
 - **Read Replica**: asynchronous replica that offloads **read** traffic — tests **scaling read performance**. See "improve availability" → Multi-AZ; see "too many reads, relieve the primary" → Read Replica.
 
 **Load balancers: ALB vs NLB**
@@ -79,8 +79,8 @@ For each pair, just remember the **one deciding line**.
 - **Aurora**: AWS high-performance relational engine, MySQL/PostgreSQL-compatible, higher performance and availability — tests **relational but needs more performance/availability**.
 - **DynamoDB**: fully managed NoSQL, single-digit millisecond, unlimited scale — tests **NoSQL, key-value, massive scale, serverless**.
 
-**Caching: ElastiCache Redis vs Memcached vs DAX**
-- **Redis**: supports persistence, replication, sorting, Pub/Sub — tests **advanced features, highly available cache**.
+**Caching: ElastiCache Valkey/Redis OSS vs Memcached vs DAX**
+- **Valkey/Redis OSS** (formerly ElastiCache for Redis): supports persistence, replication, sorting, Pub/Sub — tests **advanced features, highly available cache**.
 - **Memcached**: simple, multi-threaded, easy to scale horizontally — tests **simple, shardable cache**.
 - **DAX**: a cache built **specifically for DynamoDB**, turns milliseconds into microseconds — if the question mentions speeding up DynamoDB reads, pick it.
 
@@ -107,7 +107,7 @@ For each pair, just remember the **one deciding line**.
 
 **Security bonus points (one line each)**
 - **STS AssumeRole / cross-account**: cross-account access works by **assuming a role** for temporary credentials — do not spread long-term keys.
-- **KMS envelope encryption**: encrypt data with a data key, then encrypt the data key with the master key (CMK) — the standard way to encrypt large volumes of data.
+- **KMS envelope encryption**: encrypt data with a data key, then encrypt the data key with a KMS key (formerly called a customer master key, CMK) — the standard way to encrypt large volumes of data.
 - **WAF vs Shield**: **WAF** blocks Layer 7 application attacks (SQL injection, XSS, rule-based filtering); **Shield** blocks DDoS (Standard is free and automatic, Advanced is paid and enhanced).
 
 ## Exam-taking tactics

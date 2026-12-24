@@ -45,20 +45,20 @@ Not sure what an acronym means? Look it up here. Format: **Acronym ｜ Full name
 | **Route 53** | — | AWS DNS service that resolves domain names to resources and supports many routing policies. |
 | **RPO** | Recovery Point Objective | How much "data" (a length of time) you can afford to lose. |
 | **RTO** | Recovery Time Objective | How long you can afford to be "down". |
-| **Multi-AZ** | — | Synchronous standby across AZs with automatic failover; for HA (does not serve reads). |
+| **Multi-AZ** | — | Synchronous standby across AZs with automatic failover; for HA (does not serve reads, except in a Multi-AZ DB cluster, whose 2 standbys are readable). |
 | **Read Replica** | — | An asynchronous, optionally cross-Region read-only copy used to offload reads (not an HA solution). |
 | **CRR** | Cross-Region Replication | S3 automatic replication across Regions for off-site DR. |
-| **EFS** | Elastic File System | A file system mountable/shared across multiple AZs (whereas EBS is tied to a single AZ). |
+| **EFS** | Elastic File System | A file system mountable/shared across multiple AZs (whereas EBS is tied to a single AZ by default). |
 
 ## Domain 3: High-Performing Architectures
 
 | Acronym / term | Full name | Plain explanation |
 | --- | --- | --- |
 | **EC2** | Elastic Compute Cloud | Virtual servers; rent a whole machine — pick it for full OS control / long-running work. |
-| **Lambda** | AWS Lambda | Serverless compute, event-triggered, billed per runtime ms, 15-minute max per run. |
+| **Lambda** | AWS Lambda | Serverless compute, event-triggered, billed per runtime ms, 30-minute max per run (older material says 15). |
 | **Fargate** | AWS Fargate | Serverless container engine; run ECS/EKS without managing the underlying EC2 nodes. |
 | **ECS / EKS** | Elastic Container Service / Elastic Kubernetes Service | AWS container orchestration services (EKS is managed Kubernetes). |
-| **Placement Group** | — | Instance placement strategy; cluster packs one rack for ultra-low latency, used for HPC. |
+| **Placement Group** | — | Instance placement strategy; cluster packs instances close together in one AZ for ultra-low latency, used for HPC. |
 | **EBS** | Elastic Block Store | Persistent block storage; gp3 balanced, io2 highest IOPS, st1 throughput, sc1 cold. |
 | **Instance Store** | — | Physically attached scratch disk; extremely high IOPS but wiped on stop (not persistent). |
 | **FSx** | Amazon FSx | Managed file-system family; for Windows uses SMB, for Lustre serves HPC high throughput. |
@@ -66,7 +66,7 @@ Not sure what an acronym means? Look it up here. Format: **Acronym ｜ Full name
 | **Aurora** | Amazon Aurora | MySQL/PostgreSQL-compatible, several times RDS performance, storage auto-scales. |
 | **DynamoDB** | Amazon DynamoDB | Serverless NoSQL with single-digit ms latency and near-unlimited scale. |
 | **DAX** | DynamoDB Accelerator | A microsecond in-memory cache purpose-built for DynamoDB. |
-| **ElastiCache** | Amazon ElastiCache | Managed in-memory cache; Redis is feature-rich/persistent, Memcached is simple multi-threaded. |
+| **ElastiCache** | Amazon ElastiCache | Managed in-memory cache; Valkey/Redis OSS is feature-rich/persistent, Memcached is simple multi-threaded. |
 | **CloudFront** | — | CDN that caches content at edge locations to speed up global access. |
 | **Global Accelerator** | — | Uses the AWS backbone + anycast static IPs to speed the connection path; great for non-HTTP TCP/UDP. |
 | **Kinesis Data Streams** | — | Real-time streaming; multiple consumers read the same data, replayable, scales with shards. |
@@ -91,13 +91,13 @@ Not sure what an acronym means? Look it up here. Format: **Acronym ｜ Full name
 | **Lifecycle** | Lifecycle policy | Auto-transitions objects to cheaper classes or expires (deletes) them. |
 | **Cost Explorer** | — | Visualize spending trends and find the costliest services. |
 | **Budgets** | AWS Budgets | Set cost/usage thresholds that alert when exceeded (forecasted budgets supported). |
-| **CUR** | Cost and Usage Report | The most granular line-item billing data, exported to S3 for analysis. |
+| **CUR** | Cost and Usage Report | The most granular line-item billing data, now exported by AWS Data Exports (CUR 2.0) to S3 for analysis. |
 | **Cost Allocation Tags** | — | Split costs to departments/projects via tags (must be activated first). |
 | **Consolidated Billing** | — | One bill across an Organization; volume discounts aggregate and RI/SP are shared. |
 | **Cost Anomaly Detection** | — | Uses machine learning to flag abnormal spending spikes automatically. |
 | **Aurora Serverless v2** | — | Aurora that auto-scales by usage; good for variable/intermittent load. |
 | **NAT Gateway** | — | Lets private subnets reach out; per-hour plus per-GB processing fee, costly at high volume. |
-| **VPC Endpoint** | — | Gateway Endpoint reaches S3/DynamoDB for free, skipping NAT and transfer fees. |
+| **VPC Endpoint** | — | Gateway Endpoint reaches S3/DynamoDB for free, skipping the NAT processing fee. |
 | **Direct Connect** | — | A dedicated line to AWS; high upfront cost but cheaper long-term at high volume with lower transfer fees. |
 | **Right-Sizing** | — | Adjust oversized/idle resources to the right size; find them with Compute Optimizer/Trusted Advisor. |
 
@@ -122,7 +122,7 @@ Not sure what an acronym means? Look it up here. Format: **Acronym ｜ Full name
 | **SigV4 signing** | Signature Version 4 | The standard signing process for AWS API requests; it signs requests with your keys to verify identity and prevent tampering. |
 | **Presigned URL** | — | A time-limited, signed link that lets someone without AWS credentials upload or download a specific S3 object. |
 | **STS AssumeRole** | Security Token Service AssumeRole | Assume a role to obtain a set of temporary credentials, used for cross-account access or short-lived authorization. |
-| **Envelope Encryption** | — | Encrypt data with a data key, then encrypt that data key with a KMS master key, balancing performance and security. |
+| **Envelope Encryption** | — | Encrypt data with a data key, then encrypt that data key with a KMS key (formerly called a customer master key, CMK), balancing performance and security. |
 | **Data Key** | — | A key generated by KMS that actually encrypts/decrypts data; its encrypted form is usually stored alongside the ciphertext. |
 | **Secrets Manager vs Parameter Store** | — | Both store config/secrets; Secrets Manager supports automatic rotation and charges per secret, while Parameter Store standard parameters are free and fit general config. |
 | **Change Set** | CloudFormation Change Set | Previews which resources a stack update will add/modify/delete before you execute it. |

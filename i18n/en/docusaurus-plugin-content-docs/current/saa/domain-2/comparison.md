@@ -51,10 +51,10 @@ HA questions are almost always about **trade-offs in selection**: options that a
 |---|---|---|---|
 | Main purpose | **High availability (automatic failover)** | **Read scaling** | **Disaster recovery / local reads** |
 | Replication | Synchronous | Asynchronous | Asynchronous (cross-Region) |
-| Readable normally | **No** (standby, serves no reads) | **Yes** (replica is readable) | Yes (replica is readable) |
+| Readable normally | **No** (standby, serves no reads; exception: a Multi-AZ DB **cluster** has 2 readable standbys) | **Yes** (replica is readable) | Yes (replica is readable) |
 | On primary failure | **Automatic** failover to standby | Does not take over automatically (manual promote) | Manual promote (for DR) |
 
-**How to choose on the exam**: "**automatic failover** on primary failure, minimize downtime" → **Multi-AZ**; "too many **read-only queries** slowing the primary" → **Read Replica**; "**cross-Region disaster recovery**" → Cross-Region Replication. Common trap: a Multi-AZ standby **does not serve reads** in normal operation.
+**How to choose on the exam**: "**automatic failover** on primary failure, minimize downtime" → **Multi-AZ**; "too many **read-only queries** slowing the primary" → **Read Replica**; "**cross-Region disaster recovery**" → Cross-Region Replication. Common trap: the standby of a Multi-AZ instance deployment **does not serve reads** in normal operation.
 
 ## 5. The four disaster-recovery strategies (RPO/RTO vs cost)
 

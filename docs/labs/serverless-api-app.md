@@ -5,7 +5,7 @@ title: 實驗 6：無伺服器 API（Lambda + API Gateway + DynamoDB）
 
 # 實驗 6：蓋一個無伺服器待辦事項 API（Lambda + API Gateway + DynamoDB）
 
-> 這個實驗把 **DVA（開發人員）** 最核心的三件事串起來做一次：**API Gateway 收 HTTP 請求 → Lambda 跑你的程式 → DynamoDB 存資料**。全程**不碰任何伺服器**、不用管作業系統、不用管擴充——這就是「無伺服器（Serverless）」的手感。做完你會有一個真的能用 `curl` 打的待辦事項 API。全程走免費額度，做完記得清理。
+> 這個實驗把 **DVA（開發人員）** 最核心的三件事串起來做一次：**API Gateway 收 HTTP 請求 → Lambda 跑你的程式 → DynamoDB 存資料**。全程**不碰任何伺服器**、不用管作業系統、不用管擴充——這就是「無伺服器（Serverless）」的手感。做完你會有一個真的能用 `curl` 打的待辦事項 API。全程幾乎不花錢，做完記得清理。
 
 <Vocab title="📌 先認識這篇會出現的名詞（完全沒碰過也能懂）">
 
@@ -14,7 +14,7 @@ title: 實驗 6：無伺服器 API（Lambda + API Gateway + DynamoDB）
 - **API Gateway（HTTP API）**：幫你的 Lambda 開一個對外的網址（Endpoint），把外面的 HTTP 請求轉給 Lambda。
 - **DynamoDB**：AWS 全代管的 NoSQL 資料庫，用「資料表（Table）＋主鍵（Primary Key）」存資料，天生會自動擴充。
 - **執行角色（Execution Role）**：Lambda 跑的時候「扮演」的 IAM 角色，決定這支函式**能碰哪些 AWS 服務**。沒給 DynamoDB 權限，函式就讀不到／寫不到資料表。
-- **代理整合（Proxy Integration）**：API Gateway 把「整包請求」原封不動丟給 Lambda，也要求 Lambda 回「特定格式的 JSON」。格式回錯就會 500。
+- **代理整合（Proxy Integration）**：API Gateway 把「整包請求」原封不動丟給 Lambda，Lambda 再回「特定格式的 JSON」（狀態碼、標頭、內容）。格式回錯就會 500。
 
 </Vocab>
 
@@ -27,7 +27,7 @@ title: 實驗 6：無伺服器 API（Lambda + API Gateway + DynamoDB）
 
 - 有一個 AWS 帳號，而且已經**設好帳單告警（Billing Alarm）**，花超過門檻會收到通知。
 - 知道怎麼在主控台切換**區域（Region）**。建議整篇固定在同一個區域（例如「亞太區域（東京）ap-northeast-1」），比較不會找不到自己開的資源。
-- 看得懂一點點 Node.js 或 Python 皆可（本篇用 Node.js 20，程式很短，照抄即可）。
+- 看得懂一點點 Node.js 或 Python 皆可（本篇用 Node.js 24，程式很短，照抄即可）。
 
 這些是你的安全網，尤其帳單告警，務必先設好。
 :::
@@ -87,7 +87,7 @@ title: 實驗 6：無伺服器 API（Lambda + API Gateway + DynamoDB）
 1. 主控台搜尋 `Lambda` → 進入 Lambda → **建立函式（Create function）**。
 2. 選 **從頭開始撰寫（Author from scratch）**。
 3. **函式名稱（Function name）** 填 `todo-api`。
-4. **執行階段（Runtime）** 選 **Node.js 20.x**。
+4. **執行階段（Runtime）** 選 **Node.js 24.x**。
 5. 其他維持**預設** → **建立函式**。（這一步 AWS 會順手幫你建一個基本的執行角色，我們下一步再補 DynamoDB 權限。）
 6. 建立後，在下方 **程式碼原始碼（Code source）** 區塊把 `index.mjs` 的內容整段換成下面這段，然後按 **部署（Deploy）**：
 
@@ -133,7 +133,7 @@ export const handler = async (event) => {
   }
 };
 
-// Lambda proxy 整合要求：一定要回這個固定格式，body 必須是「字串」
+// Lambda proxy 整合的標準回應格式，body 必須是「字串」
 function reply(statusCode, data) {
   return {
     statusCode,
@@ -146,8 +146,8 @@ function reply(statusCode, data) {
 :::info[🤔 為什麼這樣做：程式在做什麼、為什麼長這樣]
 - **為什麼用 `DynamoDBDocumentClient`（Document Client）？** 它讓你直接用普通的 JavaScript 物件（`{ id, task, done }`）存取 DynamoDB，不用自己手寫 `{ "S": "..." }` 那種型別標註格式，程式乾淨很多。
 - **為什麼看 `event.requestContext.http.method` 來分流？** 因為我們用的是 HTTP API 的代理整合，請求方法藏在這個欄位裡。用它判斷是 `GET` 還是 `POST`，一支函式就能處理兩種動作。
-- **為什麼回傳要包成 `{ statusCode, headers, body }`、而且 `body` 要 `JSON.stringify`？** 這是 **Lambda proxy 整合的硬性格式**。API Gateway 期待 Lambda 回這個形狀，`body` 必須是**字串**；直接 `return item`（回一個物件）會讓 API Gateway 不知道怎麼翻譯，前端拿到 500。
-- **為什麼 `AWS SDK` 不用自己裝？** Node.js 20 的 Lambda 執行階段**內建** AWS SDK v3（`@aws-sdk/*`），所以直接 `import` 就能用，不必打包 `node_modules`。
+- **為什麼回傳要包成 `{ statusCode, headers, body }`、而且 `body` 要 `JSON.stringify`？** 這是 **Lambda proxy 整合的標準格式**，`body` 必須是**字串**；回了 `statusCode` 卻把物件直接當 `body`，前端會拿到 500。HTTP API 比較寬鬆：直接 `return item`（回一個物件）會被當成 `200` 的 JSON 回應，只是沒辦法自訂狀態碼（例如 `201`）；同樣的寫法換到 REST API 就會回 502。
+- **為什麼 `AWS SDK` 不用自己裝？** Node.js 24 的 Lambda 執行階段**內建** AWS SDK v3（`@aws-sdk/*`），所以直接 `import` 就能用，不必打包 `node_modules`。
 
 **預期會看到**：按 **部署（Deploy）** 後，程式碼區塊上方會出現綠色的「成功更新函式 todo-api」提示。此時函式已經有程式，但**還不能碰 DynamoDB**（下一步補權限）。
 :::
@@ -200,7 +200,7 @@ function reply(statusCode, data) {
 
 :::info[🤔 為什麼這樣做：路由與 $default 階段]
 - **為什麼要定義 `/items` 的 GET 與 POST 兩條路由？** HTTP API 用「方法＋路徑」決定哪個請求交給哪個整合。我們把這兩條都指到同一個 `todo-api`，由函式內部用方法分流，所以一支 Lambda 就撐起整個 API。
-- **為什麼選 HTTP API 的 Lambda 整合？** 這種整合預設就是 **Lambda proxy 整合**——API Gateway 把整包請求丟給 Lambda、也要求 Lambda 回固定格式（就是步驟二那個 `reply()`），設定最少、最適合入門。
+- **為什麼選 HTTP API 的 Lambda 整合？** 這種整合預設就是 **Lambda proxy 整合**——API Gateway 把整包請求丟給 Lambda、再把 Lambda 的回應（就是步驟二那個 `reply()` 的格式）傳回去，設定最少、最適合入門。
 - **`$default` 階段是什麼？** 階段（Stage）是 API 的一個「已部署版本的入口」。HTTP API 的 `$default` 會**自動部署**你的變更，不用每次手動按部署，練習最省事。
 
 **預期會看到**：API 清單出現 `todo-http-api`；詳細頁有一條可複製的 **叫用 URL**；路由頁列著 `GET /items` 與 `POST /items` 兩條，各自掛著 `todo-api`。
@@ -243,8 +243,8 @@ curl "你的叫用URL/items"
 
 :::warning[🚑 常踩雷（這幾個新手幾乎都中過）]
 - **執行角色缺 DynamoDB 權限 → AccessDenied**：漏做步驟三，或政策寫錯資料表名／區域／帳號 ID。症狀是 `curl` 回 `500`，到 CloudWatch Logs 看會寫 `AccessDeniedException: User ... is not authorized to perform: dynamodb:PutItem`。解法：回步驟三確認那條內嵌政策的 `Action` 與 `Resource` 都對。
-- **Lambda proxy 整合回傳格式錯**：函式直接 `return { items }`（回一個普通物件）而不是 `{ statusCode, headers, body }`，或忘了對 `body` 做 `JSON.stringify`。症狀是 `curl` 收到 `500`「Internal Server Error」。務必用步驟二那個 `reply()` 的格式，`body` 一定是**字串**。
-- **CORS（瀏覽器打才會中）**：用 `curl` 測不會遇到，但從**網頁前端**（不同網域）呼叫時，瀏覽器會先發 `OPTIONS` 預檢、檢查 CORS 標頭，沒設就被擋。解法：到 HTTP API 的 **CORS** 設定頁，把 **Access-Control-Allow-Origin** 設為你的前端網域（練習可先用 `*`）、允許 `GET, POST, OPTIONS`。
+- **Lambda proxy 整合回傳格式錯**：函式回了 `statusCode`，卻忘了對 `body` 做 `JSON.stringify`。症狀是 `curl` 收到 `500`「Internal Server Error」。直接 `return { items }`（回一個普通物件）在 HTTP API 不會出錯，但狀態碼一律是 `200`，換成 REST API 則會回 `502`。務必用步驟二那個 `reply()` 的格式，`body` 一定是**字串**。
+- **CORS（瀏覽器打才會中）**：用 `curl` 測不會遇到，但從**網頁前端**（不同網域）呼叫時，瀏覽器會先發 `OPTIONS` 預檢、檢查 CORS 標頭，沒設就被擋。解法：到 HTTP API 的 **CORS** 設定頁，把 **Access-Control-Allow-Origin** 設為你的前端網域（練習可先用 `*`）、允許 `GET, POST, OPTIONS`，**Access-Control-Allow-Headers** 填 `content-type`（前端送 JSON 時，預檢會檢查這個標頭）。
 - **資料表計費模式選錯**：把 **容量模式** 留在 **佈建（Provisioned）** 又估太低，測試時可能被限流（`ProvisionedThroughputExceededException`）；估太高則白白付費。練習一律選 **隨需（On-demand）**，沒流量幾乎不花錢。
 - **叫用 URL 多了結尾斜線或路徑拼錯**：打成 `.../items/` 或忘了 `/items`，會回 `404 Not Found`。URL 結尾不要多斜線，路徑要和路由設定的 `/items` 完全一致。
 - **忘了按「部署（Deploy）」**：在 Lambda 編輯器改完程式沒按 Deploy，打 API 還是跑舊程式。改完一定按 Deploy。
@@ -263,15 +263,16 @@ curl "你的叫用URL/items"
 **2. 刪掉 Lambda 函式**
 - 進 `Lambda` → 勾選 `todo-api` → **動作（Actions） › 刪除（Delete）** → 確認。
 - （函式連帶的執行角色可留可刪；想乾淨就到 IAM 把那個 `todo-api-role-xxxx` 一起刪掉，它本身免費。）
+- 函式的日誌不會跟著刪掉：到 `CloudWatch` → **日誌群組（Log groups）** 刪掉 `/aws/lambda/todo-api`，不然日誌會一直保留、持續計入儲存量。
 
 **3. 刪掉 DynamoDB 資料表**
-- 進 `DynamoDB` → **資料表（Tables）** → 勾選 `todo-items` → **刪除（Delete）** → 依指示確認（可取消勾選建立備份）。
+- 進 `DynamoDB` → **資料表（Tables）** → 勾選 `todo-items` → **刪除（Delete）** → 依指示確認（不要勾選建立備份，備份會另外計費）。
 - 刪掉資料表會連同裡面的資料一起清除。
 :::
 
 <Cost title="💰 成本提醒">
 
-這篇用到的三個服務都非常省：**Lambda** 有每月百萬次免費叫用、**API Gateway（HTTP API）** 與 **DynamoDB 隨需** 都有免費額度，照步驟做、做完清理，這個練習基本上不會產生費用。真正會中招的是**忘了刪資源**——尤其 DynamoDB 資料表只要存在就可能持續計入儲存量。記住：**資源開了就要記得關。**
+這篇用到的三個服務都非常省：**Lambda** 有每月百萬次免費叫用、**DynamoDB** 有 25 GB 免費儲存；**API Gateway（HTTP API）** 與 **DynamoDB 隨需** 的請求按次計費（API Gateway 的 12 個月免費額度只給 2025-07-15 前建立的帳號，新帳號由抵用金支付），測試幾次的費用趨近於零。照步驟做、做完清理，這個練習幾乎不花錢。真正會中招的是**忘了刪資源**——尤其 DynamoDB 資料表只要存在就可能持續計入儲存量。記住：**資源開了就要記得關。**
 
 </Cost>
 
@@ -283,7 +284,7 @@ DVA（開發人員）反覆在考「無伺服器三件套」怎麼搭、權責�
 
 - **「要做一個低流量、免管機器的 HTTP API」→ 答案通常是 API Gateway + Lambda + DynamoDB**，而不是「開一台 EC2 自己架」。看到選項強調「不想管伺服器、按用量付費、自動擴充」，往往就是指向這套。
 - **Lambda 要存取其他 AWS 服務（DynamoDB、S3…）→ 靠執行角色授權**，不是把金鑰寫進程式或環境變數；題目出現 AccessDenied，第一個要想的就是「執行角色權限不足」。
-- **Lambda proxy 整合的回傳一定是 `{ statusCode, headers, body }`、`body` 為字串**，這是考題與實作都愛考的細節。
+- **Lambda proxy 整合的標準回傳是 `{ statusCode, headers, body }`、`body` 為字串**（REST API 回錯格式會得到 `502`），這是考題與實作都愛考的細節。
 - **DynamoDB 隨需 vs 佈建**：題目若強調「流量不可預測、不想預估容量」，選隨需；強調「流量穩定、要省長期成本」才考慮佈建。
 
 把直覺練成反射：**無伺服器 API＝API Gateway 收、Lambda 算、DynamoDB 存；服務存服務靠執行角色。**

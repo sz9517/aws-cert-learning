@@ -140,9 +140,9 @@ Policy 的「附加方式」有兩種，考試和實務都愛比：
 
 ### 為什麼不要用 root 做日常操作？
 
-**Root 使用者**是用 email 建帳號時那個「萬能帳號」，權限無法被 IAM 限制、也**無法縮小**。它能改帳單、關帳號、刪任何東西。日常用它＝天天把萬能鑰匙帶在身上，一旦外洩無可挽回，而且它做的事你很難用一般權限機制擋下來。
+**Root 使用者**是用 email 建帳號時那個「萬能帳號」，權限無法被 IAM 限制、也**無法縮小**（例外：組織成員帳號的 root 會受 SCP 限制）。它能改帳單、關帳號、刪任何東西。日常用它＝天天把萬能鑰匙帶在身上，一旦外洩無可挽回，而且它做的事你很難用一般權限機制擋下來。
 
-正確做法：**建帳號後立刻幫 root 開 MFA、把它鎖進抽屜**，日常改用 IAM 身分（最好是 SSO 的臨時憑證）。只有極少數**只有 root 能做**的操作（如關閉帳號、改帳號名稱、某些帳務設定）才臨時動用它。
+正確做法：**建帳號後立刻幫 root 開 MFA、把它鎖進抽屜**，日常改用 IAM 身分（最好是 SSO 的臨時憑證）。只有極少數**只有 root 能做**的操作（如關閉帳號、改 root 密碼、某些帳務設定）才臨時動用它。
 
 ## 政策評估邏輯：為什麼「明確 Deny」永遠勝出？
 
@@ -246,11 +246,11 @@ aws iam put-role-policy \
   --policy-document file://permission-policy.json
 ```
 
-**預期結果**：`create-role` 會回傳一段 JSON，裡面有角色的 `Arn`（像 `arn:aws:iam::111122223333:role/ec2-s3-readonly`）與 `RoleId`。`put-role-policy` 成功時**不印任何東西、結束代碼為 0**（AWS CLI 的慣例：無聲即成功）。之後把這個角色掛到 EC2，該機器就**只能讀 `my-company-reports` 這一個貯體**，連列出其他貯體都會是 `AccessDenied`——這正是最小權限該有的樣子。
+**預期結果**：`create-role` 會回傳一段 JSON，裡面有角色的 `Arn`（像 `arn:aws:iam::111122223333:role/ec2-s3-readonly`）與 `RoleId`。`put-role-policy` 成功時**不印任何東西、結束代碼為 0**（AWS CLI 的慣例：無聲即成功）。之後把這個角色掛到 EC2（用 CLI 建的角色要先以 `create-instance-profile`、`add-role-to-instance-profile` 包成執行個體設定檔才掛得上），該機器就**只能讀 `my-company-reports` 這一個貯體**，連列出其他貯體都會是 `AccessDenied`——這正是最小權限該有的樣子。
 
 <Cost>
 
-IAM、Role、Policy **本身完全免費**。但這個練習會開到 EC2（可能計費）。練習完記得把測試用的 EC2 **終止（Terminate）**，並善用**免費方案（Free Tier）** 的 `t2.micro`，避免月底帳單嚇到。
+IAM、Role、Policy **本身完全免費**。但這個練習會開到 EC2（可能計費）。練習完記得把測試用的 EC2 **終止（Terminate）**，並善用**免費方案（Free Tier）** 標示可用的機型（如 `t3.micro`；2025-07-15 起建立的新帳號是從贈送的抵用金扣），避免月底帳單嚇到。
 
 </Cost>
 

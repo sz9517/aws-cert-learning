@@ -83,11 +83,11 @@ HTML
 
 7. 主控台搜尋 `CloudFront` → **建立發佈（Create distribution）**。
 8. **來源網域（Origin domain）**：從清單選你剛建的 S3 貯體。
-9. **來源存取（Origin access）**：選 **Origin access control settings（OAC）** → 按 **Create control setting** 建立一組 OAC → 套用。
-10. 建立後，CloudFront 會提示你**貯體政策需要更新**，好讓這組 OAC 能讀取貯體。點 **Copy policy（複製政策）**，到 S3 貯體的 **權限（Permissions）› 貯體政策（Bucket policy）** 貼上並儲存。重點：**貯體的「封鎖公開存取」仍然維持開啟**，這段政策只放行 CloudFront。
+9. **來源存取（Origin access）**：選 **Origin access control settings（OAC）** → 按 **Create control setting** 建立一組 OAC → 套用。如果建立畫面沒有這一欄（新版流程），選好 S3 貯體後保留「允許 CloudFront 存取私有貯體」的預設值，OAC 會自動建好。
+10. 第 13 步建立發佈之後，CloudFront 會提示你**貯體政策需要更新**，好讓這組 OAC 能讀取貯體。點 **Copy policy（複製政策）**，到 S3 貯體的 **權限（Permissions）› 貯體政策（Bucket policy）** 貼上並儲存（新版流程會自動更新政策，到這裡確認它在就好）。重點：**貯體的「封鎖公開存取」仍然維持開啟**，這段政策只放行 CloudFront。
 11. **檢視器協定政策（Viewer protocol policy）**：選 `Redirect HTTP to HTTPS`，讓邊緣節點強制走 HTTPS。
-12. **預設根物件（Default root object）**：填 `index.html`。這樣使用者打開網域根路徑時會自動顯示首頁。
-13. 其他維持預設 → **建立發佈（Create distribution）**。建立後狀態要等它從部署中變成可用（通常幾分鐘）。
+12. **預設根物件（Default root object）**：填 `index.html`。這樣使用者打開網域根路徑時會自動顯示首頁。建立畫面沒有這一欄的話，建好後到發佈的 **General › Settings › Edit** 補填。
+13. **WAF** 安全保護選**不啟用**（隨用隨付時啟用會另外計費，這個練習用不到），其他維持預設 → **建立發佈（Create distribution）**。建立後狀態要等它從部署中變成可用（通常幾分鐘）。
 
 :::note[👀 這一步你會看到什麼]
 剛建好時，發佈的 **「上次修改（Last modified）」會顯示「Deploying（部署中）」**，這代表設定正在同步到全球各邊緣節點。等個幾分鐘重新整理，狀態會變成一個時間戳記（代表部署完成、可用了）。**部署中就先去開網頁，很可能看到 403／舊狀態，這是正常的——等它跑完再測。**
@@ -133,7 +133,7 @@ aws cloudfront get-distribution --id <你的發佈ID>
 
 - **把貯體設成「公開」而不是用 OAC**：為了圖快把貯體開公開，網頁是看得到，但你就埋了一顆外洩地雷，而且考試會判你錯。正解永遠是**貯體維持封鎖公開存取 + OAC**，只讓 CloudFront 讀。做完記得回頭確認貯體的「封鎖所有公開存取」還是 On。
 - **ACM 憑證沒在 `us-east-1` 申請**：之後要掛自己的網域時，憑證若申請在東京等其他區域，CloudFront 的下拉選單**根本選不到**它。憑證一律在 `us-east-1`（北維吉尼亞）申請，記住 CloudFront 是全球服務、只從這個區域讀憑證。
-- **改了檔案卻看到舊版（快取沒失效）**：你重新上傳了 `index.html`，但打開網頁還是舊內容——因為邊緣節點手上那份快取還在有效期內（TTL 沒到）。要立刻看到新版，得去發佈的 **Invalidations（失效）** 建立一筆 `/*` 失效，把快取清掉；或在測試時用查詢字串（如 `?v=2`）繞過快取。
+- **改了檔案卻看到舊版（快取沒失效）**：你重新上傳了 `index.html`，但打開網頁還是舊內容——因為邊緣節點手上那份快取還在有效期內（TTL 沒到）。要立刻看到新版，得去發佈的 **Invalidations（失效）** 建立一筆 `/*` 失效，把快取清掉。在網址後面加查詢字串（如 `?v=2`）沒有用，因為 S3 來源預設的快取政策（CachingOptimized）不會把查詢字串算進快取鍵。
 - **以為一改就馬上全球生效**：不管是改發佈設定、還是建立失效，CloudFront 都要**幾分鐘把變更推到全球邊緣節點**才算數。看到狀態「Deploying」就先等一下，別反覆重試或以為壞掉了——它只是還在部署。
 :::
 

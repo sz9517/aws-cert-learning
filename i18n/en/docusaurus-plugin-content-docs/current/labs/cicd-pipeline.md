@@ -85,7 +85,7 @@ version: 0.2
 phases:
   install:
     runtime-versions:
-      nodejs: 20
+      nodejs: 22
     commands:
       - echo "install phase started"
   build:
@@ -140,15 +140,15 @@ We deliberately **create only the CodeBuild project first**, instead of standing
 
 ### Step 3: Create CodePipeline, chaining Source -> Build -> Deploy
 
-1. In the console, search `CodePipeline` -> **Create pipeline**.
+1. In the console, search `CodePipeline` -> **Create pipeline** -> choose **Build custom pipeline**.
 2. **Pipeline name**: enter `cicd-lab-pipeline`.
 3. **Service role**: choose **New service role** and let it create one (note the name).
 4. **Artifact store**: let it use the **default** and auto-create an S3 bucket for artifacts (the name looks like `codepipeline-ap-northeast-1-xxxx` — note it, you will delete it during cleanup).
 5. **Source stage**:
-   - Pick **GitHub** as the source provider, connect to your repo, and select branch `main`.
+   - Pick **GitHub (via GitHub App)** as the source provider, create a connection to your repo, and select branch `main`.
    - Leave the trigger at the default (fire on every new commit).
 6. **Build stage**:
-   - Pick **AWS CodeBuild** as the build provider, and select the `cicd-lab-build` project from Step 2.
+   - Pick **AWS CodeBuild** as the build provider, and select the `cicd-lab-build` project from Step 2. Skip the **test stage** that comes next; you don't need it this time.
 7. **Deploy stage**:
    - Pick a target to deploy to. The simplest demo is **Amazon S3** (deploy as a static website): pick an S3 bucket you have prepared to serve the site, and tick "Extract file before deploy".
    - (If your target is EC2/ECS, switch the provider to **CodeDeploy** and friends; the concept is the same: ship the Build artifact to the target.)
@@ -237,7 +237,7 @@ Be sure to delete everything you created, in this order:
 
 <Cost title="💰 Cost note">
 
-CodePipeline is billed monthly per "active pipeline" (the first pipeline each month usually has a free allowance); CodeBuild is billed per build minute (with a monthly free allowance); the few artifact files sitting in S3 cost next to nothing. What really bites is **a pipeline left undeleted billing month after month**, plus **artifact and site buckets you forgot to clean**. Remember: **if you turn a resource on, remember to turn it off.**
+Pipelines created in the console are now the V2 type, billed by **action execution minutes** (with a monthly free allowance; only the older V1 type charges a monthly fee per "active pipeline"); CodeBuild is billed per build minute (with a monthly free allowance); the few artifact files sitting in S3 cost next to nothing. What really bites is **a pipeline left undeleted** (every later push runs it, and bills you, again), plus **artifact and site buckets you forgot to clean**. Remember: **if you turn a resource on, remember to turn it off.**
 
 </Cost>
 

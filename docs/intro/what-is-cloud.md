@@ -49,7 +49,7 @@ SAA 大多在玩 **IaaS / PaaS** 等級的服務（像 <Term en="Elastic Compute
 
 ## IaaS / PaaS / SaaS 怎麼分、何時用
 
-三種模式的差別，其實就是**「哪些事你自己管、哪些事供應商幫你管」**——越往下，你管得越少、越省事，但能客製的空間也越小。
+三種模式的差別，其實就是「**哪些事你自己管、哪些事供應商幫你管**」——越往下，你管得越少、越省事，但能客製的空間也越小。
 
 <div className="flow"><div className="flow-node">IaaS<br/>你管最多</div><div className="flow-arrow">→</div><div className="flow-node">PaaS<br/>中間</div><div className="flow-arrow">→</div><div className="flow-node">SaaS<br/>你管最少</div></div>
 
@@ -69,10 +69,10 @@ SAA 大多在玩 **IaaS / PaaS** 等級的服務（像 <Term en="Elastic Compute
 
 :::warning[🚑 常踩雷／常見誤解]
 
-- **以為雲端一定比較便宜**：短期、小規模、或「開了忘記關」時，雲端帳單反而可能比自建貴。雲端省的是「初期投入」和「彈性」，不保證總成本最低——用不對、沒關機、選錯規格一樣燒錢。
+- **以為雲端一定比較便宜**：長期穩定滿載、或「開了忘記關」時，雲端帳單反而可能比自建貴。雲端省的是「初期投入」和「彈性」，不保證總成本最低——用不對、沒關機、選錯規格一樣燒錢。
 - **以為上雲就不用管維運／安全**：雲端是「共同責任」。供應商顧機房和底層硬體，但**你的作業系統更新、帳號權限、資料加密、設定不要外洩**，這些還是你自己的責任（IaaS 尤其明顯）。上雲不等於甩鍋。
 - **把 IaaS / PaaS / SaaS 搞混**：記口訣——**I**＝Infrastructure（租機器，自己裝）、**P**＝Platform（租平台，只寫程式）、**S**＝Software（租現成軟體，直接用）。考試常用「誰負責管作業系統？」來區分：要自己管 OS＝IaaS；不用管 OS 但要寫程式＝PaaS；連程式都不用寫＝SaaS。
 
 :::
 
-👉 準備好了就進入第一張證照：[SAA 考試資訊](/saa/exam-info)
+👉 準備好了就往證照前進：[SAA 考試資訊](/saa/exam-info)

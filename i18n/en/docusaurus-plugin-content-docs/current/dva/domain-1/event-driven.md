@@ -117,8 +117,8 @@ When a message keeps failing after many retries (bad format, a permanent downstr
 
 ### Message size limit and idempotency
 
-- **Message size limit is 256 KB**. For anything larger (say sending an image), use the **SQS Extended Client**: store the large payload in S3 and keep only a pointer to S3 in the queue.
-- **Standard queues may deliver duplicates**, and failures trigger retries, so the **consumer must be idempotent**: use a unique key such as the order number or MessageDeduplicationId to first check "have I already processed this one", and skip it if so, to avoid double charges or shipments.
+- **Message size limit is 1 MiB** (older material says 256 KB). For anything larger (say sending an image), use the **SQS Extended Client**: store the large payload in S3 and keep only a pointer to S3 in the queue.
+- **Standard queues may deliver duplicates**, and failures trigger retries, so the **consumer must be idempotent**: use a unique key such as the order number or MessageId to first check "have I already processed this one", and skip it if so, to avoid double charges or shipments.
 
 ## SNS: publish/subscribe and fan-out
 
@@ -145,7 +145,7 @@ When one event must reach several downstreams and each downstream needs **its ow
 :::tip[💡 Exam point: SNS vs SNS+SQS]
 - Just "real-time push, no buffering needed" (such as a mobile notification) → **SNS straight to Lambda / HTTP**.
 - "Broadcast, but each downstream also needs its own buffer and must not lose messages" → **SNS + several SQS (fan-out)**.
-- Remember: **a message SNS pushes is gone if the downstream does not receive it** (Lambda retries, SQS retains), so to guarantee delivery with buffering, put an SQS in the middle.
+- Remember: **SNS retries a failed push only for a while, and then the message is gone** (unless the subscription has a DLQ; Lambda retries, SQS retains), so to guarantee delivery with buffering, put an SQS in the middle.
 :::
 
 ### 🛠️ Hands-on: wire an SNS → SQS fan-out (including the queue permission everyone forgets)
@@ -198,7 +198,7 @@ $ aws sqs receive-message \
 
 EventBridge is smarter than SNS: it is an **event bus** where, once an event arrives, a **rule** matches it by content (source, type, field values) and forwards only the matches to the right **target**. One event can trigger multiple targets.
 
-- **Event pattern matching**: filter with JSON conditions, for example "only order events with `detail.status = FAILED` notify the on-call group". This content-based routing is something SNS cannot do (SNS filtering relies on message attributes and is more basic).
+- **Event pattern matching**: filter with JSON conditions, for example "only order events with `detail.status = FAILED` notify the on-call group". SNS can do only part of this content-based routing (each subscription can have a filter policy on message attributes or the message body, which is more basic).
 - **Scheduled rules**: trigger targets on a schedule with cron or rate expressions, for example run a cleanup Lambda at 2 AM daily. This is a **serverless scheduler** that replaces running cron on your own EC2.
 - **Third-party/SaaS and AWS service events**: many AWS services (S3, CodePipeline, and more) and SaaS products natively emit events to EventBridge, so you do not have to poll.
 
@@ -243,7 +243,7 @@ Having introduced each service, this section lays them **side by side** and spel
 
 - **Why pick it**: one event must notify several downstreams **at the same time** (fan-out), and you need **low-latency, high-throughput push**.
 - **Pros**: one-to-many push, low latency, can push directly to Lambda/SQS/HTTP/Email/SMS; pair it with SQS to get "broadcast with a buffer per downstream".
-- **Cons**: **a pushed message is gone if no one receives it right then** (SNS itself does not retain messages, add SQS for buffering); filtering relies only on message attributes and is **far more basic than EventBridge**, unable to do complex routing by payload field values.
+- **Cons**: **a message that still cannot be delivered after a while of retries is gone** (SNS itself does not retain messages, add SQS for buffering); filtering relies only on each subscription's filter policy (on message attributes or the message body) and is **far more basic than EventBridge**, unable to do complex routing where one rule forwards events to many kinds of AWS targets.
 - **When not to use**: need **complex routing/filtering by event content**, need to **receive native AWS service events (S3, CodePipeline, and more)**, or need **scheduling** → all should use EventBridge; need only one-to-one buffering → SQS is enough, do not add an SNS layer.
 
 ### EventBridge: pros, cons, and when not to use
@@ -322,8 +322,8 @@ SQS, SNS, and EventBridge all have a **free tier** (SQS/SNS one million requests
 - **Visibility timeout too short** → the same record is processed twice. Rule: timeout must be greater than or equal to the longest processing time; when paired with Lambda, make the queue timeout at least 6 times the Lambda timeout.
 - **Consumer not idempotent** → standard queue duplicates or retries cause double charges/shipments. Use a unique key (order number, and so on) to first check "have I processed this one" before processing. **Idempotency is the lifeline of the whole event-driven architecture**, not optional.
 - **No DLQ** → a bad message retries forever and eats throughput. In production, always attach a redrive policy plus a DLQ.
-- **Assuming SNS retains messages** → a pushed message is gone if no downstream receives it, so add an SQS for buffering.
-- **Stuffing a message over 256 KB into SQS** → it is rejected. Put large payloads in S3 and keep only a pointer in the queue (SQS Extended Client).
+- **Assuming SNS retains messages** → a message that still cannot be delivered after a while of retries is gone, so add an SQS for buffering.
+- **Stuffing a message over 1 MiB into SQS** → it is rejected. Put large payloads in S3 and keep only a pointer in the queue (SQS Extended Client).
 - **Forgetting permissions on an SNS → SQS fan-out** → the message is "sent but never lands in SQS". For SNS to deliver into SQS, **that SQS queue's access policy must allow `sqs:SendMessage` for `sns.amazonaws.com`** (typically bound to the SNS topic via `aws:SourceArn`). Create only the subscription without the queue policy and the message is silently dropped, the most common silent failure of fan-out.
 - **Assuming Step Functions Express is exactly-once** → Express is **at-least-once**, the flow may be rerun end to end, so every step inside an Express workflow **must be idempotent**. For "exactly-once", use **Standard**.
 - **Picking FIFO blindly** → FIFO has lower throughput, higher cost, and single-threaded processing within a group. Without a hard "order must not change / no duplicates" requirement, pick a standard queue plus idempotency.

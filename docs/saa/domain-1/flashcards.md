@@ -22,9 +22,9 @@ title: 重點速記 / 閃卡
 <Flashcards>
   <Flashcard term="At Rest vs In Transit">At Rest＝存硬碟時加密（S3/EBS/KMS）；In Transit＝傳輸時加密（HTTPS/TLS）。</Flashcard>
   <Flashcard term="信封加密">用 KMS 主金鑰去加密「資料金鑰」，資料金鑰再加密資料。</Flashcard>
-  <Flashcard term="客戶託管金鑰(CMK)">你自己控制權限、輪替、稽核；每把 $1/月。要「控制/稽核金鑰」時選它。</Flashcard>
+  <Flashcard term="客戶託管金鑰(CMK)">你自己控制權限、輪替、停用；每把 $1/月。要「自己控制金鑰」時選它。</Flashcard>
   <Flashcard term="SSE-S3 / SSE-KMS / SSE-C">分別是 S3 管鑰匙 / KMS 管鑰匙(可稽核) / 你自己管鑰匙。</Flashcard>
-  <Flashcard term="金鑰刪除風險">刪或停用金鑰＝用它加密的資料全部救不回。</Flashcard>
+  <Flashcard term="金鑰刪除風險">刪除金鑰＝用它加密的資料全部救不回（只是停用的話可以再啟用）。</Flashcard>
 </Flashcards>
 
 ## 網路安全（SG / NACL）
@@ -39,7 +39,7 @@ title: 重點速記 / 閃卡
 ## S3 安全與機密、監控
 
 <Flashcards>
-  <Flashcard term="Block Public Access">確保貯體不被公開的總開關，會覆蓋意外的公開設定。預設開啟。</Flashcard>
+  <Flashcard term="Block Public Access">確保貯體不被公開的總開關，會覆蓋意外的公開設定。新貯體預設開啟。</Flashcard>
   <Flashcard term="預簽章網址">限時的臨時下載連結，安全分享單一檔案而不公開整個貯體。</Flashcard>
   <Flashcard term="Secrets Manager vs Parameter Store">要自動輪替密碼→Secrets Manager；要省錢存設定→Parameter Store(免費)。</Flashcard>
   <Flashcard term="CloudTrail vs CloudWatch">Trail＝誰做了什麼(稽核)；Watch＝系統健不健康(效能監控)。</Flashcard>
@@ -51,7 +51,7 @@ title: 重點速記 / 閃卡
 <Flashcards>
   <Flashcard term="STS 臨時憑證">有時效、自動過期的憑證。能用它就別用長期金鑰。</Flashcard>
   <Flashcard term="跨帳號存取">目標帳號建 Role、信任政策列出可信帳號，來源端用 AssumeRole 擔任。不要複製長期金鑰。</Flashcard>
-  <Flashcard term="SCP">組織層級的權限天花板。只「限制」不「給予」，連管理員也擋得住。</Flashcard>
+  <Flashcard term="SCP">組織層級的權限天花板。只「限制」不「給予」，連管理員也擋得住（但管不到管理帳號）。</Flashcard>
   <Flashcard term="權限邊界">限制單一使用者／角色的權限上限，常用於委派建角色時防止提權。</Flashcard>
   <Flashcard term="IAM Identity Center">企業單一登入（前身 AWS SSO），一組帳號登入多個 AWS 帳號。</Flashcard>
   <Flashcard term="實際權限公式">IAM 給的 ∩ 權限邊界 ∩ SCP，任一層沒放行就被擋。</Flashcard>

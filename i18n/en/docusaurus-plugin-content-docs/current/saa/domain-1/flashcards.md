@@ -22,9 +22,9 @@ Click a card to flip it open. Covers all Domain 1 topics — use this page for a
 <Flashcards>
   <Flashcard term="At Rest vs In Transit">At Rest = encrypted on disk (S3/EBS/KMS); In Transit = encrypted while moving (HTTPS/TLS).</Flashcard>
   <Flashcard term="Envelope encryption">Use the KMS master key to encrypt a "data key"; the data key then encrypts the data.</Flashcard>
-  <Flashcard term="Customer managed key (CMK)">You control permissions, rotation, and auditing; $1/month each. Pick it when you must "control/audit the key".</Flashcard>
+  <Flashcard term="Customer managed key (CMK)">You control permissions, rotation, and disabling; $1/month each. Pick it when you must "control the key yourself".</Flashcard>
   <Flashcard term="SSE-S3 / SSE-KMS / SSE-C">S3 manages the key / KMS manages the key (auditable) / you manage the key yourself.</Flashcard>
-  <Flashcard term="Key deletion risk">Delete or disable a key = all data encrypted with it is unrecoverable.</Flashcard>
+  <Flashcard term="Key deletion risk">Delete a key = all data encrypted with it is unrecoverable (a disabled key can be re-enabled).</Flashcard>
 </Flashcards>
 
 ## Network Security (SG / NACL)
@@ -39,7 +39,7 @@ Click a card to flip it open. Covers all Domain 1 topics — use this page for a
 ## S3 Security, Secrets & Monitoring
 
 <Flashcards>
-  <Flashcard term="Block Public Access">The master switch ensuring a bucket isn't public; overrides accidental public settings. On by default.</Flashcard>
+  <Flashcard term="Block Public Access">The master switch ensuring a bucket isn't public; overrides accidental public settings. On by default for new buckets.</Flashcard>
   <Flashcard term="Pre-signed URL">A time-limited temporary download link; share a single file securely without making the bucket public.</Flashcard>
   <Flashcard term="Secrets Manager vs Parameter Store">Need auto password rotation → Secrets Manager; need to save money storing config → Parameter Store (free).</Flashcard>
   <Flashcard term="CloudTrail vs CloudWatch">Trail = who did what (audit); Watch = is the system healthy (performance monitoring).</Flashcard>
@@ -51,7 +51,7 @@ Click a card to flip it open. Covers all Domain 1 topics — use this page for a
 <Flashcards>
   <Flashcard term="STS temporary credentials">Time-limited, auto-expiring credentials. Prefer these over long-term keys whenever possible.</Flashcard>
   <Flashcard term="Cross-account access">Target account creates a Role whose trust policy lists the trusted account; the source assumes it via AssumeRole. Don't copy long-term keys.</Flashcard>
-  <Flashcard term="SCP">An org-level permissions ceiling. Only restricts, never grants — stops even admins.</Flashcard>
+  <Flashcard term="SCP">An org-level permissions ceiling. Only restricts, never grants — stops even admins (but never applies to the management account).</Flashcard>
   <Flashcard term="Permission Boundary">Caps a single user's/role's max permissions; often used when delegating role creation to prevent privilege escalation.</Flashcard>
   <Flashcard term="IAM Identity Center">Enterprise single sign-on (formerly AWS SSO); one identity logs into many AWS accounts.</Flashcard>
   <Flashcard term="Effective permissions formula">What IAM grants ∩ Permission Boundary ∩ SCP — if any layer doesn't allow it, it's blocked.</Flashcard>

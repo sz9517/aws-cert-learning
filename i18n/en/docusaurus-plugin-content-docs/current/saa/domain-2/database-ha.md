@@ -38,7 +38,7 @@ Data high availability has two completely different goals, which the exam loves 
 
 | Comparison | Multi-AZ standby | Read Replica |
 | --- | --- | --- |
-| **Primary purpose** | High availability / disaster recovery | Offload read traffic, boost performance |
+| **Primary purpose** | High availability (automatic failover) | Offload read traffic, boost performance |
 | **Replication** | **Synchronous** (a write completes only when both sides succeed) | **Asynchronous** (slight lag) |
 | **Serves reads?** | ❌ No reads normally; pure standby | ✅ Yes; the app routes reads to the replica |
 | **On failure** | **Automatic** failover to the standby AZ | Does not take over automatically (but can be manually promoted to a standalone primary) |
@@ -47,8 +47,8 @@ Data high availability has two completely different goals, which the exam loves 
 :::tip[💡 Exam key point]
 - Question mentions "**improve availability / automatic failover / no downtime**" → choose **<Term en="Multi Availability Zone" desc="A live synchronous standby in another data center in the same Region; fails over automatically when the primary dies.">Multi-AZ</Term>**.
 - Question mentions "**too much read traffic / reporting queries slow the DB / reduce load on the primary**" → choose a **<Term en="Read Replica" desc="A read-only copy of a database that shares query traffic; replicates asynchronously.">Read Replica</Term>**.
-- **Multi-AZ does NOT offload reads**, and a Read Replica does **not guarantee high availability** — memorize these two sentences and you've locked in an easy point.
-- File storage: **<Term en="Elastic File System" desc="AWS-managed shared file system that multiple EC2 instances can mount at once, across AZs.">EFS</Term> spans multiple AZs natively and can be mounted by many instances at once**; **<Term en="Elastic Block Store" desc="A block disk attached to a single EC2, bound to one AZ.">EBS</Term> is bound to a single AZ** and cannot be mounted across AZs. For cross-AZ shared files, choose EFS.
+- **Multi-AZ does NOT offload reads**, and a Read Replica does **not guarantee high availability** — memorize these two sentences and you've locked in an easy point. (On this page Multi-AZ means the **instance deployment**; the other option, a **Multi-AZ DB cluster** deployment, has 2 readable standbys and usually fails over in under 35 seconds.)
+- File storage: **<Term en="Elastic File System" desc="AWS-managed shared file system that multiple EC2 instances can mount at once, across AZs.">EFS</Term> spans multiple AZs natively and can be mounted by many instances at once**; **<Term en="Elastic Block Store" desc="A block disk attached to a single EC2, bound to one AZ by default.">EBS</Term> is bound to a single AZ by default** and cannot be mounted across AZs. For cross-AZ shared files, choose EFS.
 :::
 
 ## Deep dive: why are Multi-AZ and Read Replica "two different things"?
@@ -99,7 +99,7 @@ The exam loves to mix them up because both are "replicas sitting on another mach
   - **Unified endpoints**: writes go to the **Cluster Endpoint** (always points at the current primary) and reads go to the **Reader Endpoint** (automatically spreads traffic across the read replicas); endpoints stay the same after failover, so the app notices nothing.
 - **DynamoDB**: fully managed NoSQL; data spans multiple AZs by default. When you need **cross-Region** availability and low latency near users, use **<Term en="Global Tables" desc="DynamoDB setting that automatically replicates bi-directionally across multiple Regions for low-latency reads/writes everywhere.">Global Tables</Term>**.
 - **S3**: durability of **99.999999999% (11 nines)**, with data stored across AZs automatically; to keep a copy in another Region (compliance or off-site DR) use **<Term en="Cross-Region Replication" desc="S3 automatically copies objects to a bucket in another Region.">Cross-Region Replication (CRR)</Term>**.
-- **EFS vs EBS**: multiple EC2 instances need to share the same files across AZs → **EFS**; a single machine's system/data disk → **EBS** (remember it's bound to one AZ).
+- **EFS vs EBS**: multiple EC2 instances need to share the same files across AZs → **EFS**; a single machine's system/data disk → **EBS** (remember it's bound to one AZ by default).
 
 ## Real-world application: it's not just for the exam
 
@@ -113,11 +113,11 @@ During a big midnight sale, the data center (AZ) hosting your database suddenly 
 
 1. Log in to the AWS console → search `RDS` → open the service → **Create database**
 2. Choose engine **MySQL** (or PostgreSQL) → template **Dev/Test** (for practice, saves money)
-3. In the "**Availability & durability**" section, choose **Create a standby instance (Multi-AZ deployment)**
-4. Pick instance size `db.t3.micro` (Free Tier eligible), set credentials → **Create database**
+3. In the "**Availability & durability**" section, choose **Multi-AZ DB instance deployment**
+4. Pick instance size `db.t3.micro` (small and cheap; accounts created since 2025-07-15 pay for it from Free Tier credits), set credentials → **Create database**
 5. Once created, open the DB details to see **Multi-AZ: Yes** and a fixed **Endpoint** — the app always connects to this endpoint and doesn't change after failover.
 6. Want to test it? In the console choose **Actions › Reboot** on the DB, tick **Reboot with failover**, and watch it switch to the other AZ automatically.
-   - **Expected result**: the DB status briefly shows "Rebooting", the console's "Availability Zone" field **changes from the original AZ** (e.g. `ap-northeast-1a`) **to another AZ** (e.g. `ap-northeast-1c`), while the **Endpoint string stays exactly the same**. The interruption is usually **60–120 seconds**, and `CloudWatch` logs a failover event. This is exactly how you see for yourself that "failover is automatic, but there is a brief interruption".
+   - **Expected result**: the DB status briefly shows "Rebooting", the console's "Availability Zone" field **changes from the original AZ** (e.g. `ap-northeast-1a`) **to another AZ** (e.g. `ap-northeast-1c`), while the **Endpoint string stays exactly the same**. The interruption is usually **60–120 seconds**, and the RDS **Events** page logs a failover event. This is exactly how you see for yourself that "failover is automatic, but there is a brief interruption".
 
 <Cost>
 
@@ -130,7 +130,7 @@ Because Multi-AZ keeps an extra standby running, it costs about **twice a single
 - **Assuming Multi-AZ can share read load**: a Multi-AZ standby **serves no traffic at all** in normal times — you can't connect to it or read from it; it just sits there synchronously standing by. To offload read traffic, add a **Read Replica**, not point your connection at the Multi-AZ standby (which you can't reach anyway).
 - **Assuming failover is "zero downtime"**: failover is indeed **automatic**, but not instant or seamless — the DNS endpoint has to re-point to the new primary, typically a **60–120 second brief interruption** (Aurora is faster, within about 30 seconds). Your application must be able to **reconnect/retry automatically**; don't assume enabling Multi-AZ means not a single second of interruption.
 - **Ignoring cross-Region Read Replica lag**: because a cross-Region replica must replicate across geographic distance, its **replication lag is noticeably larger than same-Region** (possibly seconds or more). Using it to read data that "must be the latest" (e.g. stock right after an order) will return stale values. Cross-Region replicas suit "reads closer to users, disaster recovery", not real-time queries with strict consistency needs.
-- **Assuming EBS can be mounted across AZs**: EBS is locked to the AZ where it was created; an EC2 in another AZ simply can't attach it. For cross-AZ sharing, use EFS.
+- **Assuming EBS can be mounted across AZs**: EBS is locked to the AZ where it was created; an EC2 in another AZ simply can't attach it (the exception is the opt-in Multi-AZ volume, which keeps a synchronous copy in a second AZ). For cross-AZ sharing, use EFS.
 - **Thinking Multi-AZ alone is bulletproof**: Multi-AZ guards against "data-center-level" failure; it does not replace **backups** (which guard against accidental deletion and logical errors). Use both.
 :::
 

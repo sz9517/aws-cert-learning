@@ -5,12 +5,12 @@ title: "Lab 2: Let EC2 Access S3 with an IAM Role"
 
 # Lab 2: Let EC2 Securely Access S3 with an IAM Role (No Keys)
 
-> This lab answers a question that is hugely important for beginners and shows up again and again on the exam: **when an EC2 needs to access S3, where do its credentials come from?** The answer is — **do not stuff an access key into the machine**; attach an **IAM Role** instead. A role hands out **temporary credentials that rotate automatically** — it is the most secure option and the standard practice in production. Everything stays inside the Free Tier, and remember to clean up when you're done.
+> This lab answers a question that is hugely important for beginners and shows up again and again on the exam: **when an EC2 needs to access S3, where do its credentials come from?** The answer is — **do not stuff an access key into the machine**; attach an **IAM Role** instead. A role hands out **temporary credentials that rotate automatically** — it is the most secure option and the standard practice in production. A new account's Free Tier credits cover all of it, and remember to clean up when you're done.
 
 <Vocab title="📌 Jargon you'll see on this page (fine even if you've never touched AWS)">
 
 - **IAM Role**: an identity with temporary permissions that can be "assumed". It's made for **services** (like EC2); once assumed, it automatically receives temporary credentials.
-- **Instance Profile**: the container that "wraps" a role so it can be handed to an EC2. When you pick a role in the console, AWS creates this for you automatically.
+- **Instance Profile**: the container that "wraps" a role so it can be handed to an EC2. When you create an EC2 role in the console, AWS creates this for you automatically.
 - **Credentials / Access Key**: the password that proves "who you are and what you're allowed to do". Once a long-term key leaks, anyone can impersonate your account.
 - **Temporary Credentials**: short-lived passes with an expiry that rotate automatically; far safer than long-term keys.
 - **Least Privilege**: grant only the permissions that are "just enough", never more.
@@ -63,7 +63,7 @@ When you attach a role to an EC2, AWS is quietly doing this:
 
 *Diagram: you never enter or store any key by hand — the CLI/SDK automatically pulls the role's temporary credentials from inside the instance metadata.*
 
-The container that "hands the role to the EC2" is called an **Instance Profile**. Good news: when you work in the console, **you don't have to deal with it** — AWS creates and associates it automatically when you assign the role. Just remember the term, because the exam may mention it.
+The container that "hands the role to the EC2" is called an **Instance Profile**. Good news: when you work in the console, **you don't have to deal with it** — AWS creates one with the same name when you create the EC2 role, and associates it when you assign the role. Just remember the term, because the exam may mention it.
 
 ---
 
@@ -83,7 +83,7 @@ This time we deliberately tighten the permissions: instead of the ready-made `Am
 :::info[🤔 Why do it this way: block public access first, then talk about roles]
 A tempting shortcut is "just make the bucket public, then the EC2 can read it" — **don't**. Public means the whole world can read it, which is a completely different thing from "only my EC2 can read it", and it's the single most common cause of cloud data-leak headlines. What we want is to **authorize by identity (a role)**, not by "open to everyone". Keep it blocked, and in a moment you'll see with your own eyes: the bucket is not public, yet an EC2 with the role attached can still read it.
 
-**What you should see**: after creating the bucket, it appears in the list and the "Access" column shows "Bucket and objects not public"; after the upload finishes, `hello.txt` is listed inside the bucket.
+**What you should see**: after creating the bucket, it appears in the list, and its "Permissions" tab shows "Block all public access" as "On"; after the upload finishes, `hello.txt` is listed inside the bucket.
 :::
 
 ### Step 2: Create an IAM role that trusts EC2, with a least-privilege policy
@@ -136,7 +136,7 @@ An IAM role actually has **two** pieces of configuration, and beginners most oft
 
 ### Step 3: Attach the role to an EC2 instance
 
-1. Open `EC2` → launch or pick an existing instance (use a Free Tier `t2.micro`/`t3.micro`).
+1. Open `EC2` → launch or pick an existing instance (AMI: Amazon Linux 2023, which comes with the AWS CLI used in Step 4; type: `t3.micro`, although older material often says `t2.micro`).
 2. Select it in the instance list → **Actions › Security › Modify IAM role**.
 3. Choose the `ec2-read-one-bucket` you just created → **Update IAM role**.
 
@@ -152,7 +152,7 @@ Also: a role hands out **temporary credentials**, which the EC2 fetches automati
 
 ### Step 4: Connect into the EC2 and verify "access with no key configured"
 
-Connect in with **EC2 Instance Connect** or **Session Manager** (browser-based and more secure), then run these in order:
+Connect in with **EC2 Instance Connect** (right from the browser), then run these in order (**Session Manager** also needs `AmazonSSMManagedInstanceCore` attached to the role, so by default it can't connect with this S3-read-only role):
 
 ```bash
 # 1. First confirm "who am I now" — you'll see the temporary identity after assuming the role
@@ -222,7 +222,7 @@ Tear everything down in this order:
 
 <Cost title="💰 Cost reminder">
 
-The `t2.micro`/`t3.micro` and small amount of S3 storage used here are within the **Free Tier**; **IAM roles and policies are completely free** themselves. Follow the steps and clean up afterward, and you basically won't incur charges. What actually catches people out is **forgetting to terminate the EC2 or delete the bucket** — those keep billing quietly. Remember: **if you spin it up, remember to shut it down.**
+The `t3.micro`, its public IPv4 address (charged by the hour even while in use), and the small amount of S3 storage used here are paid by the **Free Tier** (a new account's credits); **IAM roles and policies are completely free** themselves. Follow the steps and clean up afterward, and you basically won't incur charges. What actually catches people out is **forgetting to terminate the EC2 or delete the bucket** — those keep billing quietly. Remember: **if you spin it up, remember to shut it down.**
 
 </Cost>
 

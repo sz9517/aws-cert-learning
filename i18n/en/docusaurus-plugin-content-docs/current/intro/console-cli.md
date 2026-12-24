@@ -95,7 +95,7 @@ Why install it locally? Because your coding and scripts live on your own compute
 
 ### Install & configuration concepts
 
-After installing the AWS CLI, the first thing you do is run `aws configure` to tell it "who you are":
+After installing the AWS CLI, the first thing you do is tell it "who you are". With a current CLI you can simply run `aws login`: it opens your browser and uses your Console sign-in to get **temporary credentials**, so no long-term keys are stored on your computer (if your company signs in through IAM Identity Center, use `aws configure sso` instead). Older material usually shows `aws configure`, where you type in long-term keys by hand:
 
 ```bash
 $ aws configure
@@ -119,7 +119,7 @@ The four prompts are:
 
 :::warning[🚑 Common pitfalls & misconceptions]
 - **Don't treat "using the CLI" as the only professional way.** None of the three entry points is above the others — it's only about which fits the situation. A beginner clicking around in the Console is using AWS correctly, not falling short. Picking the right tool is more professional than forcing yourself to type commands.
-- **A freshly installed local CLI most often gets stuck on credential setup.** A just-installed CLI is a blank slate; if you haven't run `aws configure` to set your keys and region, commands report something like "Unable to locate credentials". That's not broken — you simply haven't told it who you are or which region to operate in. To skip this step entirely, use CloudShell, which loads your identity automatically with no setup.
+- **A freshly installed local CLI most often gets stuck on credential setup.** A just-installed CLI is a blank slate; if you haven't run `aws login` or `aws configure` to set your credentials and region, commands report something like "Unable to locate credentials". That's not broken — you simply haven't told it who you are or which region to operate in. To skip this step entirely, use CloudShell, which loads your identity automatically with no setup.
 - **Don't assume files in CloudShell are stored permanently.** CloudShell's home directory (`$HOME`, about 1 GB) does persist, but it's only temporary personal space; **if the environment sits idle long enough it gets reclaimed**, so don't treat it as real storage or a backup. Keep important files in a proper storage service such as **S3**.
 :::
 

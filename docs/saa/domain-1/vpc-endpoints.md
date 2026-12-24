@@ -21,7 +21,7 @@ title: VPC 私密連線：VPC Endpoint / PrivateLink
 
 <Scenario title="真實情境：資料庫備份要上傳 S3，但老闆說『不准走公網』">
 
-你的 EC2 在私有子網路裡，要把備份丟到 S3。傳統做法是架一台 **NAT Gateway** 讓它連出網際網路再繞到 S3——但這樣流量跑到公網上、又要付 NAT 的流量費。資安團隊希望流量**全程待在 AWS 內部網路**。**VPC Endpoint** 就是為此而生：在 VPC 內開一條直通 S3 的私密捷徑，省錢又安全。
+你的 EC2 在私有子網路裡，要把備份丟到 S3。傳統做法是架一台 **NAT Gateway**，經過 Internet Gateway 連到 S3 的公有端點——但這樣 VPC 得開一條對外的路、又要付 NAT 的流量費。資安團隊希望流量**全程走私有路徑**。**VPC Endpoint** 就是為此而生：在 VPC 內開一條直通 S3 的私密捷徑，省錢又安全。
 
 </Scenario>
 
@@ -29,22 +29,22 @@ title: VPC 私密連線：VPC Endpoint / PrivateLink
 
 同樣是「讓私有子網路連到 S3」，你其實有兩條路，差別很大：
 
-- **走 NAT Gateway + 網際網路**：EC2 → NAT Gateway → Internet Gateway → 公網 → 回到 S3。流量**離開了 AWS 私有網路、跑到公網**再繞回來；而且 NAT Gateway 是**按小時 + 每 GB 流量**雙重計費，備份量大時帳單很有感。
+- **走 NAT Gateway + 網際網路**：EC2 → NAT Gateway → Internet Gateway → S3 的公有端點。封包其實仍留在 AWS 網路內，但 VPC 必須**保留一條對外的路**，主機也因此連得到任何網站；而且 NAT Gateway 是**按小時 + 每 GB 流量**雙重計費，備份量大時帳單很有感。
 - **走 VPC Endpoint**：EC2 → S3 端點 → S3。流量**全程待在 AWS 骨幹網路**，一步到位。
 
 白話講，為什麼多數題目要你選 VPC Endpoint？三個關鍵好處：
 
 1. **不出公網（更安全）**：流量不經過 Internet Gateway，從頭到尾在 AWS 內部網路。對資安／稽核／法遵（如要求「資料不得途經公網」）是直接達標，不用再靠防火牆去堵。
 2. **省 NAT 費用**：原本經 NAT 連 S3 的那段流量，改走 Gateway 端點後**完全免費**，等於把 NAT 的流量費省掉。很多題目考「**降低成本**又要連 S3」，答案就是它。
-3. **更簡單、更穩**：少了 NAT、IGW 這一長串中繼，路徑短、故障點少，也不受公網壅塞影響。
+3. **更簡單、更穩**：少了 NAT、IGW 這一長串中繼，路徑短、故障點少。
 
 :::info[🔑 關鍵觀念：Endpoint 不是「上網的另一條路」]
-VPC Endpoint 只通往**特定的 AWS 服務**（S3、DynamoDB、SQS…），**不能**讓你的主機去連任意網站或下載一般網路資源。真的需要私有子網路對外「上網」（如 `yum update` 抓外部套件），那還是 **NAT Gateway** 的工作，兩者解決的是不同問題，常被題目拿來混淆。
+VPC Endpoint 只通往**特定的 AWS 服務**（S3、DynamoDB、SQS…），**不能**讓你的主機去連任意網站或下載一般網路資源。真的需要私有子網路對外「上網」（如 `pip install` 抓外部套件），那還是 **NAT Gateway** 的工作，兩者解決的是不同問題，常被題目拿來混淆。
 :::
 
 ## 兩種端點：一張表分清楚（考試最愛考）
 
-AWS 的 VPC Endpoint 分兩種，**考試最愛考「什麼服務用哪一種」**：
+AWS 的 VPC Endpoint 主要分兩種（另有 Gateway Load Balancer 端點等類型，這裡不談），**考試最愛考「什麼服務用哪一種」**：
 
 | 比較項 | **Gateway 端點** | **Interface 端點（PrivateLink）** |
 | --- | --- | --- |
@@ -103,12 +103,12 @@ AWS 的 VPC Endpoint 分兩種，**考試最愛考「什麼服務用哪一種」
   <div className="flow-arrow">→</div>
   <div className="flow-node">NAT Gateway（付流量費）</div>
   <div className="flow-arrow">→</div>
-  <div className="flow-node">網際網路</div>
+  <div className="flow-node">Internet Gateway（S3 公有端點）</div>
   <div className="flow-arrow">→</div>
   <div className="flow-node">S3</div>
 </div>
 
-*傳統做法：繞一大圈走公網，還要付 NAT 費用。*
+*傳統做法：多繞兩個閘道，還要付 NAT 費用。*
 
 <div className="flow">
   <div className="flow-node">私有子網路 EC2</div>
@@ -169,7 +169,7 @@ $ aws ec2 describe-vpc-endpoints \
 - **Gateway 端點忘了改路由表**：Gateway 端點**靠路由表生效**。建端點時沒勾到 EC2 所在子網路關聯的那張路由表，流量就不會走端點（可能還是繞 NAT 或根本連不到）。症狀：端點 `available` 了卻沒作用——去檢查**路由表有沒有那條指向 `vpce-` 的路由**。
 - **Interface 端點的 DNS 沒開「私有 DNS」**：Interface 端點要能用**原本的服務網域名**（如 `sqs.ap-northeast-1.amazonaws.com`）自動解析到端點私有 IP，必須**啟用 Private DNS**（且 VPC 的 `enableDnsSupport`、`enableDnsHostnames` 都要開）。沒開的話程式仍解析到公網 IP，等於沒走端點。
 - **Interface 端點的 Security Group 擋掉 443**：Interface 端點是一張 ENI，會套用 **Security Group**。要在端點的 SG **放行來源為用戶端的 TCP 443（HTTPS）**，否則連線逾時。這是「端點建好了卻連不上」最常見的原因。
-- **endpoint policy 把自己擋住**：端點政策（Endpoint Policy）預設是「完全存取」，但若你自訂了政策卻寫太緊（例如只允許某個貯體 / 某個 Action），就算網路通了，請求也會被**端點層**拒絕（常見錯誤：`Access Denied`）。排查時記得端點政策和 S3 貯體政策、IAM 政策是**三道都要過**。
+- **endpoint policy 把自己擋住**：端點政策（Endpoint Policy）預設是「完全存取」，但若你自訂了政策卻寫太緊（例如只允許某個貯體 / 某個 Action），就算網路通了，請求也會被**端點層**拒絕（常見錯誤：`Access Denied`）。排查時記得端點政策、S3 貯體政策、IAM 政策**三道都要查**：端點政策要允許，IAM 或貯體政策至少一邊要允許（跨帳號則兩邊都要），而且任何一道都不能有明確 Deny。
 - **誤以為 Endpoint 能連網際網路**：它只通往**特定 AWS 服務**，不是通用的對外上網方案（要上網是 NAT / IGW 的工作）。
 :::
 

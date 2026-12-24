@@ -69,10 +69,10 @@ The difference between the three models is really **"which parts you manage vs. 
 
 :::warning[🚑 Common pitfalls & misconceptions]
 
-- **Assuming the cloud is always cheaper**: for short-term, small-scale, or "turned it on and forgot to turn it off" cases, a cloud bill can actually beat the cost of self-hosting. The cloud saves you on upfront investment and flexibility — it does not guarantee the lowest total cost. Misuse it, leave it running, or pick the wrong size, and it burns money just the same.
+- **Assuming the cloud is always cheaper**: for long-running workloads at steady full load, or "turned it on and forgot to turn it off" cases, a cloud bill can actually exceed the cost of self-hosting. The cloud saves you on upfront investment and flexibility — it does not guarantee the lowest total cost. Misuse it, leave it running, or pick the wrong size, and it burns money just the same.
 - **Assuming moving to the cloud means no more ops or security work**: the cloud is a *shared responsibility*. The provider handles the data center and the underlying hardware, but **your OS updates, account permissions, data encryption, and not leaking your configuration** are still your job (especially with IaaS). Going to the cloud is not passing the buck.
 - **Mixing up IaaS / PaaS / SaaS**: use the mnemonic — **I** = Infrastructure (rent the machine, install it yourself), **P** = Platform (rent the platform, just write code), **S** = Software (rent ready-made software, just use it). Exams often separate them by asking "who manages the OS?": you manage the OS = IaaS; you do not manage the OS but you write code = PaaS; you do not even write code = SaaS.
 
 :::
 
-👉 Ready? On to your first certification: [SAA Exam Info](../saa/exam-info.md)
+👉 Ready? On to certification prep: [SAA Exam Info](../saa/exam-info.md)

@@ -42,11 +42,11 @@ title: 服務比較與考前速查
 | 手法 | 省什麼費用 | 成本 | 適用情境 |
 |---|---|---|---|
 | **CloudFront** | 省**對外（網際網路）傳出費**，邊緣快取減少回源 | 按傳輸＋請求，常比直接從源頭傳出便宜 | 對外的網站／影片／靜態內容全球分發 |
-| **VPC Gateway Endpoint** | 省 **NAT 處理費與傳輸費**（存取 S3／DynamoDB） | **完全免費** | VPC 內大量存取 S3／DynamoDB |
-| **Interface Endpoint / PrivateLink** | 省繞 NAT 出公網的傳輸費，流量走 AWS 私有通道 | 按小時＋按流量（仍常比繞 NAT 便宜） | VPC 內私下存取其他服務（SQS、SNS 等） |
+| **VPC Gateway Endpoint** | 省 **NAT 處理費**（存取 S3／DynamoDB） | **完全免費** | VPC 內大量存取 S3／DynamoDB |
+| **Interface Endpoint / PrivateLink** | 省 **NAT 處理費**，用私有 IP 就連得到服務 | 按小時＋按流量（每 GB 處理費比 NAT 低） | VPC 內私下存取其他服務（SQS、SNS 等） |
 | **同 AZ 部署** | 省**跨可用區／跨區域**資料搬運費 | 無額外費（同 AZ 內傳輸多半免費） | 高頻互通的元件放同一個 AZ |
 
-**考試怎麼選**：「**對外（上網）傳出流量大、內容可快取**」→ **CloudFront**；「**VPC 內存取 S3／DynamoDB 省 NAT 與傳輸費**」→ **Gateway Endpoint（免費）**；「**VPC 內私下存取 SQS／SNS 等其他服務**」→ **Interface Endpoint/PrivateLink**；「**元件間跨 AZ 搬大量資料很貴**」→ **把它們放同一個 AZ**。
+**考試怎麼選**：「**對外（上網）傳出流量大、內容可快取**」→ **CloudFront**；「**VPC 內存取 S3／DynamoDB 省 NAT 處理費**」→ **Gateway Endpoint（免費）**；「**VPC 內私下存取 SQS／SNS 等其他服務**」→ **Interface Endpoint/PrivateLink**；「**元件間跨 AZ 搬大量資料很貴**」→ **把它們放同一個 AZ**。
 
 ## 4. 成本監控工具：Cost Explorer vs Budgets vs Cost and Usage Report vs Cost Anomaly Detection
 
@@ -54,7 +54,7 @@ title: 服務比較與考前速查
 |---|---|---|---|
 | **Cost Explorer** | **分析趨勢**、視覺化、預測 | 圖表、互動查詢 | 想看「過去花在哪、未來大概花多少」 |
 | **Budgets** | **設門檻、超標告警** | 設定預算金額／用量＋通知 | 想在成本或用量超過某值時收到警報 |
-| **Cost and Usage Report（CUR）** | **最細明細**原始資料 | 每小時／每資源，匯入 S3 可用 Athena 查 | 要做深度分攤、自訂分析、稽核 |
+| **Cost and Usage Report（CUR）** | **最細明細**原始資料 | 每小時／每資源，現由 AWS Data Exports 匯出到 S3（CUR 2.0），可用 Athena 查 | 要做深度分攤、自訂分析、稽核 |
 | **Cost Anomaly Detection** | **自動抓異常**支出 | 機器學習自動偵測＋通知 | 想自動發現沒預期到的暴衝花費 |
 
 **考試怎麼選**：「**分析歷史趨勢、視覺化、預測未來**」→ **Cost Explorer**；「**超過門檻就告警**」→ **Budgets**；「**要最細、每資源每小時的原始明細**」→ **Cost and Usage Report**；「**自動偵測沒料到的異常花費**」→ **Cost Anomaly Detection**。
@@ -74,7 +74,7 @@ title: 服務比較與考前速查
 
 | 選項 | 成本特性 | 維運負擔 | 適用場景 |
 |---|---|---|---|
-| **NAT Gateway** | 按小時＋按每 GB 處理費（雙重計費） | 全代管、免維運、自動高可用 | 私有子網路要連外網的預設解 |
+| **NAT Gateway** | 按小時＋按每 GB 處理費（雙重計費） | 全代管、免維運、單一 AZ 內自動高可用 | 私有子網路要連外網的預設解 |
 | **NAT Instance** | 單價較低、**無每 GB 處理費** | 要自己顧高可用、修補、擴充 | 成本敏感、流量小、可接受自行維運 |
 | **VPC Endpoint** | **Gateway 端點免費**；介面端點按小時＋流量 | 低 | VPC 內存取 S3／DynamoDB（Gateway）或其他服務（Interface） |
 | **Direct Connect** | 前期與建置成本高，但大流量下每 GB 單價更便宜 | 中（需實體專線） | 長期、穩定、大流量的混合雲 |

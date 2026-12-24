@@ -5,7 +5,7 @@ title: Domain 2 Flashcards
 
 # Domain 2 Flashcards
 
-Tap a card to flip it open. This page distills the developer-focused essentials of Domain 2 "Security" into bite-sized cards, covering IAM, Cognito, KMS, secrets management, and request signing, perfect for a fast review before the exam.
+Tap a card to flip it open. This page distills the developer-focused essentials of Domain 2 "Security" into bite-sized cards, covering IAM, Cognito, KMS, secrets management, request signing, and AI service security, perfect for a fast review before the exam.
 
 ## IAM
 
@@ -16,7 +16,7 @@ Tap a card to flip it open. This page distills the developer-focused essentials 
   <Flashcard term="Trust Policy vs Permission Policy">The trust policy defines who may assume the role (the Principal); the permission policy defines what they can do once assumed. If a role cannot be assumed, check the trust policy first.</Flashcard>
   <Flashcard term="Least Privilege">Grant only the minimum permissions needed to do the job, no more. Start narrow and widen gradually as needed, which is far safer than granting * and clawing it back later.</Flashcard>
   <Flashcard term="Temporary Credentials">Credentials issued by STS with an expiry time that lapse automatically. They are safer than long-term keys because the risk and blast radius of a leak are much smaller. Roles and federation both use them.</Flashcard>
-  <Flashcard term="Credential Provider Chain">The SDK looks for credentials in order: environment variables, then shared config files, then the container/instance role (ECS/EC2/Lambda). Never hardcode keys; letting the role supply them through the chain is the most secure.</Flashcard>
+  <Flashcard term="Credential Provider Chain">The SDK looks for credentials in order: environment variables (where Lambda also puts its role credentials), then shared config files, then the container/instance role (ECS/EC2). Never hardcode keys; letting the role supply them through the chain is the most secure.</Flashcard>
 </Flashcards>
 
 ## Cognito
@@ -32,7 +32,7 @@ Tap a card to flip it open. This page distills the developer-focused essentials 
 ## KMS
 
 <Flashcards>
-  <Flashcard term="Envelope Encryption">Encrypt the data itself with a data key, then encrypt that data key with a KMS master key. Store only the encrypted data key alongside the data, and ask KMS to unwrap it when decrypting. This is how all bulk data encryption is done.</Flashcard>
+  <Flashcard term="Envelope Encryption">Encrypt the data itself with a data key, then encrypt that data key with a KMS key (formerly called a master key). Store only the encrypted data key alongside the data, and ask KMS to unwrap it when decrypting. This is how all bulk data encryption is done.</Flashcard>
   <Flashcard term="GenerateDataKey">Asks KMS for a data key and returns both a plaintext and an encrypted version at once. Use the plaintext version to encrypt data locally and discard it immediately, keeping only the encrypted version. This is envelope encryption in practice.</Flashcard>
   <Flashcard term="4KB Limit">The KMS Encrypt API can encrypt at most 4KB of data at a time. To encrypt anything larger, use envelope encryption (GenerateDataKey), where KMS only protects the small data key.</Flashcard>
   <Flashcard term="Symmetric vs Asymmetric Keys">A symmetric key uses the same key to encrypt and decrypt, is fast, and is the most common; an asymmetric key encrypts with a public key and decrypts with a private key (or signs and verifies), ideal when the key cannot be shared or when you need digital signatures.</Flashcard>
@@ -53,6 +53,15 @@ Tap a card to flip it open. This page distills the developer-focused essentials 
   <Flashcard term="SigV4 (Signature Version 4)">The signing mechanism for AWS API requests. It computes a signature over the request content using your secret key, proving the request truly came from you and was not tampered with in transit. The SDK signs automatically, so you never hand-roll it.</Flashcard>
   <Flashcard term="Presigned URL">A time-limited URL generated with your credentials that lets someone without AWS permissions temporarily upload or download a specific S3 object, expiring when its time is up.</Flashcard>
   <Flashcard term="STS (Security Token Service)">The service that issues temporary credentials. AssumeRole, federation, cross-account access, and GetSessionToken all go through it, making it the single source of temporary credentials.</Flashcard>
+</Flashcards>
+
+## AI Service Security
+
+<Flashcards>
+  <Flashcard term="Bedrock Access and Privacy">The execution role needs bedrock:InvokeModel, with Resource listing only approved models; an SCP sets the limit for the whole organization. For a private connection, create an interface endpoint for bedrock-runtime. Prompts and responses are not used to train the base models.</Flashcard>
+  <Flashcard term="Guardrails: BLOCK vs ANONYMIZE">BLOCK stops the whole text and returns the message you prepared; ANONYMIZE replaces only the personal data with an identifier tag and keeps the rest. When the model is outside Bedrock, check text on its own with ApplyGuardrail.</Flashcard>
+  <Flashcard term="AgentCore Policy and Human Approval">AgentCore Policy uses Cedar rules, outside the model, to decide which tools an agent can call, and denies by default. For high-risk actions, pause the workflow with a Step Functions task token and continue only after a person approves.</Flashcard>
+  <Flashcard term="Model Invocation Logging">Off by default; once on, it writes full prompts and responses to CloudWatch Logs or S3. Mask personal data with a data protection policy, and set a KMS key and a retention period; seeing the original requires the logs:Unmask permission.</Flashcard>
 </Flashcards>
 
 👉 Test yourself: [Domain 2 Quiz](./quiz.md)

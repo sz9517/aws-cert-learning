@@ -110,7 +110,7 @@ When something "isn't powerful enough" there are usually two reflexes — be cle
 - **Stale reads after a read/write split**: replicas are async with lag. "User just changed a setting, next page reads the replica" may well return the **old value**. For read-after-write, read the primary (or use Aurora's tooling to guarantee reading your own write).
 - **Cross-shard queries get hard**: once split, "list the latest 100 orders site-wide" is no longer one SQL — you either scan every shard and merge, or build a separate aggregate table / search index. **Decide what you query most before choosing the partition key**, or you'll shard and then find your main query needs every shard.
 - **Thinking "add machines = faster"**: adding replicas when **writes** are the bottleneck, or when the app still connects only to the primary, adds nothing. First measure whether the bottleneck is reads or writes, CPU or I/O, then decide what to add — not "slow, so add machines".
-- **S3 hot prefix**: dumping a flood of objects under one prefix (everything in `uploads/`) hits the single-prefix cap even though S3 is powerful, yielding 503 `SlowDown`. **Spread objects across multiple prefixes** (folders by date or user ID) so requests fan out.
+- **S3 hot prefix**: dumping a flood of objects under one prefix (everything in `uploads/`) hits the single-prefix cap even though S3 is powerful, yielding 503 `SlowDown`. **Spread objects across multiple prefixes** (folders by user ID or product category; by date alone, a whole day's requests still land on one prefix) so requests fan out.
 :::
 
 :::tip[💡 Exam key point]
@@ -159,7 +159,7 @@ $ aws s3api put-bucket-accelerate-configuration \
 
 # Upload a big file; aws s3 cp auto-uses multipart for large files
 $ aws s3 cp big-video.mp4 s3://my-bucket/ \
-    --endpoint-url https://my-bucket.s3-accelerate.amazonaws.com
+    --endpoint-url https://s3-accelerate.amazonaws.com
 ```
 
 <Cost>

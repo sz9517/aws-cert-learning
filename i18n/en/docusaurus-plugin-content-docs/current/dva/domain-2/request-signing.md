@@ -65,7 +65,7 @@ s3.put_object(Bucket="my-bucket", Key="hello.txt", Body=b"hi")
 - Calling an **API Gateway endpoint that uses IAM authorization** when you are not going through a generated SDK.
 - Building a lightweight client yourself and not wanting the whole SDK.
 
-In those cases, use the SDK-provided signing helpers (such as botocore `SigV4Auth` or the JS `@aws-sdk/signature-v4`) and **do not hand-roll the algorithm yourself** — the SigV4 canonicalization steps are very easy to get wrong.
+In those cases, use the SDK-provided signing helpers (such as botocore `SigV4Auth` or the JS `@smithy/signature-v4`, formerly `@aws-sdk/signature-v4`) and **do not hand-roll the algorithm yourself** — the SigV4 canonicalization steps are very easy to get wrong.
 
 :::info[🔑 A commonly confused point: signing vs encryption]
 SigV4 signing **is not encryption**. It does not hide the request contents (confidentiality in transit comes from **HTTPS/TLS**). It does only two things: **prove the request is yours** and **guarantee it was not tampered with**. Do not conflate "signing" with "encryption."
@@ -87,7 +87,7 @@ A <Term en="Presigned URL" desc="A URL pre-signed by a credential holder, with a
   <div className="flow-node">User's browser PUTs/GETs directly to S3</div>
 </div>
 
-The key point: **the permissions the URL carries equal those of "the identity that generated the URL"** at that moment, not those of whoever holds the URL. The user has no identity; they merely borrow the one authorization you signed. The URL also embeds an **expiry time** (`X-Amz-Expires`) and becomes void afterward.
+The key point: **the permissions the URL carries equal those of "the identity that generated the URL"** (S3 checks them when the URL is used), not those of whoever holds the URL. The user has no identity; they merely borrow the one authorization you signed. The URL also embeds an **expiry time** (`X-Amz-Expires`) and becomes void afterward.
 
 <Analogy title="🏢 Analogy: a presigned URL is a time-limited, door-limited temporary pass">
 
@@ -102,7 +102,7 @@ The key point: **the permissions the URL carries equal those of "the identity th
 
 When your program needs **a set of short-lived, scoped-down keys** (instead of long-term ones), it trades for them with <Term en="Security Token Service" desc="The AWS service that issues temporary credentials. The response includes an Access Key, Secret Key, Session Token, and an expiry time.">STS</Term>. The temporary credentials STS returns have **four things**: Access Key ID, Secret Access Key, **Session Token**, and an **Expiration**. When you use them, the SDK automatically adds `X-Amz-Security-Token`.
 
-The two most-tested APIs:
+The three most-tested APIs:
 
 | API | What it does | Typical scenario |
 | --- | --- | --- |
@@ -155,12 +155,12 @@ Once a long-term Access Key leaks (committed to Git, hard-coded in the front end
 
 - **You must handle expiry**: after temporary credentials expire, the program must **refresh** (re-`AssumeRole`); long-running jobs that do not refresh will fail midway.
 - **An extra call and more setup**: you must configure the role trust policy and `sts:AssumeRole` permission — more involved than one key.
-- **Presigned URLs cannot be revoked**: once issued you cannot recall them; you can only wait for expiry (see the pitfalls box).
+- **A presigned URL cannot be revoked on its own**: you cannot recall just one, so normally you wait for expiry (see the pitfalls box).
 
 **When not to use it / limits**
 
 - **Truly permanent, unattended environments that cannot attach a role**: a few on-premises systems may still need long-term keys — but prefer **IAM Roles Anywhere** or at least strict key rotation over simply issuing long-term keys.
-- **Presigned URLs do not fit "must be able to revoke access at any time"**: because they cannot be revoked. If you need instant revocation, use **short-lived presigned URLs** or route users through your backend API proxy.
+- **Presigned URLs do not fit "must be able to revoke access at any time"**: because a single URL cannot be revoked on its own. If you need instant revocation, use **short-lived presigned URLs** or route users through your backend API proxy.
 - **Do not fall back to long-term keys just to "save a call"**: the risk of long-term keys far outweighs the cost of one extra `AssumeRole`.
 
 ## Real-world use: not just for the exam
@@ -176,8 +176,11 @@ Your site lets users upload avatars. Files can be large, and you do not want the
 ```python
 # generate_url.py
 import boto3
+from botocore.config import Config
 
-s3 = boto3.client("s3")
+# Sign with SigV4; otherwise boto3 produces a legacy (SigV2) URL in older Regions such as Tokyo
+# Set region_name to the bucket's Region
+s3 = boto3.client("s3", region_name="ap-northeast-1", config=Config(signature_version="s3v4"))
 
 url = s3.generate_presigned_url(
     ClientMethod="get_object",
@@ -226,10 +229,10 @@ aws sts get-caller-identity
 </Cost>
 
 :::warning[🚑 Common pitfalls]
-- **A presigned URL's expiry and permissions equal the signer's**: what the URL can do depends on **the identity that generated it** at that moment, not on whoever holds the URL. An over-privileged signer effectively lends out excessive power.
-- **Presigned URLs cannot be revoked**: once issued you cannot recall them; you can only wait for expiry. So **set the expiry short** (minutes), do not default to 7 days. If you need revocation, do not use them.
+- **A presigned URL's expiry and permissions equal the signer's**: what the URL can do depends on the permissions **the identity that generated it** has when the URL is used, not on whoever holds the URL. An over-privileged signer effectively lends out excessive power.
+- **A presigned URL cannot be revoked on its own**: there is no "recall this one" feature. If one leaks, you can only deactivate the credentials that signed it or remove the signer's permission, and that also breaks every other URL signed with the same credentials. So **set the expiry short** (minutes), do not default to 7 days. If you need revocation, do not use them.
 - **A presigned URL signed with temporary credentials inherits their lifetime**: if you sign with `AssumeRole` temporary credentials, the URL actually lives at most until **those temporary credentials expire**, even if you set a longer `ExpiresIn`.
-- **Clock skew breaks signatures**: SigV4 folds the timestamp into the signature, so a machine clock too far from AWS (the default tolerance is about ±15 minutes) causes `SignatureDoesNotMatch` or `RequestTimeTooSkewed`. Fix: enable NTP time sync.
+- **Clock skew breaks signatures**: SigV4 folds the timestamp into the signature, so a machine clock too far from AWS (S3 tolerates about 15 minutes, most services only about 5) causes `SignatureDoesNotMatch` or `RequestTimeTooSkewed`. Fix: enable NTP time sync.
 - **Leaking long-term keys**: an Access Key hard-coded in front-end JS, committed to Git, or pasted into a screenshot is the worst pitfall. The right answer is **attach an IAM role and use temporary credentials** or **issue a presigned URL**; the front end should never hold long-term keys.
 - **Not refreshing expired temporary credentials**: a long-running program that calls `AssumeRole` once and keeps using it gets `ExpiredToken` on every call after `Expiration`. Fix: rely on SDK auto-refresh (when a role is attached) or re-`AssumeRole` before expiry yourself.
 :::
@@ -246,4 +249,4 @@ aws sts get-caller-identity
 
 ## Next step
 
-👉 Review: [Domain 2 Flashcards](./flashcards.md)
+👉 Next: [AI Service Security](./ai-security.md)

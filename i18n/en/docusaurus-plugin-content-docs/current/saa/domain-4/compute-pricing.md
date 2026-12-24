@@ -87,7 +87,7 @@ Below, each model is broken into the same four boxes — **why it exists (what i
 :::info[🔑 The most commonly confused difference: RI vs Savings Plans]
 Both have **nearly the same discount, both are 1 or 3 year commitments, and both are paid even when unused**. The difference is only "**what the commitment is tied to**":
 
-- **RI is tied to a "type"**: you commit to instances of a specific family in a specific region (Standard is locked, Convertible can switch). Low flexibility, but a Standard RI can pair with a **capacity reservation**.
+- **RI is tied to a "type"**: you commit to instances of a specific family in a specific region (Standard is locked, Convertible can switch). Low flexibility, but a Zonal RI (tied to one Availability Zone) comes with a **capacity reservation**.
 - **Savings Plans is tied to "hourly spend"**: as long as you hit the committed amount per hour, it discounts no matter which type or region you switch to, even Fargate or Lambda. High flexibility, but **no capacity reservation**.
 
 One-line memory aid: **want flexibility and cross-service discounts, choose Compute Savings Plans; want a capacity reservation, or the EC2 type is certain not to change, choose RI (or EC2 Instance Savings Plans for the compromise of the deepest discount with slightly more flexibility than RI).**
@@ -113,7 +113,7 @@ RI means "commit up front for a discount", and it splits into two flexibility le
 
 ### Savings Plans: why is it more flexible than RI?
 
-Savings Plans does not lock "which instance type you use" but commits to "**a fixed dollar amount per hour (for example 10 dollars of compute usage per hour)**". Within that amount it keeps discounting no matter how you switch types, switch regions, or even move from EC2 to Fargate or Lambda. Two commonly tested kinds:
+Savings Plans does not lock "which instance type you use" but commits to "**a fixed dollar amount per hour (for example 10 dollars of compute usage per hour)**". Within that amount it keeps discounting no matter how you switch types, switch regions, or even move from EC2 to Fargate or Lambda. Two commonly tested kinds (there are also SageMaker AI and Database Savings Plans, for machine learning and databases):
 
 - **Compute Savings Plans**: the **most flexible** — covers EC2, Fargate, and Lambda, across instance families, regions, and operating systems. Slightly less discount than the next one.
 - **EC2 Instance Savings Plans**: **locked to one instance family in one region** (for example the C series in us-east-1), so less flexible but with the **deepest discount**, very close to Standard RI.
@@ -156,7 +156,7 @@ So the iron rule for Spot is: **only place work that does not break when cut off
 
 Auditing the company EC2 workloads, you find three kinds: a set of website hosts that must stay on 24 hours (steady traffic); a nightly video transcoding batch (throwaway once done, just rerun if interrupted); and peak machines spun up only during occasional campaigns (uncertain when they run). Right now **everything runs On-Demand**, so the bill is naturally high.
 
-The fix: **the steady website hosts** go to a 1-year **Savings Plans** commitment (about 70% off and never interrupted); **the rerunnable transcoding batch** moves to **Spot** (up to about 90% off, just rerun if interrupted); **the temporary peaks** stay on **On-Demand** (to avoid being tied by a yearly commitment). Match all three workloads to three pricing models at once, and the bill slims down fast. Below we use the CLI to check current Spot prices and get a Savings Plans recommendation.
+The fix: **the steady website hosts** go to a 1-year **Savings Plans** commitment (well below On-Demand and never interrupted; the roughly 70% maximum is for a 3-year term); **the rerunnable transcoding batch** moves to **Spot** (up to about 90% off, just rerun if interrupted); **the temporary peaks** stay on **On-Demand** (to avoid being tied by a yearly commitment). Match all three workloads to three pricing models at once, and the bill slims down fast. Below we use the CLI to check current Spot prices and get a Savings Plans recommendation.
 
 </Scenario>
 
@@ -164,7 +164,7 @@ The fix: **the steady website hosts** go to a 1-year **Savings Plans** commitmen
 
 1. In the console search `EC2` → left panel **Spot Requests** → **Pricing History**, pick an instance type and see its Spot price swings (usually far below the On-Demand list price).
 2. Search `Cost Explorer` → open **Savings Plans → Recommendations**, and AWS computes "how much hourly commitment to buy and how much you can save" from your past usage.
-3. To run a batch on Spot: in a **Launch Template** or an **Auto Scaling group**, configure a mixed-instances policy — part On-Demand (a safety floor) and part Spot (for savings).
+3. To run a batch on Spot: in an **Auto Scaling group** (using a **Launch Template**), configure a mixed-instances policy — part On-Demand (a safety floor) and part Spot (for savings).
 4. Add interruption handling to Spot work: listen for the interruption notice, and once received, save progress and move traffic away within 2 minutes.
 
 ```bash
@@ -183,11 +183,11 @@ $ aws savingsplans describe-savings-plans \
     --states active
 ```
 
-**Expected result**: it lists each Savings Plan's `commitment` (the hourly committed amount), `savingsPlanType` (`Compute` or `EC2Instance`), and `start` / `end` (the commitment period). An empty array means this account has bought no commitment at all and is paying full On-Demand list price everywhere — exactly the signal that there is money to save.
+**Expected result**: it lists each Savings Plan's `commitment` (the hourly committed amount), `savingsPlanType` (`Compute`, `EC2Instance`, `SageMaker`, or `Database`), and `start` / `end` (the commitment period). An empty array means this account has no active Savings Plans; if it has no RIs either, it is paying full On-Demand list price everywhere — exactly the signal that there is money to save.
 
 <Cost>
 
-**Savings order** (same machine): **Spot (up to about -90%) more than Savings Plans / RI (about -72%) more than On-Demand (list price) more than Dedicated Hosts (priciest)**.
+**Savings order** (same machine): **Spot (up to about -90%) more than Savings Plans / RI (up to about -72%) more than On-Demand (list price) more than Dedicated Hosts (priciest)**.
 
 Key reminders:
 

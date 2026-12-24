@@ -19,7 +19,7 @@ Read the topic pages first to build the concepts, then use this page for your fi
 | State | **Stateful** (response traffic auto-allowed) | **Stateless** (inbound and outbound set separately) |
 | Rule types | Allow only | Both Allow and **Deny** |
 | Rule evaluation | All rules together | **By number, lowest first**, stops at first match |
-| Default behavior | Deny all by default, must explicitly allow | Default NACL allows all; a custom one denies all |
+| Default behavior | Blocks all inbound, allows all outbound by default | Default NACL allows all; a custom one denies all |
 
 **How to choose on the exam**: control at the level of a single server with responses auto-allowed → **Security Group**; block a specific IP (Deny) across an entire subnet → **NACL**. A stem saying "can connect in but not out" usually means a stateless NACL missing the outbound rule.
 
@@ -62,7 +62,7 @@ Read the topic pages first to build the concepts, then use this page for your fi
 |---|---|---|
 | **AWS WAF** | Filters malicious HTTP requests (SQL injection, XSS, block IPs/strings by rules) | Layer 7 (application) |
 | **AWS Shield Standard** | Automatic, free baseline DDoS protection (on by default) | Layer 3/4 |
-| **AWS Shield Advanced** | Advanced DDoS protection, cost protection, 24/7 support | Layer 3/4 |
+| **AWS Shield Advanced** | Advanced DDoS protection, cost protection, 24/7 support | Layer 3/4, plus layer 7 together with WAF |
 | **ACM** | Issues and **auto-renews** TLS/SSL certificates (HTTPS encryption) | Encryption in transit (not attack protection) |
 
 **How to choose on the exam**: "block request content such as **SQL injection / XSS**" → WAF; "block large-scale **DDoS** traffic" → Shield; "need an **HTTPS certificate with auto-renewal**" → ACM. Note that ACM is about **encryption**, not **attack protection** — do not mix them up.
@@ -83,10 +83,10 @@ Read the topic pages first to build the concepts, then use this page for your fi
 |---|---|---|
 | Identity-based | User / group / role | What this identity can do |
 | Resource-based | A resource (e.g. an S3 bucket policy) | Which principals/accounts can access this resource; can be cross-account |
-| **SCP** (Service Control Policy) | Organizations account / OU | Sets the **permissions ceiling** for a whole account (blocks even admins) |
+| **SCP** (Service Control Policy) | Organizations account / OU | Sets the **permissions ceiling** for a whole member account (blocks even admins, but never applies to the management account) |
 | **Permissions boundary** | A single user / role | Sets the permissions ceiling for **this identity** (intersection) |
 
-**How to choose on the exam**: "a **whole account** cannot use a service, not even admins" → **SCP**; "cap the permissions of a **single identity**, often for delegating role creation" → **Permissions boundary**; "**cross-account** access to a resource" → **Resource-based policy** (with the other side's Role/STS).
+**How to choose on the exam**: "a **whole account** cannot use a service, not even admins" → **SCP**; "cap the permissions of a **single identity**, often for delegating role creation" → **Permissions boundary**; "**cross-account** access to a resource" → **Resource-based policy** (the other side's IAM policy must allow it too), or use a **Role + STS AssumeRole** instead.
 
 <Refs title="📚 Official docs & further reading">
 

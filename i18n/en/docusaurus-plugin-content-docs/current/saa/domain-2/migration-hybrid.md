@@ -31,16 +31,16 @@ Imagine moving a whole warehouse of stuff to a new home (the cloud):
 
 ## Snow family: the "physical-drive courier" for offline bulk data
 
-When the data is **TB to PB scale** and **bandwidth is limited or the network transfer would take months**, instead of waiting forever for an upload, you load the data into a physical device AWS ships to you, then **ship it back to AWS to upload**. That's the Snow family — the key word is **offline**.
+When the data is **TB to PB scale** and **bandwidth is limited or the network transfer would take months**, instead of waiting forever for an upload, you load the data into a physical device AWS ships to you, then **ship it back to AWS to upload**. That's the Snow family — the key word is **offline**. That route is closing, though: Snowmobile and Snowcone are discontinued, and **Snowball Edge has been closed to new customers since 2025-11-07**; new projects use **DataSync over the internet or Direct Connect**, or carry their own drives to an **AWS Data Transfer Terminal** site to upload.
 
 | Device | Capacity tier | Plain-language role |
 | --- | --- | --- |
-| **Snowcone** | Small (a few TB) | Smallest, most portable; can go to the field and even do edge compute |
-| **Snowball Edge** | Large (tens of TB and up) | The main choice; moves **large amounts of data** and can run compute on-site |
+| **Snowcone** | Small (a few TB) | Smallest, most portable; can go to the field and even do edge compute; **discontinued** |
+| **Snowball Edge** | Large (tens of TB and up) | The main choice; moves **large amounts of data** and can run compute on-site; **existing customers only** |
 | **Snowmobile** | EB scale (a whole shipping-container truck) | For extreme scale; **retired** — mostly just historical background on the exam |
 
 :::tip[💡 How to remember it]
-The keywords for Snow are "**offline physical device + large data volume + limited bandwidth**". Whenever a question pairs "**PB-scale data**" with "**limited network bandwidth / upload would take weeks or months**", the answer is almost always **Snowball (Edge)**.
+The keywords for Snow are "**offline physical device + large data volume + limited bandwidth**". When a question pairs "**PB-scale data**" with "**limited network bandwidth / upload would take weeks or months**", older questions answer **Snowball (Edge)**; it no longer takes new customers, so today's solution is **Direct Connect + DataSync**, or carrying drives to a **Data Transfer Terminal**.
 :::
 
 #### Why pick it? Pros/cons? When not to use it?
@@ -51,9 +51,9 @@ The keywords for Snow are "**offline physical device + large data volume + limit
 - **When not to use it**: when **bandwidth is actually sufficient** (do the math — a few hours to a day or two over the network) don't use Snow; that's DataSync's job. Also avoid it when you need **ongoing, long-term** sync (Snow is a one-time move, not a standing pipeline).
 
 :::warning[🚑 Common pitfall: estimate "how long" before deciding offline vs online]
-Many people see "lots of data" and reflexively pick Snow, but **whether you have the bandwidth** is the real deciding factor. Rough formula: **time (hours) ≈ data (GB) × 8 ÷ available bandwidth (Mbps) ÷ 3600**.
+Many people see "lots of data" and reflexively pick Snow, but **whether you have the bandwidth** is the real deciding factor. Rough formula: **time (hours) ≈ data (GB) × 8 × 1000 ÷ available bandwidth (Mbps) ÷ 3600**.
 - Example: **50 TB** (≈ 51200 GB) over a **1 Gbps (1000 Mbps)** link → about **114 hours ≈ 5 days** (ideal; real life is longer) → this is actually fine for **DataSync**; no need to wait for a physical device.
-- Example: **500 TB** over an ordinary **100 Mbps** commercial link → about **11000 hours ≈ 460 days** → now THIS is Snowball's job.
+- Example: **500 TB** over an ordinary **100 Mbps** commercial link → about **11000 hours ≈ 460 days** → now THIS calls for **an offline move, or more bandwidth with Direct Connect**.
 On the exam, don't just look at "is it big" — be able to quickly weigh "data volume vs bandwidth vs acceptable time" in your head.
 :::
 
@@ -75,7 +75,7 @@ See "on-prem **existing backup software / wants to replace physical tapes**, bac
 
 - **Why it's the one**: the on-prem data center **isn't going away**, but you'd like to "tap into that nearly unlimited, cheap cloud storage too". Storage Gateway's value is that **on-prem apps don't change a single line of code** — they keep using the **familiar old interfaces** (NFS / SMB / iSCSI / tape) while the gateway quietly moves the data to S3 / Glacier behind the scenes. It's the bridge for "**cloud storage without changing existing systems**".
 - **Pros**: **low-latency on-prem access** to hot data (via local cache); seamlessly gains the cloud's durability and unlimited capacity; tape workflows can be replaced with cloud **as-is**; natural off-site backup.
-- **Cons**: you have to **deploy and operate a gateway** on-prem (a VM or physical appliance); performance depends on your **on-prem network and cache size**; it's a **long-term coexistence channel**, not something you tear down after one move.
+- **Cons**: you have to **deploy and operate a gateway** on-prem (a VM; the AWS hardware appliance is no longer sold); performance depends on your **on-prem network and cache size**; it's a **long-term coexistence channel**, not something you tear down after one move.
 - **When not to use it**: if you just want to **move files up once** (and on-prem won't need them afterward) → that's **DataSync**, don't stand up a Storage Gateway; if you're fully **cloud-native with no on-prem** to connect → just use S3 / EFS directly, no gateway needed.
 
 ## DataSync: the "bulk-file express" that's online and automated
@@ -88,7 +88,7 @@ See "on-prem **existing backup software / wants to replace physical tapes**, bac
 - Good for a **one-time online migration** or **ongoing periodic syncing**.
 
 :::info[📌 How do I tell Snow from DataSync?]
-Both move large amounts of data; the difference is **offline vs online**: enough bandwidth, can go over the network → **DataSync**; limited bandwidth, data so big a network transfer would take forever → **Snow (ship a drive offline)**.
+Both move large amounts of data; the difference is **offline vs online**: enough bandwidth, can go over the network → **DataSync**; limited bandwidth, data so big a network transfer would take forever → **move it offline** (Snow ships a device; new customers carry drives to a Data Transfer Terminal).
 :::
 
 #### Why pick it? Pros/cons? When not to use it?
@@ -96,7 +96,7 @@ Both move large amounts of data; the difference is **offline vs online**: enough
 - **Why it's the one**: you have a big pile of on-prem files to move to S3 / EFS / FSx, **bandwidth is sufficient to go over the network**, but you don't want to hand-roll `rsync` / scripts, deal with reconnect retries, incremental diffs, and integrity checks yourself. DataSync **handles all of that**, and with an accelerated protocol it's often several times faster than hand-written scripts.
 - **Pros**: **incremental sync** (only moves what changed); automatic retries and **in-transit integrity verification**; can be **scheduled** to run periodically; a single agent can reach roughly **10 Gbps** throughput; simple pay-per-data-moved pricing.
 - **Cons**: **consumes internet bandwidth** (a big transfer can affect normal traffic — you can set a bandwidth throttle); you run a **DataSync agent** (VM) on-prem; ultimately limited by how much bandwidth you have.
-- **When not to use it**: if bandwidth simply isn't enough and the data is so big a network transfer would take months → use **Snow**; if on-prem needs to **keep using it long-term as cloud storage** (rather than finishing a one-time move) → that's **Storage Gateway**.
+- **When not to use it**: if bandwidth simply isn't enough and the data is so big a network transfer would take months → add bandwidth with **Direct Connect**, or use a **Data Transfer Terminal**; if on-prem needs to **keep using it long-term as cloud storage** (rather than finishing a one-time move) → that's **Storage Gateway**.
 
 <Scenario title="Hands-on scenario: use DataSync to sync an on-prem NAS to S3 on a schedule">
 
@@ -176,7 +176,7 @@ If on-prem teams or partners are used to transferring files over **SFTP / FTPS /
 
 | Your scenario | Choose this | Key reason |
 | --- | --- | --- |
-| Large data (TB–PB) + **limited bandwidth** + offline OK | **Snow (Snowball Edge)** | Network transfer takes too long; ship a physical device |
+| Large data (TB–PB) + **limited bandwidth** + offline OK | **Data Transfer Terminal** (existing customers: Snowball Edge) | Network transfer takes too long; carry drives to an AWS site to upload |
 | On-prem data center **keeps using** cloud files / block / tape | **Storage Gateway** | Hybrid storage; on-prem interfaces plug into the cloud seamlessly |
 | **Online** move / periodic sync of bulk files (NAS ↔ S3/EFS/FSx) | **DataSync** | Incremental, scheduled, automated, fast |
 | Moving a **database** (especially **changing engines**) | **DMS (+ SCT)** | Handles homogeneous and heterogeneous; near-zero downtime |
@@ -186,7 +186,7 @@ If on-prem teams or partners are used to transferring files over **SFTP / FTPS /
 
 Line up all four and grill them with the same set of questions — it's the easiest way to remember the trade-offs:
 
-| | **Snow family** | **Storage Gateway** | **DataSync** | **DMS** |
+| | **Snow family** (existing customers only) | **Storage Gateway** | **DataSync** | **DMS** |
 | --- | --- | --- | --- | --- |
 | **Solves what** | Offline move of **bulk** data | On-prem **keeps using** cloud storage | Online **bulk sync** of files | **Database** migration (incl. heterogeneous) |
 | **Offline / online** | Offline (ship a device) | Online (long-term channel) | Online (over the network) | Online (over the network) |
@@ -195,7 +195,7 @@ Line up all four and grill them with the same set of questions — it's the easi
 | **Key phrase to spot** | "limited bandwidth + PB-scale" | "on-prem still needs it" / "replace tapes" | "periodic sync" / "online move of NAS" | "change engines" / "near-zero downtime" |
 | **Common pairing** | Built-in encryption, edge compute | S3 / Glacier | EventBridge schedule | **SCT** (required when heterogeneous) |
 
-**One-sentence selection mantra**: first ask "am I moving **files** or a **database**" — a database always points to **DMS** first; if it's files, ask "will on-prem **stop needing them after the move** or **keep using them long-term**" — long-term use is **Storage Gateway**, finish-and-done then ask "**is bandwidth enough**" — enough is **DataSync**, not enough is **Snow**.
+**One-sentence selection mantra**: first ask "am I moving **files** or a **database**" — a database always points to **DMS** first; if it's files, ask "will on-prem **stop needing them after the move** or **keep using them long-term**" — long-term use is **Storage Gateway**, finish-and-done then ask "**is bandwidth enough**" — enough is **DataSync**, not enough is **more bandwidth (Direct Connect) or an offline move (Data Transfer Terminal)**.
 
 ## Real-world application: it's not just for the exam
 
@@ -203,7 +203,7 @@ Line up all four and grill them with the same set of questions — it's the easi
 
 You take over a company's cloud project, and the boss drops three things on you: (1) there are **200TB** of historical videos in the data center to move to the cloud, and the company **only has an ordinary commercial internet link**; (2) the on-prem backup system **still uses physical tapes**, and they want to move to the cloud without changing the backup software; (3) an **Oracle** order database has to move to **Aurora**, and it **can't be down for long**.
 
-Matching against the decision table: for (1), large data plus limited bandwidth → ship it offline with **Snowball Edge**; for (2), wanting to keep the backup software while replacing tapes → **Tape Gateway**; for (3), changing engines with minimal downtime → **DMS + SCT** with continuous replication. Each has a best answer — exactly the "match the scenario to the tool" the exam loves.
+Matching against the decision table: for (1), large data plus limited bandwidth → order **Direct Connect** and run **DataSync**, or carry drives to a **Data Transfer Terminal**; for (2), wanting to keep the backup software while replacing tapes → **Tape Gateway**; for (3), changing engines with minimal downtime → **DMS + SCT** with continuous replication. Each has a best answer — exactly the "match the scenario to the tool" the exam loves.
 
 </Scenario>
 
@@ -211,7 +211,7 @@ Matching against the decision table: for (1), large data plus limited bandwidth 
 
 | Question keywords | Correct answer |
 | --- | --- |
-| PB-scale data, insufficient bandwidth, upload would take months | **Snowball (Edge)** |
+| PB-scale data, insufficient bandwidth, upload would take months | **Direct Connect + DataSync** or a **Data Transfer Terminal** (older questions: Snowball Edge) |
 | On-prem backup to the cloud, **replace physical tapes**, keep existing backup software | **Tape Gateway** |
 | **Periodically sync** on-prem **NFS / file systems** to S3 | **DataSync** |
 | **Oracle to Aurora** (engine change, minimal downtime) | **DMS + SCT** |
@@ -221,7 +221,7 @@ Matching against the decision table: for (1), large data plus limited bandwidth 
 - **Enough bandwidth? Don't reflexively pick Snow**: seeing "lots of data" shouldn't trigger an automatic Snow pick — **first estimate the transfer time with "data ÷ bandwidth"**; if the network can finish in a few days, choose **DataSync**, because Snow still needs the physical device to ship back and forth and may actually be slower. The offline-vs-online dividing line is **bandwidth**, not the absolute data size.
 - **DataSync vs Storage Gateway is the easiest mix-up**: both involve "on-prem files + S3", but the purpose differs — DataSync is about "**moving the files over**" (a one-time migration or periodic sync; once done, that job is over); Storage Gateway is about "**on-prem staying attached and continuously using the cloud as storage**" (hybrid coexistence that's never torn down). A prompt about "**migration / sync**" → DataSync; about "**on-prem still needs to keep using it / replace tapes**" → Storage Gateway.
 - **A heterogeneous DMS migration always needs SCT**: for an **engine change** (like Oracle → Aurora), picking "migrate with DMS" alone is **wrong / incomplete** — the schema and syntax are incompatible, so **convert the schema with SCT first**, then let DMS move the data; only **same-engine** migrations skip SCT.
-- **Know how to estimate migration time**: don't just say "a long time" by feel. Mentally run **time (hours) ≈ data (GB) × 8 ÷ bandwidth (Mbps) ÷ 3600**; this step is often the deciding factor for "DataSync or Snow", and when a question gives you numbers, it wants you to do the math.
+- **Know how to estimate migration time**: don't just say "a long time" by feel. Mentally run **time (hours) ≈ data (GB) × 8 × 1000 ÷ bandwidth (Mbps) ÷ 3600**; this step is often the deciding factor for "DataSync or Snow", and when a question gives you numbers, it wants you to do the math.
 :::
 
 <Refs title="📚 Official docs & further reading">

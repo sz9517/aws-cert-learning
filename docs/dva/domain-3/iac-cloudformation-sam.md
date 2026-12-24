@@ -100,7 +100,7 @@ Outputs:
 
 ## SAM：無伺服器專用的「簡化版 CloudFormation」
 
-<Term en="AWS Serverless Application Model" desc="CloudFormation 的無伺服器擴充，用更精簡的語法定義 Lambda/API Gateway/DynamoDB，部署時展開成完整 CloudFormation。">SAM（AWS Serverless Application Model）</Term> 不是另一套引擎，而是 **CloudFormation 的無伺服器擴充**。它看到你範本第一行寫了 `Transform: AWS::Serverless-2016-10-09`，就會在部署時把 SAM 的精簡寫法**自動展開**成一大段完整的 CloudFormation。
+<Term en="AWS Serverless Application Model" desc="CloudFormation 的無伺服器擴充，用更精簡的語法定義 Lambda/API Gateway/DynamoDB，部署時展開成完整 CloudFormation。">SAM（AWS Serverless Application Model）</Term> 不是另一套引擎，而是 **CloudFormation 的無伺服器擴充**。它看到你範本裡寫了 `Transform: AWS::Serverless-2016-10-09`，就會在部署時把 SAM 的精簡寫法**自動展開**成一大段完整的 CloudFormation。
 
 重點是**少寫很多字**。純 CloudFormation 寫一個「有 API 觸發、有環境變數、有權限」的 Lambda，動輒上百行；SAM 用 `AWS::Serverless::Function` 一個資源就搞定，連 API Gateway、IAM 角色都幫你補齊。
 
@@ -143,7 +143,7 @@ SAM 還附一組 CLI 讓本機開發更順：
 
 ## CDK：用你熟的程式語言寫基礎設施
 
-<Term en="AWS Cloud Development Kit" desc="用 TypeScript/Python/Java 等通用程式語言定義雲端資源，再合成（synth）成 CloudFormation 範本部署。">CDK（Cloud Development Kit）</Term> 把 IaC 帶進你熟悉的世界：不寫 YAML，直接用 **TypeScript / Python / Java / C# / Go** 寫。你用迴圈、函式、條件判斷、物件封裝去組裝資源，CDK 再把它**合成（synth）**成一份標準的 CloudFormation 範本交給 AWS 執行。所以 CDK 底層跑的**還是 CloudFormation**。
+<Term en="AWS Cloud Development Kit" desc="用 TypeScript/Python/Java 等通用程式語言定義雲端資源，再合成（synth）成 CloudFormation 範本部署。">CDK（Cloud Development Kit）</Term> 把 IaC 帶進你熟悉的世界：不寫 YAML，直接用 **TypeScript / Python / Java / C# / Go** 寫。你用迴圈、函式、條件判斷、物件封裝去組裝資源，CDK 再把它**合成（synth）** 成一份標準的 CloudFormation 範本交給 AWS 執行。所以 CDK 底層跑的**還是 CloudFormation**。
 
 對寫慣程式的開發者，CDK 的爽點是：能用 IDE 自動完成、能抽共用元件（把「一個標準的 API + Lambda + 資料表」包成一個可重用的 Construct）、能寫邏輯避免複製貼上大段 YAML。
 
@@ -184,9 +184,9 @@ CDK 的常用指令：`cdk synth`（合成成 CFN 範本看一眼）、`cdk diff
 
 ### CloudFormation
 
-- **為什麼用它**：AWS 原生、不需要額外安裝語言環境，所有 AWS 資源第一時間都支援。它是最「貼近底層」的那層，SAM／CDK 最後都轉成它。
+- **為什麼用它**：AWS 原生、不需要額外安裝語言環境，絕大多數 AWS 資源都支援（還沒支援的可以用自訂資源補上）。它是最「貼近底層」的那層，SAM／CDK 最後都轉成它。
 - **優點**：覆蓋最完整、最穩定；純設定檔（YAML/JSON）不含程式邏輯，審查單純；跨團隊通用。
-- **缺點**：**冗長**，複雜架構動輒上千行；沒有迴圈／抽象，重複的東西只能複製貼上；純 YAML 不好做條件與運算。
+- **缺點**：**冗長**，複雜架構動輒上千行；迴圈只有 `Fn::ForEach`（要先加 `Transform: AWS::LanguageExtensions`），也沒有程式語言那種抽象，重複的東西多半還是複製貼上；純 YAML 不好做條件與運算。
 - **何時用它**：團隊偏好純宣告式設定、不想引入程式語言相依；或需要用到某個 SAM／CDK 還沒跟上的最新資源屬性時，直接寫 CFN 最保險。
 
 ### SAM
@@ -211,7 +211,7 @@ CDK 的常用指令：`cdk synth`（合成成 CFN 範本看一眼）、`cdk diff
 
 <Scenario title="真實情境：用一份範本開出可拋棄的測試環境">
 
-你要為每個功能分支開一套獨立的測試環境，測完就整套砍掉、不留垃圾也不漏收費。做法：把整套（Lambda＋API＋DynamoDB）寫成一份 SAM 範本，用 `Parameters` 帶入分支名當堆疊名與資源前綴。每開一個分支，CI 就 `sam deploy --stack-name test-featureX` 建一套；功能合併後 `aws cloudformation delete-stack --stack-name test-featureX` 一行整套清光。因為是同一份範本，**每套環境保證長得一模一樣**，再也不會「測試好好的、正式卻炸了」。
+你要為每個功能分支開一套獨立的測試環境，測完就整套砍掉、不留垃圾也不漏收費。做法：把整套（Lambda＋API＋DynamoDB）寫成一份 SAM 範本，用 `Parameters` 帶入分支名當資源前綴，堆疊名則用 `--stack-name` 指定。每開一個分支，CI 就 `sam deploy --stack-name test-featureX --parameter-overrides Branch=featureX` 建一套；功能合併後 `aws cloudformation delete-stack --stack-name test-featureX` 一行整套清光。因為是同一份範本，**每套環境保證長得一模一樣**，再也不會「測試好好的、正式卻炸了」。
 
 </Scenario>
 
@@ -221,7 +221,7 @@ CDK 的常用指令：`cdk synth`（合成成 CFN 範本看一眼）、`cdk diff
 
 ```bash
 # 1) 用官方範本初始化一個 Hello World 專案（Python）
-sam init --runtime python3.12 --name sam-hello \
+sam init --runtime python3.12 --name sam-hello --dependency-manager pip \
   --app-template hello-world --no-interactive
 cd sam-hello
 
@@ -234,6 +234,7 @@ sam deploy --guided
 #   AWS Region       → ap-northeast-1
 #   Confirm changes  → Y   （部署前讓你看變更集）
 #   Allow IAM role creation → Y
+#   HelloWorldFunction … Is this okay? → y   （API 沒設驗證；直接按 Enter 是 N，會中止部署）
 #   設定會存進 samconfig.toml，之後直接 `sam deploy` 即可
 ```
 
@@ -277,7 +278,7 @@ sam delete --stack-name sam-hello
 
 :::warning[🚑 常踩雷]
 - **直接 `update-stack` 不看變更集**：某些屬性修改會觸發**資源替換（Replacement）**＝砍掉重建，等於資料全沒。更新前一律先 `create-change-set` → `describe-change-set` 檢視有沒有 `Replacement: True`，確認再執行。
-- **刪堆疊＝刪光裡面的資源**：`delete-stack` 預設把這個堆疊建的所有資源**一併刪除**。對資料庫、S3 貯體這種「刪了救不回」的資源，加 **`DeletionPolicy: Retain`**（刪堆疊時保留它）或 `Snapshot`（刪前先備份），避免手滑清掉正式資料。
+- **刪堆疊＝刪光裡面的資源**：`delete-stack` 預設把這個堆疊建的所有資源**一併刪除**。對資料庫、S3 貯體這種「刪了救不回」的資源，加 **`DeletionPolicy: Retain`**（刪堆疊時保留它）或 `Snapshot`（刪前先備份，只有 RDS、EBS 這類支援快照的資源能用），避免手滑清掉正式資料。
 - **`DeletionPolicy: Retain` 反過來的坑**：設了 Retain 的資源刪堆疊時被**留下來**，之後會**繼續計費**、也可能卡住同名重建。該清的時候記得手動清。
 - **漂移（Drift）**：有人跑去主控台手動改了堆疊裡的資源，範本和實際就對不上。之後更新堆疊可能把人家手動的改動**蓋回去**、或行為變怪。定期用 **drift detection** 偵測，並要求「一律改範本、別手動動主控台」。
 - **範本硬寫機密**：把密碼、API 金鑰直接寫進範本＝明文進 Git＝外洩。改用 **Secrets Manager / SSM Parameter Store**，範本只存**參照**（如 `{{resolve:secretsmanager:...}}`），別存值。

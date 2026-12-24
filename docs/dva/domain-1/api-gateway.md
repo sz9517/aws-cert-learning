@@ -43,7 +43,7 @@ API Gateway 不是只有一種 API。DVA 很愛考「這個情境該選哪一種
 | API 金鑰／用量方案 | ❌ 不支援 | ✅ 支援 |
 | VTL 映射樣板 | ❌ 不支援 | ✅ 支援 |
 | 回應快取 | ❌ 不支援 | ✅ 支援 |
-| 私有端點、WAF、請求驗證 | 多數不支援 | ✅ 支援 |
+| 私有端點、WAF、請求驗證 | ❌ 不支援 | ✅ 支援 |
 
 :::info[🔑 什麼時候「反而別用」HTTP API]
 需要**對外計量賣 API（API 金鑰＋用量方案）**、要在閘道層做**請求／回應轉換（VTL）**、要**快取**減輕後端、要掛 **WAF** 或 **私有端點**——這些 HTTP API 都辦不到，就得改用 **REST API**。反過來，若只是內部服務單純代理 Lambda，用 REST API 就是「殺雞用牛刀」，白白多花錢。
@@ -56,7 +56,7 @@ API Gateway 不是唯一能把流量導到後端的東西。DVA 會考你「這�
 | 選項 | 什麼時候選它 | 好在哪 | 不足 |
 | --- | --- | --- | --- |
 | **API Gateway** | 要做**真正的 API 管理**：授權器、節流、用量方案、金鑰、快取、請求驗證、多階段 | 一站把驗權／限流／轉換／監控都包辦，不用自己寫 | 多一層服務、多一份費用與延遲 |
-| **Application Load Balancer（ALB）** | 後端是**長時間運作的容器／EC2**，要做 L7 路由，且請求量大、單純 | 高併發下**每請求成本低**、支援長連線，適合微服務叢集 | 沒有 API 金鑰、用量方案、原生 JWT 驗權等 API 管理功能 |
+| **Application Load Balancer（ALB）** | 後端是**長時間運作的容器／EC2**，要做 L7 路由，且請求量大、單純 | 高併發下**每請求成本低**、支援長連線，適合微服務叢集 | 沒有 API 金鑰、用量方案等 API 管理功能（JWT 驗證現在可在 HTTPS 接聽程式的規則裡做） |
 | **Lambda 函式網址（Function URL）** | 只要給 Lambda 一個 **HTTPS 端點、最陽春**，內部用或 webhook 接收 | 零額外服務、免費、設定最少 | 沒有授權器（只有 IAM 或 NONE）、沒有節流、沒有自訂網域管理、沒有用量方案 |
 
 :::tip[💡 怎麼快速判斷該不該放 API Gateway]
@@ -65,7 +65,7 @@ API Gateway 不是唯一能把流量導到後端的東西。DVA 會考你「這�
 
 ## 與 Lambda 整合：代理整合最常考
 
-把 API Gateway 接到 Lambda 有兩種做法，DVA 幾乎只圍著**Lambda 代理整合（Lambda proxy integration）**打轉。
+把 API Gateway 接到 Lambda 有兩種做法，DVA 幾乎只圍著**Lambda 代理整合（Lambda proxy integration）** 打轉。
 
 <Analogy title="🏢 生活比喻:全權代理 vs 填制式表單">
 
@@ -102,17 +102,17 @@ API Gateway 不是唯一能把流量導到後端的東西。DVA 會考你「這�
 ```
 
 :::warning[🚑 常見錯誤:body 必須是字串]
-代理整合回傳的 `body` **一定要是字串**（用 `JSON.stringify` 包過），不能直接丟物件。直接回物件、或少了 `statusCode`，呼叫端就會收到 `502`。這是 DVA 很愛埋的雷。
+代理整合回傳的 `body` **一定要是字串**（用 `JSON.stringify` 包過），不能直接丟物件。直接回物件、或少了 `statusCode`，REST API 的呼叫端就會收到 `502`。這是 DVA 很愛埋的雷。
 :::
 
 ## 階段與部署：改了要「部署」才生效
 
-這是新手最常卡的概念：在 API Gateway 改了設定**不會自動上線**，你得建立一次**部署（Deployment）**並把它指向某個**階段（Stage）**。
+這是新手最常卡的概念：在 API Gateway 改了設定**不會自動上線**，你得建立一次**部署（Deployment）** 並把它指向某個**階段（Stage）**（例外：HTTP API 的階段可以開啟自動部署）。
 
 <div className="flow"><div className="flow-node">改設定</div><div className="flow-arrow">→</div><div className="flow-node">建立部署<br/>Deployment</div><div className="flow-arrow">→</div><div className="flow-node">指向階段<br/>dev / prod</div><div className="flow-arrow">→</div><div className="flow-node">產生可呼叫網址</div></div>
 
 - 每個階段有自己的**呼叫網址**，例如 `.../prod` 與 `.../dev`。
-- **階段變數（stage variables）**是綁在階段上的鍵值對，像環境變數一樣用。最常見用法是讓同一份 API 的 `dev` 階段呼叫 `myFunc:dev`、`prod` 階段呼叫 `myFunc:prod`（搭配 Lambda 別名），一份 API 服務多環境。
+- **階段變數（stage variables）** 是綁在階段上的鍵值對，像環境變數一樣用。最常見用法是讓同一份 API 的 `dev` 階段呼叫 `myFunc:dev`、`prod` 階段呼叫 `myFunc:prod`（搭配 Lambda 別名），一份 API 服務多環境。
 
 :::info[🔑 一個容易混的差異]
 **部署**是「把目前設定快照發布出去」這個動作；**階段**是「這份快照跑在哪個環境、用什麼網址」。改完設定忘了重新部署，是「我明明改了怎麼沒效果」的頭號原因。
@@ -122,11 +122,11 @@ API Gateway 不是唯一能把流量導到後端的東西。DVA 會考你「這�
 
 API Gateway 可以幫後端擋住暴衝流量，也可以對不同用戶分配額度。
 
-- **節流（Throttling）**：用**速率（rate，每秒請求數）**與**暴量（burst，瞬間可累積的請求桶）**兩個參數做限流，可設在帳戶層、階段層、方法層或用量方案層。超過就回 **`429 Too Many Requests`**。
+- **節流（Throttling）**：用**速率（rate，每秒請求數）** 與**暴量（burst，瞬間可累積的請求桶）** 兩個參數做限流，可設在帳戶層、階段層、方法層或用量方案層。超過就回 **`429 Too Many Requests`**。
 - **用量方案（Usage Plans）＋ API 金鑰（API Keys）**：先發給呼叫端一把 **API 金鑰**，再把金鑰掛到**用量方案**上，方案裡設定「每天最多幾次、每秒幾筆」的配額與節流。常用於把 API 賣給不同等級的客戶（免費版／付費版）。
 
 :::warning[🚑 常見錯誤:API 金鑰不是拿來驗身分的]
-API 金鑰只用於**識別呼叫端以套用用量方案與計量**，**不是身分驗證機制**。要驗「你是誰、有沒有權限」請用下面的授權器。另外，**用量方案／API 金鑰只有 REST API 支援**，HTTP API 沒有。
+API 金鑰只用於**識別呼叫端以套用用量方案與計量**，**不是身分驗證機制**。要驗「你是誰、有沒有權限」請用下面的授權器。另外，**HTTP API 不支援用量方案／API 金鑰**，需要時請選 REST API。
 :::
 
 ## 授權：三種把關方式
@@ -175,7 +175,7 @@ API 金鑰只用於**識別呼叫端以套用用量方案與計量**，**不是�
 
 ### 對應請求／回應與 VTL（映射樣板）
 
-在**非代理整合**時，API Gateway 用 **VTL 映射樣板（mapping template）**把「進來的請求」改寫成後端要的格式、再把「後端的回應」改寫成要回給呼叫端的格式。例如把查詢字串搬進 JSON body、或只挑後端回應的某幾個欄位回傳。代理整合通常不需要它（原封轉送），但考試會考「要在 API Gateway 層做請求／回應轉換時用什麼」→ 答 **VTL 映射樣板**。
+在**非代理整合**時，API Gateway 用 **VTL 映射樣板（mapping template）** 把「進來的請求」改寫成後端要的格式、再把「後端的回應」改寫成要回給呼叫端的格式。例如把查詢字串搬進 JSON body、或只挑後端回應的某幾個欄位回傳。代理整合通常不需要它（原封轉送），但考試會考「要在 API Gateway 層做請求／回應轉換時用什麼」→ 答 **VTL 映射樣板**。
 
 ## API 快取與常見錯誤碼
 
@@ -230,7 +230,7 @@ aws apigateway create-deployment \
 ```
 
 :::warning[🚑 常踩雷：忘了重新部署，改了等於沒改]
-REST API **只要改過方法、整合、授權器或 CORS，就必須再跑一次 `create-deployment`**，不然線上跑的還是舊設定。症狀是「我主控台明明存檔了，呼叫卻沒變」。另外，代理整合最愛踩的三連雷：**(1) `body` 忘了 `JSON.stringify` 導致 502；(2) 瀏覽器端沒自己回 `Access-Control-Allow-Origin` 導致 CORS 被擋；(3) 以為加了 API 金鑰就等於驗了身分（它只做計量，不是身分驗證）。** 這三個幾乎是 DVA 必埋的坑。
+REST API **只要改過方法、整合、授權器或 CORS，就必須再跑一次 `create-deployment`**，不然線上跑的還是舊設定。症狀是「我主控台明明存檔了，呼叫卻沒變」。另外，代理整合最愛踩的三連雷：**(1) `body` 忘了 `JSON.stringify` 導致 502；(2) Lambda 沒自己回 `Access-Control-Allow-Origin` 導致 CORS 被擋；(3) 以為加了 API 金鑰就等於驗了身分（它只做計量，不是身分驗證）。** 這三個幾乎是 DVA 必埋的坑。
 :::
 
 <Cost>

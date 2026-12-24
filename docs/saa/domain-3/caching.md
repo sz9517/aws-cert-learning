@@ -5,7 +5,7 @@ title: 快取加速：ElastiCache 與 DAX
 
 # 快取加速：把讀取延遲從毫秒降到微秒
 
-> 本篇帶你搞懂「加一層快取」怎麼減輕資料庫壓力、把回應速度拉到極致。ElastiCache（Redis／Memcached）與 DAX 的選型，是 Domain 3 很愛考的題目。
+> 本篇帶你搞懂「加一層快取」怎麼減輕資料庫壓力、把回應速度拉到極致。ElastiCache（Valkey／Redis OSS／Memcached）與 DAX 的選型，是 Domain 3 很愛考的題目。
 
 <Vocab title="📌 先認識這篇會出現的名詞（完全沒碰過也能懂）">
 
@@ -41,7 +41,7 @@ title: 快取加速：ElastiCache 與 DAX
 
 ## 一句話先懂快取
 
-**快取（Cache）** 把常用資料放在記憶體裡，讓重複的讀取在**微秒**內完成，不用每次都去打較慢的資料庫，藉此**降低延遲、減輕後端壓力**。AWS 主要提供兩個託管快取：<Term en="Amazon ElastiCache" desc="AWS 託管的記憶體快取服務，支援 Redis 與 Memcached 兩種引擎。">ElastiCache</Term> 與專給 DynamoDB 用的 <Term en="DynamoDB Accelerator" desc="專為 DynamoDB 打造的記憶體快取，把讀取延遲從毫秒降到微秒。">DAX</Term>。
+**快取（Cache）** 把常用資料放在記憶體裡，讓重複的讀取在**微秒**內完成，不用每次都去打較慢的資料庫，藉此**降低延遲、減輕後端壓力**。AWS 主要提供兩個託管快取：<Term en="Amazon ElastiCache" desc="AWS 託管的記憶體快取服務，支援 Valkey、Redis OSS 與 Memcached 三種引擎。">ElastiCache</Term> 與專給 DynamoDB 用的 <Term en="DynamoDB Accelerator" desc="專為 DynamoDB 打造的記憶體快取，把讀取延遲從毫秒降到微秒。">DAX</Term>。
 
 <Analogy title="🍜 生活比喻：把快取想成拉麵店門口的『今日湯頭』">
 
@@ -52,14 +52,14 @@ title: 快取加速：ElastiCache 與 DAX
 
 </Analogy>
 
-## ElastiCache：Redis 還是 Memcached？（最重要的一張表）
+## ElastiCache：Valkey／Redis OSS 還是 Memcached？（最重要的一張表）
 
-<Term en="Amazon ElastiCache" desc="AWS 託管的記憶體快取服務，幫你管好叢集、修補、備份。">ElastiCache</Term> 幫你把快取叢集的建置、修補、監控都托管好。它有兩種「引擎」可選，考試最愛考怎麼挑：
+<Term en="Amazon ElastiCache" desc="AWS 託管的記憶體快取服務，幫你管好叢集、修補、備份。">ElastiCache</Term> 幫你把快取叢集的建置、修補、監控都托管好。現在有三種「引擎」可選：**Valkey**（Redis 的開源分支，指令相容）、**Redis OSS**、**Memcached**；前兩者用法幾乎相同，本頁合稱「Redis」。考試最愛考怎麼挑：
 
-| 比較項目 | **Redis** | **Memcached** |
+| 比較項目 | **Valkey／Redis OSS** | **Memcached** |
 | --- | --- | --- |
 | 資料結構 | 豐富（字串、清單、集合、排序集合、雜湊…） | 單純（只有 key-value 字串物件） |
-| 持久化／備份 | ✅ 支援（可存快照、重開不丟） | ❌ 不支援（重開資料就沒了） |
+| 持久化／備份 | ✅ 支援（可存快照、重開不丟） | ❌ 不支援（重開資料就沒了；只有 Serverless 版能做快照） |
 | 複製／高可用 | ✅ 支援主從複製、自動容錯移轉 | ❌ 沒有複製，壞了就壞了 |
 | 多執行緒 | 單執行緒為主 | ✅ 多執行緒，純吃 CPU 效能好 |
 | 擴展方式 | 讀取可加副本；分片叢集模式 | 水平加節點切分資料 |
@@ -72,13 +72,13 @@ title: 快取加速：ElastiCache 與 DAX
 - **選 Redis 的理由（優點）**：支援持久化與快照（重開不丟）、主從複製與自動容錯移轉（高可用）、豐富資料結構（排序集合做排行榜、發布／訂閱做即時通知）。**缺點**：以單執行緒為主，純粹比「單節點每秒塞多少 key」時不一定勝過多執行緒的 Memcached；功能多，設定與維運也相對複雜一點。
 - **選 Memcached 的理由（優點）**：多執行緒、在多核心機器上純吞吐量強；架構單純、水平加節點切分資料很直覺。**缺點**：沒有持久化（重開全丟）、沒有複製與容錯移轉（節點掛了資料就沒了）、只有單純 key-value（做不了排行榜那類進階結構）。
 
-:::info[🔑 一句話決策：不確定就選 Redis]
+:::info[🔑 一句話決策：不確定就選 Valkey／Redis OSS]
 實務與考試的通則是——**除非你明確需要「多執行緒純吞吐 + 單純物件快取 + 可接受資料遺失」才選 Memcached，其餘幾乎都選 Redis**。因為 Redis 功能是 Memcached 的超集合，選它幾乎不會錯；而只要題目碰到「持久化、複製、高可用、排行榜、session 要保存」，Memcached 直接出局。
 :::
 
 :::tip[💡 考試重點]
 看到關鍵字直接對應，幾乎是送分：
-- 題目講 **要複製／持久化／進階資料結構（排序集合）／排行榜** → **ElastiCache for Redis**
+- 題目講 **要複製／持久化／進階資料結構（排序集合）／排行榜** → **ElastiCache（Valkey／Redis OSS）**，舊題目寫作 ElastiCache for Redis
 - 題目講 **單純、要水平擴展的物件快取** → **Memcached**
 - 題目講 **加速 DynamoDB 讀取到微秒級** → **DAX**（這題不要選一般 ElastiCache！）
 - 題目講 **資料庫讀取壓力大、同樣查詢一直重複** → 前面**加一層快取**（ElastiCache）
@@ -117,10 +117,10 @@ title: 快取加速：ElastiCache 與 DAX
 | 資料新鮮度 | 可能讀到舊資料（要靠 TTL 救） | 寫入後快取立刻是最新的 |
 | 寫入延遲 | 寫入快（只寫 DB） | 寫入較慢（要同時寫 DB + 快取） |
 
-白話取捨：**惰性載入省記憶體、但第一次慢且可能讀到舊資料**；**寫穿永遠新鮮、但浪費空間且拖慢寫入**。實務上最常見的是**「惰性載入 + TTL」當底，再對少數關鍵且讀取量大的資料補上寫穿**——兩者不是二選一，而是看資料特性混搭。
+白話取捨：**惰性載入省記憶體、但第一次慢且可能讀到舊資料**；**寫穿永遠新鮮、但浪費空間且拖慢寫入**。實務上最常見的是 **「惰性載入 + TTL」當底，再對少數關鍵且讀取量大的資料補上寫穿**——兩者不是二選一，而是看資料特性混搭。
 
 :::warning[🚑 常踩雷：忘了 TTL，快取和資料庫就會「對不上」]
-不管用哪種策略，只要底層資料會被改，快取就有**過期資料（stale data）**的風險。惰性載入沒設 TTL，舊值會一直被回傳；寫穿若有人繞過應用程式直接改資料庫，快取也會失準。**務必替快取項目設 TTL**，或在資料更新時主動**失效（invalidate）對應的快取鍵**，否則使用者會一直看到舊畫面。
+不管用哪種策略，只要底層資料會被改，快取就有**過期資料（stale data）** 的風險。惰性載入沒設 TTL，舊值會一直被回傳；寫穿若有人繞過應用程式直接改資料庫，快取也會失準。**務必替快取項目設 TTL**，或在資料更新時主動**失效（invalidate）對應的快取鍵**，否則使用者會一直看到舊畫面。
 :::
 
 ## DAX：DynamoDB 專屬的微秒級快取
@@ -160,9 +160,9 @@ DAX 是 AWS 專門為 DynamoDB 打造的記憶體快取，特色是：**把原�
 
 </Scenario>
 
-### 🛠️ 動手做：用 ElastiCache for Redis 存 session
+### 🛠️ 動手做：用 ElastiCache（Valkey）存 session
 
-1. AWS 主控台搜尋 `ElastiCache` → **建立叢集** → 引擎選 **Redis**。
+1. AWS 主控台搜尋 `ElastiCache` → **建立快取** → 引擎選 **Valkey**（或 Redis OSS）→ 部署方式選**節點型叢集**（不是 Serverless，下一步才選得到節點類型）。
 2. 節點類型先選最小的（例如 `cache.t3.micro`）、部署在你 EC2 所在的 **VPC 與子網路**。
 3. **Security Group** 放行：允許來自「EC2 的 SG」連到 Redis 的 `6379` 埠，否則連不上。
 4. 建好後複製 Redis 的**端點（Endpoint）位址**，填進你應用程式的 session 設定（例如 PHP、Express、Django 都有對應套件）。
@@ -181,11 +181,11 @@ $ aws elasticache describe-cache-clusters \
 $ redis-cli -h <你的-redis-endpoint> -p 6379 ping
 ```
 
-**預期結果**：連得上會回 `PONG`。若卡住不動或逾時，**十之八九是 Security Group 沒放行 6379**（這也是下方常踩雷第一條）——回去確認 Redis 的 SG 允許來自 EC2 SG 的 6379。
+**預期結果**：連得上會回 `PONG`。若卡住不動或逾時，**十之八九是 Security Group 沒放行 6379**（這也是下方「實務常見錯誤」之一）——回去確認 Redis 的 SG 允許來自 EC2 SG 的 6379。
 
 <Cost>
 
-ElastiCache 與 DAX 都是**按節點／小時計費**，沒有免費額度，開著就一直算錢。練習完記得**刪掉叢集**。想省錢就選最小節點類型（如 `cache.t3.micro`、`cache.t4g.micro`），用完立刻刪最保險。
+ElastiCache 節點型叢集與 DAX 都是**按節點／小時計費**（ElastiCache Serverless 則按用量計費），沒有免費額度，開著就一直算錢。練習完記得**刪掉叢集**。想省錢就選最小節點類型（如 `cache.t3.micro`、`cache.t4g.micro`），用完立刻刪最保險。
 
 </Cost>
 
@@ -195,7 +195,7 @@ ElastiCache 與 DAX 都是**按節點／小時計費**，沒有免費額度，�
 - **忘了設 TTL**：快取資料永不過期，結果使用者一直看到舊資料（stale data）。
 - **Security Group 沒放行快取埠**：Redis `6379`、Memcached `11211` 沒開，應用程式永遠連不上。
 - **把快取當成唯一的資料來源**：快取是「加速層」，底層還是要有可靠的資料庫，快取節點掛了資料不能跟著不見。
-- **快取一致性沒顧好（stale data）**：更新了資料庫卻沒**失效（invalidate）**對應的快取鍵，使用者就一直讀到舊值。更新資料時要嘛刪掉舊快取、要嘛靠 TTL 強制過期。
+- **快取一致性沒顧好（stale data）**：更新了資料庫卻沒**失效（invalidate）** 對應的快取鍵，使用者就一直讀到舊值。更新資料時要嘛刪掉舊快取、要嘛靠 TTL 強制過期。
 - **快取穿透（cache penetration）**：大量查詢「**根本不存在的 key**」（如亂猜 ID 攻擊），因為快取永遠沒命中，每一筆都直接打到資料庫，等於快取形同虛設。對策：把「查無此資料」這個結果也**用短 TTL 快取起來（快取空值）**，或在入口做參數／白名單驗證擋掉亂打。
 - **誤用 DAX 的強一致讀取**：對 DAX 下 strongly consistent read 會**繞過快取直接打 DynamoDB**，拿不到微秒加速還照樣耗讀取容量；要微秒加速請用最終一致讀取。
 - **沒分散過期時間（快取雪崩）**：一大批 key 設成同一時刻到期，過期瞬間請求全湧向資料庫。替 TTL 加一點隨機抖動，避免同時失效。
@@ -204,7 +204,7 @@ ElastiCache 與 DAX 都是**按節點／小時計費**，沒有免費額度，�
 <Refs>
 
 - [AWS 官方文件：Amazon ElastiCache 總覽](https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/WhatIs.html)
-- [ElastiCache：Redis 與 Memcached 比較](https://docs.aws.amazon.com/AmazonElastiCache/latest/mem-ug/SelectEngine.html)
+- [ElastiCache：Valkey、Redis OSS 與 Memcached 比較](https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/SelectEngine.html)
 - [快取策略（Lazy Loading、Write-Through、TTL）](https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/Strategies.html)
 - [Amazon DynamoDB Accelerator (DAX) 說明](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DAX.html)
 - [用 ElastiCache 管理工作階段（Session）](https://docs.aws.amazon.com/AmazonElastiCache/latest/mem-ug/elasticache-use-cases.html)

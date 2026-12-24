@@ -27,7 +27,7 @@ The traditional way meant spending tens of thousands on servers first — and lo
 
 <Scenario title="Scenario 2: Sudden popularity, traffic spikes (like a sale or breaking news)">
 
-Your own data center gets overwhelmed and crashes, and all your customers leave. AWS can **automatically spin up more servers within minutes** to handle the traffic, then scale back down to save money once the surge is over. This is **Scalability** — and it is the core spirit of the SAA exam.
+Your own data center gets overwhelmed and crashes, and all your customers leave. AWS can **automatically spin up more servers within minutes** to handle the traffic, then scale back down to save money once the surge is over. This is **Elasticity** — and it is the core spirit of the SAA exam.
 
 </Scenario>
 
@@ -62,7 +62,7 @@ These are the three myths newcomers most often hold. Clear them up before going 
 
 - **"The cloud is always cheapest"**: the cloud saves you the big upfront spend and the ops staff — it does **not** guarantee the lowest total bill. Pick the wrong service, forget to shut something down, or force a high-elasticity plan onto steady traffic, and it gets more expensive. Cheap only holds when **you control costs**.
 - **"Learning AWS locks you into one vendor"**: the core concepts (scalability, high availability, cost optimization) are shared across providers, so moving to Azure or Google Cloud later is a low bar. What locks you in is usually not the concepts but **over-relying on a few proprietary services without any abstraction** — that is an architecture choice, not a fault of learning AWS.
-- **"A certificate means you can build it"**: a certificate proves you **understand the concepts and can choose the right service**, but real skill still comes from **building it yourself and hitting the pitfalls**. That is why every article here comes with hands-on steps; the certificate is the map, doing it is the actual walk.
+- **"A certificate means you can build it"**: a certificate proves you **understand the concepts and can choose the right service**, but real skill still comes from **building it yourself and hitting the pitfalls**. That is why most topics here come with hands-on steps; the certificate is the map, doing it is the actual walk.
 :::
 
 👉 Next: [What exactly is the cloud?](./what-is-cloud.md)

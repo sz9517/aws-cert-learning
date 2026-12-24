@@ -1,6 +1,6 @@
 ---
 sidebar_position: 6.5
-title: 資料分析服務：Athena、Glue、Redshift、QuickSight
+title: 資料分析服務：Athena、Glue、Redshift、Quick Sight
 ---
 
 # 從一堆資料裡挖出洞見：認得這幾個分析主角就夠了
@@ -26,7 +26,7 @@ title: 資料分析服務：Athena、Glue、Redshift、QuickSight
 
 這幾個分析服務不是各做各的，它們常常圍繞同一個中心運作——那個中心就是 **S3**。
 
-把 **S3 當成資料湖**：各種來源（應用程式日誌、IoT 遙測、交易記錄、匯出的檔案）全部先丟進 S3，不用先煩惱格式。等到要分析時，再**挑對的工具去撈同一份資料**：想直接下 SQL 查就用 Athena、想先清理轉換就用 Glue、想做大規模倉儲報表就把資料載進 Redshift、最後把結果用 QuickSight 畫成儀表板。
+把 **S3 當成資料湖**：各種來源（應用程式日誌、IoT 遙測、交易記錄、匯出的檔案）全部先丟進 S3，不用先煩惱格式。等到要分析時，再**挑對的工具去撈同一份資料**：想直接下 SQL 查就用 Athena、想先清理轉換就用 Glue、想做大規模倉儲報表就把資料載進 Redshift、最後把結果用 Quick Sight（原名 QuickSight）畫成儀表板。
 
 <Analogy title="🏢 生活比喻：一座大型食材倉庫，配不同的廚房與工具">
 
@@ -34,7 +34,7 @@ title: 資料分析服務：Athena、Glue、Redshift、QuickSight
 - **Athena = 現場快速試吃**：想知道某箱食材長怎樣，當場直接查、不用搬進廚房，問完就走。
 - **Glue = 中央備料廚房**：把食材洗淨、切好、分類貼標（ETL ＋ 建目錄），之後誰要用都方便。
 - **Redshift = 大型專業廚房**：接大型宴席訂單（複雜報表），一次處理海量食材做出大餐。
-- **QuickSight = 擺盤上菜**：把做好的成果漂亮地端到客人面前（圖表儀表板）。
+- **Quick Sight = 擺盤上菜**：把做好的成果漂亮地端到客人面前（圖表儀表板）。
 
 </Analogy>
 
@@ -61,9 +61,9 @@ title: 資料分析服務：Athena、Glue、Redshift、QuickSight
 
 一句話：**日常交易用 RDS，大規模分析報表用 Redshift**。
 
-### QuickSight：把分析結果畫成儀表板
+### Quick Sight：把分析結果畫成儀表板
 
-<Term en="Amazon QuickSight" desc="AWS 的無伺服器 BI 服務，把分析結果做成互動式圖表與儀表板，供人檢視與決策。">QuickSight</Term> 是 AWS 的 **BI 視覺化**服務。前面幾個服務把資料查好、算好之後，QuickSight 負責**把結果做成互動式圖表與儀表板**，端到主管或客戶面前看。它連得到 Athena、Redshift、RDS、S3 等資料來源。只要題目講的是「**做成圖表、儀表板給人看**」，答案就是 QuickSight。
+<Term en="Amazon Quick Sight" desc="AWS 的無伺服器 BI 服務，把分析結果做成互動式圖表與儀表板，供人檢視與決策。">Quick Sight</Term> 是 AWS 的 **BI 視覺化**服務。前面幾個服務把資料查好、算好之後，Quick Sight 負責**把結果做成互動式圖表與儀表板**，端到主管或客戶面前看。它連得到 Athena、Redshift、RDS、S3 等資料來源。只要題目講的是「**做成圖表、儀表板給人看**」，答案就是 Quick Sight。
 
 ## 其他會點到名的分析服務（認得定位即可）
 
@@ -88,8 +88,8 @@ title: 資料分析服務：Athena、Glue、Redshift、QuickSight
 
 - **為什麼是它**：原始資料又髒又亂（格式不一、欄位缺漏、不知道有哪些欄位），查詢引擎根本不知道怎麼讀。Glue 負責**把資料整理乾淨**並**建立一份目錄**讓別人讀得懂——它是分析鏈路的「前處理站」。
 - **優點**：無伺服器 ETL（免養 Spark 叢集）；**Glue Crawler 能自動掃描 S3、推斷結構、把表自動登記進 Data Catalog**；這份目錄能被 Athena、Redshift Spectrum、EMR 共用，一處建立、處處可讀。
-- **缺點／限制**：它是**資料準備／目錄**工具，**本身不是給你互動查詢用的**（查詢要交給 Athena／Redshift）；ETL 作業是批次導向，不是即時；寫複雜轉換仍需要懂 Spark/PySpark。
-- **什麼時候反而別用**：資料**已經乾淨、結構固定**、只想直接查 → 直接 Athena 即可，不必硬加一層 Glue ETL；需要**即時串流**轉換 → 看 Kinesis Data Firehose／Flink，而不是 Glue 批次作業。
+- **缺點／限制**：它是**資料準備／目錄**工具，**本身不是給你互動查詢用的**（查詢要交給 Athena／Redshift）；ETL 作業以批次為主（也有串流 ETL 作業，但採微批次、不是逐筆即時）；寫複雜轉換仍需要懂 Spark/PySpark。
+- **什麼時候反而別用**：資料**已經乾淨、結構固定**、只想直接查 → 直接 Athena 即可，不必硬加一層 Glue ETL；需要**即時串流**轉換 → 看 Amazon Data Firehose（原名 Kinesis Data Firehose）／Flink，而不是 Glue 批次作業。
 
 ### Redshift —— 為什麼選它
 
@@ -98,12 +98,12 @@ title: 資料分析服務：Athena、Glue、Redshift、QuickSight
 - **缺點／限制**：**叢集開著就一直計費**（即使沒查詢）——這是最容易爆帳單的點；**不適合 OLTP**（高頻率一筆筆的新增／更新／刪除會把它拖垮）；載入資料與維運比 Athena「開箱即查」重。
 - **什麼時候反而別用**：只是**偶爾查一下、查完就走** → 用 Athena，別為了零星查詢養一座倉儲；**高頻率交易寫入**（下單、轉帳）→ 用 RDS／DynamoDB；資料量很小、查詢也不複雜 → RDS 的分析查詢可能就夠了。
 
-### QuickSight —— 為什麼選它
+### Quick Sight —— 為什麼選它
 
-- **為什麼是它**：資料已經查好、算好了，但主管／客戶要的是**看得懂的圖表與儀表板**，而不是一堆 SQL 結果。QuickSight 負責**把結果視覺化**並能分享、嵌入。
+- **為什麼是它**：資料已經查好、算好了，但主管／客戶要的是**看得懂的圖表與儀表板**，而不是一堆 SQL 結果。Quick Sight 負責**把結果視覺化**並能分享、嵌入。
 - **優點**：無伺服器 BI、**按用量／使用者計費**不必養 BI 伺服器；內建 **SPICE** 記憶體加速引擎讓儀表板查詢更快；連得到 Athena／Redshift／RDS／S3 等多種來源。
 - **缺點／限制**：它是**呈現層**，**不負責資料清理與繁重運算**（那要靠前面的 Glue／Athena／Redshift）；深度自訂與超複雜視覺化不如某些專業 BI 工具靈活。
-- **什麼時候反而別用**：你要的是**查詢／運算**而不是**畫圖** → 那是 Athena／Redshift 的事，QuickSight 只是最後一哩的展示。
+- **什麼時候反而別用**：你要的是**查詢／運算**而不是**畫圖** → 那是 Athena／Redshift 的事，Quick Sight 只是最後一哩的展示。
 
 :::info[🔑 最常被設陷阱的兩組「看起來都可以」]
 - **Athena vs Redshift（都能用 SQL 分析）**：關鍵字是**頻率與規模**。題目講「**偶爾／臨時／即席**查 S3、不想架設施」→ **Athena**；講「**持續、大規模、複雜的 OLAP 報表、PB 級**」→ **Redshift**。看到「serverless、no infrastructure、ad hoc、query data in S3 directly」幾乎就是 Athena。
@@ -117,14 +117,14 @@ title: 資料分析服務：Athena、Glue、Redshift、QuickSight
 | 想**直接用 SQL 查 S3 裡的日誌／檔案**，免建資料庫、無伺服器 | **Athena** |
 | 要做 **ETL**（清理轉換資料）或**建中繼資料目錄** | **Glue** |
 | 要**大規模資料倉儲、跑複雜 OLAP 報表**（PB 級） | **Redshift** |
-| 要把結果做成**圖表、儀表板視覺化** | **QuickSight** |
+| 要把結果做成**圖表、儀表板視覺化** | **Quick Sight** |
 
 :::tip[💡 考試重點]
 看到關鍵字直接對應，幾乎是送分：
 - 題目講 **無伺服器、免建資料庫、直接用 SQL 查 S3 裡的日誌** → **Athena**
 - 題目講 **需要資料倉儲做複雜的 OLAP 分析報表、PB 級資料** → **Redshift**
 - 題目講 **要做 ETL／建 Data Catalog 中繼資料** → **Glue**
-- 題目講 **把分析結果做成儀表板給人看** → **QuickSight**
+- 題目講 **把分析結果做成儀表板給人看** → **Quick Sight**
 - 出現 **OLTP vs OLAP 的分辨**：日常交易是 RDS（OLTP），分析報表是 Redshift（OLAP）
 :::
 
@@ -137,16 +137,16 @@ title: 資料分析服務：Athena、Glue、Redshift、QuickSight
   <div className="flow-arrow">→</div>
   <div className="flow-node">Athena 即席查／Redshift 倉儲分析</div>
   <div className="flow-arrow">→</div>
-  <div className="flow-node">QuickSight 做成儀表板</div>
+  <div className="flow-node">Quick Sight 做成儀表板</div>
 </div>
 
-*圖：以 S3 為中心，資料經 Glue 整理、用 Athena 或 Redshift 分析，最後用 QuickSight 視覺化——這條鏈路就是 AWS 分析題最常見的大局。*
+*圖：以 S3 為中心，資料經 Glue 整理、用 Athena 或 Redshift 分析，最後用 Quick Sight 視覺化——這條鏈路就是 AWS 分析題最常見的大局。*
 
 ## 實務應用：不只是考試
 
 <Scenario title="真實情境：主管要你從一堆 S3 日誌裡找出問題">
 
-你們的系統把所有存取日誌每天自動丟進 S3，累積了好幾 TB。某天主管問：「上週那次異常，到底是哪些 IP 在搞？幫我查一下。」你**不想為了查一次就特地架一個資料庫、匯入資料**。——答案：直接用 Athena 對著 S3 的日誌下 SQL，查完就走，按掃描量付費。如果之後要固定每天做大型營收報表、跑複雜彙總，那才值得把資料整理進 Redshift 資料倉儲，再用 QuickSight 做成主管每天看的儀表板。
+你們的系統把所有存取日誌每天自動丟進 S3，累積了好幾 TB。某天主管問：「上週那次異常，到底是哪些 IP 在搞？幫我查一下。」你**不想為了查一次就特地架一個資料庫、匯入資料**。——答案：直接用 Athena 對著 S3 的日誌下 SQL，查完就走，按掃描量付費。如果之後要固定每天做大型營收報表、跑複雜彙總，那才值得把資料整理進 Redshift 資料倉儲，再用 Quick Sight 做成主管每天看的儀表板。
 
 </Scenario>
 
@@ -165,7 +165,7 @@ LOCATION 's3://my-logs/raw/';
 -- 2) 查上週某天的 500 錯誤（未分區 → 會把整個 raw/ 全掃一遍）
 SELECT ip, COUNT(*) AS hits
 FROM logs_raw
-WHERE status = 500
+WHERE ts LIKE '2026-10-19%' AND status = 500
 GROUP BY ip ORDER BY hits DESC LIMIT 10;
 ```
 
@@ -193,7 +193,7 @@ GROUP BY ip ORDER BY hits DESC LIMIT 10;
 
 <Cost>
 
-Athena **按查詢掃描的資料量計費**，不查不收錢，練習成本很低（把資料壓縮、分區可大幅減少掃描量進而省錢）。Glue 按 ETL 執行時間與資料目錄用量計費。**Redshift 的叢集是「開著就收錢」**，練習完一定要**刪掉或暫停叢集**，否則會持續計費。QuickSight 按使用者方案計費，有試用額度。練習完記得把 Redshift 叢集關掉，這是最容易爆帳單的一個。
+Athena **按查詢掃描的資料量計費**，不查不收錢，練習成本很低（把資料壓縮、分區可大幅減少掃描量進而省錢）。Glue 按 ETL 執行時間與資料目錄用量計費。**Redshift 的叢集是「開著就收錢」**，練習完一定要**刪掉或暫停叢集**，否則會持續計費。Quick Sight 按使用者方案計費，有試用額度。練習完記得把 Redshift 叢集關掉，這是最容易爆帳單的一個。
 
 </Cost>
 
@@ -212,7 +212,7 @@ Athena **按查詢掃描的資料量計費**，不查不收錢，練習成本很
 - [AWS 官方文件：Amazon Athena 使用者指南](https://docs.aws.amazon.com/athena/latest/ug/what-is.html)
 - [AWS Glue 開發人員指南](https://docs.aws.amazon.com/glue/latest/dg/what-is-glue.html)
 - [Amazon Redshift 管理指南](https://docs.aws.amazon.com/redshift/latest/mgmt/welcome.html)
-- [Amazon QuickSight 使用者指南](https://docs.aws.amazon.com/quicksight/latest/user/welcome.html)
+- [Amazon Quick Sight 使用者指南](https://docs.aws.amazon.com/quicksight/latest/user/welcome.html)
 - [在 AWS 上建置資料湖](https://docs.aws.amazon.com/whitepapers/latest/building-data-lakes/building-data-lake-aws.html)
 
 </Refs>

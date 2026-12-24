@@ -17,7 +17,7 @@ High-performance questions are almost always about "**selection trade-offs**": o
 |---|---|---|---|
 | What you manage | Whole VM (OS, patching) | Nothing | Containers, no nodes |
 | Billing | Per instance time | Per invocation + runtime ms | Per container vCPU/memory usage |
-| Runtime limit | None | 15 minutes max per run | None |
+| Runtime limit | None | 30 minutes max per run (older material says 15) | None |
 | Best for | Long-running, steady load, full control | Short tasks, event-driven, bursty traffic | Containerized apps, no servers to manage |
 | Cold start | None | Yes (first call after idle is slower) | Almost none |
 
@@ -47,16 +47,16 @@ High-performance questions are almost always about "**selection trade-offs**": o
 
 **How to pick on the exam**: "**need standard SQL / relational / managed**" → **RDS**; "**higher-performance relational than RDS, enterprise-grade**" → **Aurora**; "**massive scale, single-digit ms, serverless elasticity**" → **DynamoDB**; "**read traffic overwhelming the primary**" → add a **Read Replica**.
 
-## 4. ElastiCache Redis vs Memcached vs DAX (caching)
+## 4. ElastiCache Valkey / Redis OSS vs Memcached vs DAX (caching)
 
-| Item | Redis | Memcached | DAX |
+| Item | Valkey / Redis OSS | Memcached | DAX |
 |---|---|---|---|
 | Data structures | Rich (sorted sets, leaderboards, Pub/Sub) | Simple key-value | DynamoDB item cache |
 | Persistence/replication | **Yes** | No | Managed by the service |
 | Multi-threaded | No | **Yes (easy to scale out)** | — |
 | Purpose | General cache, sessions, leaderboards | General object cache | **Purpose-built for DynamoDB (microseconds)** |
 
-**How to pick on the exam**: "**need persistence / replication / leaderboards / advanced structures**" → **Redis**; "**simple, multi-threaded object cache to scale out**" → **Memcached**; "**speed up DynamoDB reads to microseconds**" → **DAX** (not plain ElastiCache).
+**How to pick on the exam**: "**need persistence / replication / leaderboards / advanced structures**" → **Valkey / Redis OSS**; "**simple, multi-threaded object cache to scale out**" → **Memcached**; "**speed up DynamoDB reads to microseconds**" → **DAX** (not plain ElastiCache).
 
 ## 5. CloudFront vs Global Accelerator (global acceleration)
 
@@ -64,7 +64,7 @@ High-performance questions are almost always about "**selection trade-offs**": o
 |---|---|---|
 | What it does | **Caches content** at edge locations | Speeds up the **connection path** (AWS backbone) |
 | Protocol | HTTP/HTTPS (sites, video, APIs) | **Any TCP/UDP** (gaming, VoIP, IoT) |
-| Static IP | No (gives a DNS name) | **Yes (anycast static IPs)** |
+| Static IP | Not by default (gives a DNS name; Anycast static IPs can be requested separately) | **Yes (anycast static IPs)** |
 | Content caching | **Yes** | No |
 | Typical use | Static/dynamic site acceleration, in front of S3 | Non-HTTP low latency, fixed-IP allow-lists |
 
@@ -72,7 +72,7 @@ High-performance questions are almost always about "**selection trade-offs**": o
 
 ## 6. Kinesis Data Streams vs Firehose vs SQS (decoupling & streaming)
 
-| Item | Kinesis Data Streams | Kinesis Firehose | SQS |
+| Item | Kinesis Data Streams | Amazon Data Firehose (formerly Kinesis Data Firehose) | SQS |
 |---|---|---|---|
 | Nature | Real-time streaming | Near-real-time loading | Message queue |
 | Multiple consumers read same data | **Yes** | No (delivers to destination) | No (deleted after processing) |

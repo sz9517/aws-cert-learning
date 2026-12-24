@@ -86,7 +86,7 @@ In the same folder, create a `Dockerfile` (the filename is literally `Dockerfile
 
 ```dockerfile
 # Use an official slim base image: small and trusted
-FROM node:20-alpine
+FROM node:24-alpine
 
 # Working directory inside the container
 WORKDIR /app
@@ -106,7 +106,7 @@ CMD ["node", "server.js"]
 ```
 
 :::info[🤔 Why do it this way: the Dockerfile order isn't random]
-- **Use a slim base like `node:20-alpine`**: the Alpine variant is tiny. The smaller the image, the faster the push/pull and the smaller the attack surface. Don't grab the bloated full variant to start.
+- **Use a slim base like `node:24-alpine`**: the Alpine variant is tiny. The smaller the image, the faster the push/pull and the smaller the attack surface. Don't grab the bloated full variant to start.
 - **`COPY package*.json` before `COPY . .`**: Docker builds **layer by layer**, and each layer caches. When the dependency manifest hasn't changed, the `npm install` layer hits the cache and doesn't rerun; when you only changed code, rebuilds are much faster. Reverse the order and you lose that cache.
 - **`EXPOSE 3000` must match the port the app actually listens on**: this line is a "declaration"; the task definition's port mapping and the security group's open port all need to line up with it. If they don't, you get "the service started but I can't connect".
 
@@ -119,10 +119,11 @@ In that folder, run:
 
 ```bash
 # Build an image called hello-ecs (the trailing . means "use the current folder as build context")
-$ docker build -t hello-ecs:v1 .
+# --platform: Fargate runs x86 by default, so an Apple Silicon Mac must build an x86 image too, or the task won't start
+$ docker build --platform linux/amd64 -t hello-ecs:v1 .
 
-# Run it locally first to confirm the image really works (map local 3000 to container 3000)
-$ docker run --rm -p 3000:3000 hello-ecs:v1
+# Run it locally first to confirm the image really works (map local 3000 to container 3000; --init is what lets Ctrl+C stop it)
+$ docker run --rm --init -p 3000:3000 hello-ecs:v1
 ```
 
 Open `http://localhost:3000` in a browser tab; seeing `Hello from ECS Fargate!` means the image itself is fine. Press `Ctrl+C` to stop.
@@ -210,9 +211,18 @@ The task definition is the blueprint for "how this container runs". Save a `task
 }
 ```
 
-Register it with the CLI:
+With the CLI, create the execution role first, then register the task definition:
 
 ```bash
+# 1. Create the execution role (skip these two commands if your account already has ecsTaskExecutionRole)
+$ aws iam create-role \
+    --role-name ecsTaskExecutionRole \
+    --assume-role-policy-document '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"Service":"ecs-tasks.amazonaws.com"},"Action":"sts:AssumeRole"}]}'
+$ aws iam attach-role-policy \
+    --role-name ecsTaskExecutionRole \
+    --policy-arn arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy
+
+# 2. Register the task definition
 $ aws ecs register-task-definition \
     --cli-input-json file://task-def.json \
     --region ap-northeast-1
@@ -221,7 +231,7 @@ $ aws ecs register-task-definition \
 :::info[🤔 Why do it this way: keep the task role and the execution role straight (a DVA favorite)]
 A task definition has two kinds of roles that beginners mix up most often — keep them straight:
 
-- **Execution Role (`executionRoleArn`)**: used by the **ECS agent** so it can **pull the image from ECR on your behalf and write container logs to CloudWatch**. Without it, the task can't even pull the image and won't start. AWS provides a built-in `ecsTaskExecutionRole` (the console often offers to create it when you set up a cluster), attached with the managed policy `AmazonECSTaskExecutionRolePolicy`.
+- **Execution Role (`executionRoleArn`)**: used by the **ECS agent** so it can **pull the image from ECR on your behalf and write container logs to CloudWatch**. Without it, the task can't even pull the image and won't start. It's usually named `ecsTaskExecutionRole`, and a new account doesn't come with it (the console can create it when you create a task definition there; with the CLI you create it yourself, as above). It carries the managed policy `AmazonECSTaskExecutionRolePolicy`.
 - **Task Role (`taskRoleArn`)**: used by **the program inside the container** so your app can access other AWS services (e.g. read S3, write DynamoDB). Our Hello app touches no other service, so **no task role is set** — add it only when needed.
 
 One-liner to remember: **the execution role "helps ECS bring the container up"; the task role is "what the running program itself needs to use".**
@@ -237,17 +247,17 @@ The final step: actually run it. Do this part in the **console** — you'll set 
 2. Open the cluster → **Services** tab → **Create**.
 3. **Launch type**: **Fargate**; **Task definition**: the `hello-ecs-task` you just registered (revision 1).
 4. **Service name** `hello-service`; **Desired tasks** `1`.
-5. **Networking**: pick your VPC and at least two public subnets (across AZs is more resilient).
-6. **Security group**: create or pick one, and **be sure to allow inbound TCP 3000** (source: the ALB's security group, or use `0.0.0.0/0` while testing and tighten it later).
+5. **Networking**: pick your VPC and at least two public subnets (across AZs is more resilient), and **keep Public IP turned on** so the task can reach ECR to pull the image.
+6. **Security group**: create or pick one, and **be sure to allow inbound TCP 80 and TCP 3000** (an ALB created on this same screen usually gets the same security group: 80 lets the browser reach the ALB, 3000 lets the ALB reach the container; use `0.0.0.0/0` as the source while testing and tighten it later).
 7. **Load balancing**: choose **Application Load Balancer**, create a new ALB listening on port `80`, with a target group pointing at the container's port `3000` and a health-check path of `/` for now.
 8. **Create the service**.
 
 :::info[🤔 Why do it this way: why attach an ALB instead of relying on a public IP]
-A Fargate task can get a **public IP** you connect to directly (quick for testing), but that IP **changes every time the task restarts**, has no health checks, and can't spread traffic across multiple tasks. An **ALB (Application Load Balancer)** gives you a **stable address**, routes traffic to healthy tasks automatically, and stops sending traffic to a task that died — that's what a real service should look like. This lab uses an ALB to show the proper approach; if you just want the fastest look at the page, you can turn off the ALB when creating the service, check "assign public IP" in the networking settings, and test at that IP:3000 directly (remember to open 3000 in the security group).
+A Fargate task can get a **public IP** you connect to directly (quick for testing), but that IP **changes every time the task restarts**, has no health checks, and can't spread traffic across multiple tasks. An **ALB (Application Load Balancer)** gives you a **stable address**, routes traffic to healthy tasks automatically, and stops sending traffic to a task that died — that's what a real service should look like. This lab uses an ALB to show the proper approach; if you just want the fastest look at the page, you can leave out the ALB when creating the service and test at the task's public IP:3000 directly (remember to open 3000 in the security group).
 
 **What you'll see**:
 - After the service is created, the **Tasks** tab shows a task going `PROVISIONING` → `PENDING` → finally settling at **`RUNNING`** (about 1-3 minutes).
-- If it's stuck at `PENDING` and keeps restarting, it's usually that the image can't be pulled (execution role issue) or the container crashes on start (check the CloudWatch logs).
+- If it's stuck at `PENDING` and keeps restarting, it's usually that the image can't be pulled (execution role issue, or Public IP turned off) or the container crashes on start (open the task and read its "Stopped reason"; the task definition above configures no logging, so CloudWatch has nothing to show).
 :::
 
 ### Step 7: Test in the browser
@@ -260,7 +270,7 @@ Seeing `Hello from ECS Fargate!` means the whole chain works: **you launched no 
 :::note[🔍 What you'll see (point by point)]
 - Opening the ALB DNS shows the page `Hello from ECS Fargate!`.
 - Back in the ECS service's **Health** status, the task in the target group is **`healthy`**.
-- If the browser keeps spinning or returns 504: nine times out of ten the **security group hasn't opened port 3000 from the ALB to the container**, or the **health-check path/port is wrong** so the target is judged `unhealthy` and the ALB won't send traffic.
+- If the browser keeps spinning or returns 504: nine times out of ten the **security group hasn't opened port 3000 from the ALB to the container**, or the **health-check path/port is wrong** so the target is judged `unhealthy` and ECS keeps stopping and replacing the task.
 :::
 
 ---
@@ -279,7 +289,7 @@ $ aws ecs execute-command \
     --region ap-northeast-1
 ```
 
-(Prerequisites: `enableExecuteCommand` was set when the service was created, and the task role has the corresponding SSM permissions.) This is Fargate's "SSH replacement" — check environment variables, inspect files, test connectivity, all through it.
+(Prerequisites: the Session Manager plugin for the AWS CLI is installed locally, `enableExecuteCommand` was set when the service was created, and the task role has the corresponding SSM permissions.) This is Fargate's "SSH replacement" — check environment variables, inspect files, test connectivity, all through it.
 
 ---
 
@@ -325,7 +335,7 @@ $ aws ecr delete-repository \
 
 <Cost title="💰 Cost note">
 
-What actually costs money here is the **running Fargate task** (billed per vCPU/memory usage, by the second) and the **ALB** (billed by the hour just for existing, plus traffic). Storing one small image in ECR and a little traffic cost very little. Follow the steps, **clean up immediately when done** (set desired tasks to zero → delete the service → delete the cluster → delete the ALB/target group → clear ECR), and you'll spend almost nothing. The easiest trap is **forgetting to delete the ALB** — it keeps billing quietly. Remember: **if you opened it, remember to shut it down.**
+What actually costs money here is the **running Fargate task** (billed per vCPU/memory usage, by the second), the **ALB** (billed by the hour just for existing, plus traffic), and the public IPv4 addresses of both (billed by the hour until you delete the task and the ALB). Storing one small image in ECR and a little traffic cost very little. Follow the steps, **clean up immediately when done** (set desired tasks to zero → delete the service → delete the cluster → delete the ALB/target group → clear ECR), and you'll spend almost nothing. The easiest trap is **forgetting to delete the ALB** — it keeps billing quietly. Remember: **if you opened it, remember to shut it down.**
 
 </Cost>
 
@@ -335,7 +345,7 @@ What actually costs money here is the **running Fargate task** (billed per vCPU/
 
 The DVA "testing and deployment" domain loves this container chain, so keep in mind:
 
-- **"Need to run containers but don't want to manage the underlying servers" → the answer is usually ECS Fargate** (or App Runner, or EKS Fargate depending on the scenario); when the question stresses "serverless containers, no machines to maintain", Fargate is almost always the standard answer.
+- **"Need to run containers but don't want to manage the underlying servers" → the answer is usually ECS Fargate** (or EKS Fargate depending on the scenario); when the question stresses "serverless containers, no machines to maintain", Fargate is almost always the standard answer (App Runner, often listed in older material, is closed to new customers).
 - **The split between Execution Role and Task Role is a high-frequency topic**: pull images / write logs = execution role; in-container program calling AWS services = task role. See "the container needs to read S3, where do the permissions go" and pick the **task role**.
 - **Can't reach the service? Think networking first**: security group / target group port / health check are the three usual suspects for "the service is RUNNING but I can't connect".
 - **Don't tag images as `latest`**: being able to trace and roll back is deployment fundamentals; when a question talks about "safe deployment / rollback", think in that direction.

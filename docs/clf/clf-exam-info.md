@@ -56,11 +56,9 @@ CLF-C02 的考題涵蓋四個領域，**權重就是你該分配讀書時間的�
 | 領域 | 中文 | 權重 |
 | --- | --- | --- |
 | Cloud Concepts | 雲端概念 | **24%** |
-| Security and Compliance | 安全與合規 | **30%** |
+| Security and Compliance | 安全與<Term en="Compliance" desc="合規，指符合法規、產業標準與內部政策的要求，例如資料保護、稽核等。">合規</Term> | **30%** |
 | Cloud Technology and Services | 雲端技術與服務 | **34%** |
 | Billing, Pricing and Support | 帳務、定價與支援 | **12%** |
-
-<Term en="Compliance" desc="合規，指符合法規、產業標準與內部政策的要求，例如資料保護、稽核等。" />
 
 從權重看得出來：**安全與合規（30%）** 和 **雲端技術與服務（34%）** 合計超過六成，是最該花時間的兩塊；雲端概念雖然只有 24%，卻是其他領域的基礎，建議最先讀。
 

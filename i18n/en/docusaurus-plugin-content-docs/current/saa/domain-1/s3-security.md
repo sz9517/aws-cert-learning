@@ -39,7 +39,7 @@ For convenience, an engineer sets an S3 bucket holding customer PII to "public" 
 
 ### ① Block Public Access — the most important master switch
 
-This is S3's **first and most critical** line of defense. It can be enabled at the account and bucket level, and is **on by default**. Unless you truly intend to run a public website, **keep it on at all times**.
+This is S3's **first and most critical** line of defense. It can be enabled at the account and bucket level, and is **on by default for new buckets**. Unless you truly intend to run a public website, **keep it on at all times**.
 
 :::tip[💡 Exam key point]
 If a question asks "how to ensure a bucket is **never** accidentally made public", the answer is **enable Block Public Access**. It overrides any bucket policy or ACL that accidentally sets things public.
@@ -123,7 +123,7 @@ All three are **server-side encryption (SSE)**; the difference is only **who man
 
 - **Default, no thinking required** → **SSE-S3**. Free, automatic, enough for the vast majority of data.
 - **Need compliance, key rotation, and to know "who decrypted this data and when"** → **SSE-KMS**. Its CloudTrail record is often the correct answer on audit questions.
-- **AWS cannot even hold the key** (rare regulatory scenario) → **SSE-C**, but the cost is **lose the key = data is gone forever**, and you must bring the key on every access.
+- **AWS cannot even hold the key** (rare regulatory scenario) → **SSE-C**, but the cost is **lose the key = data is gone forever**, and you must bring the key on every access. Since April 2026 new buckets have SSE-C disabled by default, so enable it in the bucket's encryption settings first.
 
 <Analogy title="🔑 Analogy: three kinds of safes">
 
@@ -163,7 +163,7 @@ $ aws s3api put-bucket-encryption \
 ### ④ Versioning and auditing
 
 - **Versioning**: keeps old versions when a file is overwritten or deleted — lets you recover accidental deletes or ransomware-encrypted files.
-- **MFA Delete**: deleting objects requires extra MFA verification, preventing malicious deletion.
+- **MFA Delete**: permanently deleting an object version, or changing the versioning state, requires extra MFA verification, preventing malicious deletion.
 - **S3 access logs / CloudTrail**: record who accessed what (see the next page, [Logging & Monitoring](./logging-monitoring.md)).
 
 ## How to securely share a "single file" with outsiders?
@@ -201,7 +201,10 @@ $ aws s3 presign s3://my-company-reports/report.csv \
     "Effect": "Deny",
     "Principal": "*",
     "Action": "s3:*",
-    "Resource": "arn:aws:s3:::my-company-reports/*",
+    "Resource": [
+      "arn:aws:s3:::my-company-reports",
+      "arn:aws:s3:::my-company-reports/*"
+    ],
     "Condition": { "Bool": { "aws:SecureTransport": "false" } }
   }]
 }
@@ -227,7 +230,7 @@ $ aws s3 presign s3://my-company-reports/report.csv \
 }
 ```
 
-*This means: only the partner account `444455556666` may **read and list** this bucket — no write or delete.*
+*This means: the partner account `444455556666` may **read and list** this bucket, with no write or delete (it does not change anyone else's access).*
 
 **Apply this policy via CLI and verify:**
 
@@ -239,7 +242,7 @@ $ aws s3api put-bucket-policy \
 
 # Expected result: no output means success. Read it back to confirm:
 $ aws s3api get-bucket-policy --bucket my-company-reports
-# Returns the JSON you just applied, verbatim
+# Returns {"Policy": "..."}: the JSON you just applied is inside that string (quotes appear as \")
 ```
 
 :::info[🔑 Why this needs "both sides" configured]
@@ -254,9 +257,9 @@ S3's security features — **Block Public Access, bucket policies, the versionin
 
 :::warning[🚑 Common pitfalls]
 - **Making a bucket public for "temporary convenience"** and forgetting to turn it off → the most common leak cause. To share a single file, use a **pre-signed URL**, not an open bucket.
-- **Accidentally making objects public via ACL**: the old `public-read` ACL is easy to slip into. For new buckets, enable **Object Ownership = Bucket owner enforced** to disable ACLs and move everything to bucket policies — avoiding the problem at the root.
+- **Accidentally making objects public via ACL**: the old `public-read` ACL is easy to slip into. New buckets already default to **Object Ownership = Bucket owner enforced** (ACLs disabled), so leave it that way; switch older buckets to this setting and move everything to bucket policies — avoiding the problem at the root.
 - **Turning off Block Public Access "to make something connect"**: that is pulling out the fuse. The correct way is to **keep Block Public Access on** and use **named grants** (a bucket policy specifying an account/role) or a **pre-signed URL** — none of which are affected by Block Public Access.
-- **Not forcing TLS / not forcing encryption**: data may travel in plaintext over the network, or someone may upload unencrypted objects. Cover both with bucket policy `Condition`s: `Deny` when `aws:SecureTransport=false` (force HTTPS), and `Deny` when `s3:x-amz-server-side-encryption` does not match (force encrypted uploads).
+- **Not forcing TLS / not forcing encryption**: data may travel in plaintext over the network, or someone may upload objects without the SSE-KMS you require (S3 now encrypts every new object with at least SSE-S3, so none is left fully unencrypted). Cover both with bucket policy `Condition`s: `Deny` when `aws:SecureTransport=false` (force HTTPS), and `Deny` when `s3:x-amz-server-side-encryption` does not match (force the encryption type you require).
 - **Thinking "private means no encryption needed"**: access control and encryption are **two different things** — do both.
 - **Slipping and writing `Principal: "*"` in a bucket policy**: that is open to the whole world. After writing, always check the S3 console bucket list for the red **"Public"** warning.
 - **Turning off versioning to "save money"** and losing accidental-delete recovery → keep versioning on and use lifecycle rules to clean old versions.

@@ -78,8 +78,8 @@ This page turns the most frequently tested core terms of AWS Cloud Practitioner 
   <Flashcard term="Cost and Usage Report">The most detailed cost and usage report (CUR), which can be exported for deeper analysis.</Flashcard>
   <Flashcard term="Organizations">Centrally manage multiple AWS accounts, applying policies and enjoying consolidated billing.</Flashcard>
   <Flashcard term="Consolidated Billing">Combine the usage of multiple accounts into one bill, making it easier to reach volume discounts while saving money and staying organized.</Flashcard>
-  <Flashcard term="Trusted Advisor">Automatically checks your account and gives optimization advice across five areas: cost, performance, security, fault tolerance, and service limits.</Flashcard>
-  <Flashcard term="Support Plans">Basic (free), Developer, Business, and Enterprise; higher tiers get faster response and more available resources.</Flashcard>
+  <Flashcard term="Trusted Advisor">Automatically checks your account and gives optimization advice across six areas: cost, performance, security, fault tolerance, service limits, and operational excellence.</Flashcard>
+  <Flashcard term="Support Plans">Basic (free), Business Support+, Enterprise Support, and Unified Operations; higher tiers get faster response and more available resources. The old Developer, Business, and Enterprise On-Ramp plans end on 2027-01-01.</Flashcard>
 </Flashcards>
 
 ## Next Step

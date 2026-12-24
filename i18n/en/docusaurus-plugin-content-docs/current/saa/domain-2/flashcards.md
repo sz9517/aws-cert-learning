@@ -72,9 +72,9 @@ Tap a card to flip it open. Covers every Domain 2 topic (high availability, load
 ## Database & Storage High Availability
 
 <Flashcards>
-  <Flashcard term="RDS Multi-AZ">HA! Synchronous replication to a standby in another AZ, automatic failover — but does NOT serve reads.</Flashcard>
+  <Flashcard term="RDS Multi-AZ">HA! Synchronous replication to a standby in another AZ, automatic failover — but does NOT serve reads (except a Multi-AZ DB cluster: 2 readable standbys).</Flashcard>
   <Flashcard term="Read Replica">Read scaling! Asynchronous replication, can be cross-Region, offloads read traffic, can be promoted to a standalone DB.</Flashcard>
   <Flashcard term="Don't confuse them">Need "high availability" → Multi-AZ; need "faster reads" → Read Replica.</Flashcard>
-  <Flashcard term="EFS vs EBS">EFS = a file system shareable across AZs; EBS = block storage tied to a single AZ.</Flashcard>
+  <Flashcard term="EFS vs EBS">EFS = a file system shareable across AZs; EBS = block storage tied to a single AZ by default.</Flashcard>
   <Flashcard term="S3 durability">Eleven 9s (99.999999999%); Cross-Region Replication (CRR) for off-site DR.</Flashcard>
 </Flashcards>

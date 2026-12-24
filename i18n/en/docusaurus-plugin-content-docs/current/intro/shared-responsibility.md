@@ -48,7 +48,7 @@ Splitting the responsibility **clearly and in writing, up front** keeps the two 
 **You, the customer, are responsible for "security IN the cloud"** — everything you put in and configure:
 
 - Your **data** itself (the most important thing!)
-- **IAM permissions**: who can touch which resources (remember the "locks and keys" system from the last page?)
+- **IAM permissions**: who can touch which resources (think "locks and keys" — the IAM page covers it in depth later)
 - **Patching** the operating system (**OS**) — depending on the service (see the next section)
 - **Network configuration**: security groups (<Term en="Security Group" desc="AWS's virtual firewall, controlling traffic in and out of a server.">Security Group</Term>), which ports are exposed
 - Whether to enable **encryption**, and how you manage the keys
@@ -106,7 +106,7 @@ One line to remember: **the more managed the underlying layer, the more AWS hand
 The Shared Responsibility Model is the **underlying mindset** for the SAA exam's **Security domain**. The exam won't just ask for a definition — it hides the model inside scenario questions:
 
 - "How do you ensure the OS on an EC2 instance has the latest patches?" — recognize this is a **customer responsibility** first, and the answer follows.
-- "How do you prevent an S3 data leak?" — it's testing whether you've done "security IN the cloud" right (block public access, enable encryption, use IAM).
+- "How do you prevent an S3 data leak?" — it's testing whether you've done "security IN the cloud" right (block public access, choose the right encryption, use IAM).
 
 **Internalize this line first, and every security question gives you something to reason from — instead of memorizing answers.**
 
@@ -118,7 +118,7 @@ These all fall under "security IN the cloud." AWS won't do them for you, but eve
 2. **Follow least privilege** — grant only just-enough permissions; don't hand out `AdministratorAccess` for convenience.
 3. **Turn on encryption** — encrypt data both at rest and in transit.
 4. **Never set an S3 bucket to public** unless you are 100% sure it's a static website meant for the whole world.
-5. **Never hard-code access keys in your code or push them to GitHub** — use an IAM Role instead (remember the last page?).
+5. **Never hard-code access keys in your code or push them to GitHub** — use an IAM Role instead (the IAM page covers this later).
 6. **Regularly review who has which permissions** — disable departed employees' access and unused keys promptly.
 
 :::note[The mindset]

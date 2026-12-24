@@ -36,7 +36,7 @@ title: 稽核與監控：CloudTrail / Config / GuardDuty
 :::tip[💡 考試最常考的區分]
 - 要查「**哪個使用者刪了某個資源 / 呼叫了哪個 API**」→ **CloudTrail**（稽核、API 歷史）。
 - 要「**監控 CPU 使用率並在過高時發警報**」→ **CloudWatch**。
-- 要「**確保所有 S3 貯體都有加密，並在不合規時告警**」→ **AWS Config**（合規檢查）。
+- 要「**確保所有 EBS 磁碟區都有加密，並在不合規時告警**」→ **AWS Config**（合規檢查）。
 - 要「**自動偵測異常登入、惡意 IP 連線**」→ **GuardDuty**。
 :::
 
@@ -107,18 +107,18 @@ title: 稽核與監控：CloudTrail / Config / GuardDuty
   <div className="flow-arrow">→</div>
   <div className="flow-node">GuardDuty 分析日誌找威脅</div>
   <div className="flow-arrow">→</div>
-  <div className="flow-node">CloudWatch 發出警報通知你</div>
+  <div className="flow-node">EventBridge 觸發通知（如 SNS）</div>
 </div>
 
-*圖：這幾個服務常常串在一起——CloudTrail 提供紀錄、GuardDuty 分析、CloudWatch 告警。*
+*圖：這幾個服務常常串在一起——CloudTrail 提供紀錄、GuardDuty 分析、EventBridge 觸發告警。*
 
 ## 實務應用
 
-### 🛠️ 動手做：開啟 CloudTrail 記錄帳號所有操作
+### 🛠️ 動手做：開啟 CloudTrail 記錄帳號的管理操作
 
 1. 進主控台 → 搜尋 `CloudTrail` → **建立追蹤（Create trail）**
 2. 命名 `account-activity`，指定一個 S3 貯體存放日誌（會自動建議一個）
-3. 建立後，帳號內**所有 API 操作都會被記錄**
+3. 建立後，帳號內**所有管理事件都會被記錄**（S3 物件讀寫這類資料事件預設不記，要另外開）
 4. 之後在 **事件歷史（Event history）** 就能搜尋「誰在何時做了什麼」
 
 用 CLI 查最近的操作紀錄：
@@ -136,7 +136,7 @@ $ aws cloudtrail lookup-events \
 在主控台建立追蹤時，**預設就是跨所有區域**（維持它別關），而且記得把兩件事做對：
 - **多區域（multi-region）**：確保在**任何區域**發生的操作都會被記下，否則攻擊者只要跑去你沒開的區域動手，你就查不到。
 - **日誌檔案驗證（log file validation）**：勾起來後 CloudTrail 會對日誌做數位簽章，事後能證明**日誌沒被竄改**，稽核才站得住腳。
-用 CLI 一次設好這兩項：
+用 CLI 一次設好這兩項（S3 貯體要先建好，貯體政策也要允許 CloudTrail 寫入）：
 
 ```bash
 $ aws cloudtrail create-trail \
@@ -190,7 +190,7 @@ $ aws configservice get-compliance-details-by-config-rule \
 - **日誌沒存到 S3＋沒加密／沒驗證**：稽核紀錄若能被竄改就失去意義。存日誌的 S3 貯體要**開加密、鎖權限**，並開 **log file validation（日誌檔案驗證）**，事後才能證明紀錄沒被動過手腳。
 - **Config 規則與記錄成本失控**：Config **按記錄的設定項目數 + 規則評估次數計費**，把所有資源類型都開記錄、規則又一堆，帳單會默默爆。只記你真正在乎的資源類型與規則。
 - **以為 GuardDuty 會自己擋**：它只**告警**不會**阻擋**，要搭 EventBridge＋Lambda／Security Hub 做自動回應。測完也記得關，它按日誌量持續計費。
-- **從沒開 CloudTrail**：出事時完全查不到歷史，等於沒有監視器。帳號一開就該啟用（第一份管理事件追蹤免費）。
+- **從沒建立 CloudTrail 追蹤（Trail）**：不建追蹤，事件歷史只查得到最近 90 天的管理事件，更早的就沒了。帳號一開就該建立追蹤、把日誌存到 S3（第一份管理事件追蹤免費）。
 :::
 
 ## Domain 1 到這裡的地圖

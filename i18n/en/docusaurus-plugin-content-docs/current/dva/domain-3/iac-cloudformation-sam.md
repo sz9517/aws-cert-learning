@@ -100,7 +100,7 @@ Running `update-stack` directly is risky — you may not realize a small change 
 
 ## SAM: a "simplified CloudFormation" built for serverless
 
-<Term en="AWS Serverless Application Model" desc="A serverless extension of CloudFormation: define Lambda/API Gateway/DynamoDB with much shorter syntax that expands into full CloudFormation at deploy time.">SAM (AWS Serverless Application Model)</Term> is not a separate engine — it is a **serverless extension of CloudFormation**. When it sees `Transform: AWS::Serverless-2016-10-09` on the first line of your template, it **automatically expands** SAM's shorthand into a large block of full CloudFormation at deploy time.
+<Term en="AWS Serverless Application Model" desc="A serverless extension of CloudFormation: define Lambda/API Gateway/DynamoDB with much shorter syntax that expands into full CloudFormation at deploy time.">SAM (AWS Serverless Application Model)</Term> is not a separate engine — it is a **serverless extension of CloudFormation**. When it sees `Transform: AWS::Serverless-2016-10-09` in your template, it **automatically expands** SAM's shorthand into a large block of full CloudFormation at deploy time.
 
 The point is **writing far less**. In plain CloudFormation, a Lambda "with an API trigger, environment variables, and permissions" easily runs to hundreds of lines; SAM handles it with a single `AWS::Serverless::Function` resource and fills in the API Gateway and IAM role for you.
 
@@ -184,9 +184,9 @@ This is the most important fixed section of the article. All three **run on Clou
 
 ### CloudFormation
 
-- **Why use it**: AWS-native, no extra language runtime needed, and every AWS resource is supported from day one. It is the layer closest to the metal; SAM and CDK both turn into it in the end.
+- **Why use it**: AWS-native, no extra language runtime needed, and the vast majority of AWS resources are supported (a custom resource can cover the rest). It is the layer closest to the metal; SAM and CDK both turn into it in the end.
 - **Pros**: most complete and stable coverage; pure config (YAML/JSON) with no program logic, so reviews are simple; works across teams.
-- **Cons**: **verbose** — a complex architecture easily runs to thousands of lines; no loops or abstraction, so repeated things are copy-pasted; pure YAML makes conditions and computation awkward.
+- **Cons**: **verbose** — a complex architecture easily runs to thousands of lines; the only loop is `Fn::ForEach` (add `Transform: AWS::LanguageExtensions` first) and there is no programming-language abstraction, so repeated things are mostly still copy-pasted; pure YAML makes conditions and computation awkward.
 - **When to use it**: the team prefers purely declarative config and does not want a language dependency; or when you need the newest resource property that SAM/CDK has not caught up to yet — writing CFN directly is safest.
 
 ### SAM
@@ -211,7 +211,7 @@ This is the most important fixed section of the article. All three **run on Clou
 
 <Scenario title="Real scenario: spin up disposable test environments from one template">
 
-You want a separate test environment per feature branch, torn down entirely after testing — no leftover junk and no silent charges. Approach: write the whole thing (Lambda + API + DynamoDB) as one SAM template, using `Parameters` to pass the branch name as both the stack name and a resource prefix. For each branch, CI runs `sam deploy --stack-name test-featureX` to build one; after the feature merges, `aws cloudformation delete-stack --stack-name test-featureX` clears the whole thing in one line. Because it is the same template, **every environment is guaranteed to look identical**, so you never again get "works in test, blows up in prod."
+You want a separate test environment per feature branch, torn down entirely after testing — no leftover junk and no silent charges. Approach: write the whole thing (Lambda + API + DynamoDB) as one SAM template, using `Parameters` to pass the branch name as a resource prefix, while `--stack-name` sets the stack name. For each branch, CI runs `sam deploy --stack-name test-featureX --parameter-overrides Branch=featureX` to build one; after the feature merges, `aws cloudformation delete-stack --stack-name test-featureX` clears the whole thing in one line. Because it is the same template, **every environment is guaranteed to look identical**, so you never again get "works in test, blows up in prod."
 
 </Scenario>
 
@@ -221,7 +221,7 @@ You want a separate test environment per feature branch, torn down entirely afte
 
 ```bash
 # 1) Initialize a Hello World project (Python) from the official template
-sam init --runtime python3.12 --name sam-hello \
+sam init --runtime python3.12 --name sam-hello --dependency-manager pip \
   --app-template hello-world --no-interactive
 cd sam-hello
 
@@ -234,6 +234,7 @@ sam deploy --guided
 #   AWS Region       -> ap-northeast-1
 #   Confirm changes  -> Y   (lets you review the change set before deploying)
 #   Allow IAM role creation -> Y
+#   HelloWorldFunction ... Is this okay? -> y   (the API has no authentication; plain Enter means N and aborts)
 #   Settings are saved to samconfig.toml; afterward just run `sam deploy`
 ```
 
@@ -277,7 +278,7 @@ sam delete --stack-name sam-hello
 
 :::warning[🚑 Common traps]
 - **Running `update-stack` without reviewing a change set**: changing certain properties triggers **resource replacement** = delete and recreate = all data gone. Before updating, always `create-change-set` → `describe-change-set` to check for `Replacement: True`, then execute.
-- **Deleting a stack = deleting all resources inside it**: `delete-stack` by default removes **every resource the stack created**. For resources where "deleted means gone for good" (databases, S3 buckets), add **`DeletionPolicy: Retain`** (keep it when the stack is deleted) or `Snapshot` (back up before deleting) to avoid wiping production data by accident.
+- **Deleting a stack = deleting all resources inside it**: `delete-stack` by default removes **every resource the stack created**. For resources where "deleted means gone for good" (databases, S3 buckets), add **`DeletionPolicy: Retain`** (keep it when the stack is deleted) or `Snapshot` (back up before deleting; only for resources that support snapshots, such as RDS and EBS) to avoid wiping production data by accident.
 - **The flip side of `DeletionPolicy: Retain`**: a resource set to Retain is **left behind** when the stack is deleted, so it **keeps billing** and can block recreating something with the same name. Remember to clean it up manually when the time comes.
 - **Drift**: someone goes into the console and manually changes a resource in the stack, so the template and reality no longer match. A later stack update may **overwrite** their manual change or behave strangely. Run **drift detection** periodically and insist on "always change the template, never touch the console by hand."
 - **Hard-coding secrets in the template**: putting a password or API key straight into the template = plaintext in Git = leaked. Use **Secrets Manager / SSM Parameter Store** and store only a **reference** in the template (e.g. `{{resolve:secretsmanager:...}}`), never the value.

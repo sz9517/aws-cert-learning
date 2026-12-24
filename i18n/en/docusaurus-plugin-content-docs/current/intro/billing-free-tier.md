@@ -39,28 +39,28 @@ AWS is **pay-as-you-go**, which saves money, but it also means **nobody will sto
 
 ## The Free Tier comes in three types — don't mix them up
 
-Lots of beginners assume "Free Tier" means "free forever," then get charged the moment it expires without realizing. In reality AWS's Free Tier splits into **three types**, and knowing the difference keeps you out of trouble:
+Lots of beginners assume "Free Tier" means "free forever," then get charged the moment their credits run out without realizing. AWS changed the Free Tier on 2025-07-15, and it now splits into **three types**; knowing the difference keeps you out of trouble:
 
 | Type | In plain terms | Duration | Common examples |
 | --- | --- | --- | --- |
-| **12-month free** | A monthly allowance for 12 months after you open a new account | 12 months from sign-up | EC2 `t2.micro`/`t3.micro` 750 hours/month, S3 standard storage 5 GB, RDS 750 hours/month |
+| **Credits** | A new account gets USD 100 at sign-up and up to USD 100 more for completing activities; usage is paid from these first | Free plan: ends after 6 months or when the credits run out | Practice usage of EC2 `t3.micro`, S3, and RDS |
 | **Always Free** | A monthly allowance with no time limit — still there years later | Permanent (resets monthly) | Lambda 1 million requests/month, DynamoDB 25 GB storage, CloudWatch 10 custom metrics |
-| **Trials** | Short-term free use counted from the first time you enable a service | Usually 30–90 days | Time-limited trials for certain services (e.g. Amazon SageMaker, Inspector) |
+| **Trials** | Short-term free use counted from the first time you enable a service | Usually 30–90 days | Time-limited trials for certain services (e.g. Amazon SageMaker AI, Inspector) |
 
 :::tip[💡 A beginner's mnemonic]
-- **12-month free**: like a "welcome gift" — once it expires, charges resume. This is the one **most likely to bite you when it quietly expires**.
+- **Credits**: like a "welcome gift" voucher. On the **free plan** you aren't charged, and it ends when they run out; on the **paid plan** charges resume once they're gone. This is the one **most likely to bite you when it quietly runs out**.
 - **Always Free**: like a "fixed free lunch every month" — you're only charged once that month's allowance is used up, and it resets next month.
 - **Trials**: like a "limited-time trial pass" — the countdown starts the moment you hit enable.
 :::
 
 :::warning[⚠️ Allowance numbers change — always confirm with official sources]
-The hours, GB, and request counts above are the common allowances at the time of writing; AWS can adjust them at any time. **Before you use anything, always rely on the latest figures published on the [AWS Free Tier official page](https://aws.amazon.com/free/)** — don't treat the numbers here as a guarantee. Also note that EC2's 750 hours/month assumes **one** machine running all month; run two at once and you'll burn through the allowance **twice as fast**.
+The amounts, GB, and request counts above are the common allowances at the time of writing; AWS can adjust them at any time. **Before you use anything, always rely on the latest figures published on the [AWS Free Tier official page](https://aws.amazon.com/free/)** — don't treat the numbers here as a guarantee. Also note that the credits are **shared by all services**; run two EC2 instances at once and you'll burn through them **twice as fast**. (The "12 months free" in older material, such as 750 EC2 hours per month, applies only to accounts created before 2025-07-15.)
 :::
 
 :::warning[🚑 Common traps & misconceptions: the three Free Tier myths]
-- **Myth 1: the Free Tier is "free forever."** Wrong. Only the "Always Free" category has no time limit; the one you'll use most, the **12-month free** tier, is a **welcome gift** — the moment it expires, **charges resume**, and AWS **won't phone you to remind you**.
-- **Myth 2: inside the Free Tier you can "use anything for free."** Wrong. Even within the Free Tier, every item has a **cap** (e.g. EC2 750 hours/month, S3 5 GB). **Anything over the cap is billed**, and it's usually something you didn't notice had already run out.
-- **Myth 3: when the term ends it will "stop things for me automatically."** Wrong. After the 12 months, **resources don't shut down and services don't stop on their own** — they just **quietly switch from free to paid**. That machine you left running won't vanish; it simply starts running the meter.
+- **Myth 1: the Free Tier is "free forever."** Wrong. Only the "Always Free" category has no time limit; the one you'll use most, the **credits**, is a **welcome gift** — the moment they run out, the free plan ends or, on the paid plan, **charges resume**, and AWS **won't phone you to remind you**.
+- **Myth 2: inside the Free Tier you can "use anything for free."** Wrong. Even within the Free Tier, every item has a **cap** (e.g. Lambda 1 million requests/month, credits of at most USD 200). **On the paid plan, anything over the cap is billed**, and it's usually something you didn't notice had already run out.
+- **Myth 3: when the credits run out it will "stop things for me automatically."** Only half right. The free plan ends, but on the paid plan, once the credits are gone, **resources don't shut down and services don't stop on their own** — they just **quietly switch from free to paid**. That machine you left running won't vanish; it simply starts running the meter.
 - **The deadliest wrap-up trap: forget to stop a resource, get charged at month-end.** You finish practicing, close the browser, and walk away — but the machine keeps running in the cloud 24 hours a day. Because billing is settled at month-end, you **won't notice for the whole month**, and by the time the bill arrives the money is spent. This is the single best reason **why you set a billing alert first** — so the system wakes you up while it's still small money.
 :::
 
@@ -69,15 +69,15 @@ The hours, GB, and request counts above are the common allowances at the time of
 Knowing where the traps are is how you dodge them. Here are the ones beginners fall into most often:
 
 - **Forgot to stop an EC2 instance**: you spun up a machine to practice, then just closed the browser and walked away — but the machine is still running, **billing 24 hours a day**.
-- **Used a service or size outside the free allowance**: the free ones are `t2.micro`/`t3.micro`; if you slip and pick a bigger `t3.large`, or open a service that isn't in the Free Tier at all, you're being charged every minute.
+- **Used a service or size outside the free allowance**: a `t3.micro` labeled "Free tier eligible" is enough for practice; on the paid plan, if you slip and pick a bigger `t3.large`, or open a service that isn't in the Free Tier at all, the credits burn up fast and then you're being charged every minute.
 - **Data transfer (traffic) overage**: moving data **out** of AWS to the internet costs money. The free allowance is limited, so heavy downloads or video egress overshoot it easily.
 - **Left test resources undeleted**: resources that "**cost money just by existing**" — databases, Elastic IPs, EBS volumes, NAT gateways — keep billing month after month if you forget to delete them after practice.
 
 <Scenario title="Real scenario: Mei's first AWS bill">
 
-Mei, new to AWS, followed a tutorial over the weekend and launched an EC2 instance to practice deploying a website. Halfway through she had to head out, so she just shut her laptop and left. She assumed "closing the browser = turning off the machine," but that `t3.medium` (not the free `micro`) kept running in the cloud, 24 hours a day.
+Mei, new to AWS, followed a tutorial over the weekend and launched an EC2 instance to practice deploying a website. Halfway through she had to head out, so she just shut her laptop and left. She assumed "closing the browser = turning off the machine," but that `t3.medium` (not the `t3.micro` meant for practice) kept running in the cloud, 24 hours a day.
 
-She'd also spun up a NAT gateway to test connectivity and forgot to delete it. Two weeks later the end-of-month bill arrived — **$47**. Mei panicked: "Wasn't I on the Free Tier?"
+She'd also spun up a NAT gateway to test connectivity and forgot to delete it. She was on the paid plan and had already used up her credits, so two weeks later the end-of-month bill arrived — **$47**. Mei panicked: "Wasn't I on the Free Tier?"
 
 The problem: **wrong size (outside the free allowance) + forgot to stop the machine + left test resources behind** — three traps in one go. If she'd set up a billing alert from day one, she'd have been notified the day her spend crept past $1, long before the end of the month.
 
@@ -115,10 +115,10 @@ A budget watches the **dollar amount**; Free Tier usage alerts watch **how much 
 1. On the same **Billing and Cost Management** page, click **Billing preferences** in the left menu.
 2. Tick **Receive AWS Free Tier alerts** and enter your email — you'll get a message when a free allowance hits about 85% used.
 3. Tick **Receive CloudWatch billing alerts** (enable billing alerts). Only after this does AWS start sending your "estimated charges" to CloudWatch so you can set a billing alarm.
-4. (Bonus) In <Term en="Amazon CloudWatch" desc="AWS's monitoring service; you can set alarms on all kinds of metrics.">CloudWatch</Term> → **Alarms**, use the `EstimatedCharges` metric to set an "alert me when I go over $X" alarm as a third layer of insurance.
+4. (Bonus) In <Term en="Amazon CloudWatch" desc="AWS's monitoring service; you can set alarms on all kinds of metrics.">CloudWatch</Term> (first switch the Region at the top right to **US East (N. Virginia)**, the only place that holds billing metrics) → **Alarms**, use the `EstimatedCharges` metric to set an "alert me when I go over $X" alarm as a third layer of insurance.
 
 :::tip[💡 Why do you need both?]
-**Budgets watches the amount; Free Tier alerts watch usage** — different angles that complement each other. For example, you might still be under $1 in spend, but your S3 5 GB free allowance is nearly full — in that case the Free Tier alert fires first, letting you act before you're actually charged.
+**Budgets watches the amount; Free Tier alerts watch usage** — different angles that complement each other. For example, you might still be under $1 in spend, but your 1 million free Lambda requests for the month are nearly used up — in that case the Free Tier alert fires first, letting you act before you're actually charged.
 :::
 
 ### While you're at it: use Cost Explorer to see where the money went
@@ -127,7 +127,7 @@ Once your alerts are set, if you ever do get one, you'll want to know "**which s
 
 <Cost>
 
-**Good news: these two safety nets cost almost nothing themselves.** Each account gets **two free cost/usage budgets** (one zero-spend budget is plenty for a beginner); Free Tier usage alerts, billing alerts, and the Cost Explorer in-console charts are all **free**. What you actually need to watch is the resources you spin up to practice — clean them up when you're done. For fee details, rely on the [official AWS cost management page](https://aws.amazon.com/aws-cost-management/).
+**Good news: these two safety nets cost almost nothing themselves.** **Budgets that only notify you are free** (one zero-spend budget is plenty for a beginner); Free Tier usage alerts, billing alerts, and the Cost Explorer in-console charts are all **free**. What you actually need to watch is the resources you spin up to practice — clean them up when you're done. For fee details, rely on the [official AWS cost management page](https://aws.amazon.com/aws-cost-management/).
 
 </Cost>
 
@@ -136,11 +136,11 @@ Once your alerts are set, if you ever do get one, you'll want to know "**which s
 The two safety nets are "passive alarms," but the best way to save money is to "**proactively not leave a mess**." Remember these two:
 
 1. **Always delete/stop resources you're not using once you finish practicing**: Terminate test EC2 instances, delete test databases, release unused Elastic IPs, delete EBS volumes and snapshots. For some resources, "**Stop**" still incurs storage charges — if you can delete it, deleting is cleanest.
-2. **Use the free allowances and pick the right size**: for practice, always choose sizes inside the Free Tier (like `t2.micro`/`t3.micro`), don't slip and launch a big machine; prefer Always Free services (like Lambda) to play with, where the cost is basically zero.
+2. **Use the free allowances and pick the right size**: for practice, always choose sizes inside the Free Tier (like `t3.micro`), don't slip and launch a big machine; prefer Always Free services (like Lambda) to play with, where the cost is basically zero.
 
 :::warning[🚑 The wrap-up steps beginners forget most]
 - **Stop doesn't mean no charge**: after you stop an EC2, the EBS volume attached to it keeps billing; if you're sure you won't use it, **Terminate** it and delete the volume.
-- **Idle Elastic IPs cost money too**: an Elastic IP you allocated but didn't attach to a running machine actually gets charged — remember to release it.
+- **Elastic IPs always cost money**: every public IPv4 address is charged by the hour, whether or not it's attached to a running machine (older material often says "free while attached") — remember to release the ones you don't use.
 - **Check every Region**: resources are per-region, so you might launch a machine in Tokyo but go looking in Virginia. Switch regions and check each one for leftover resources.
 :::
 

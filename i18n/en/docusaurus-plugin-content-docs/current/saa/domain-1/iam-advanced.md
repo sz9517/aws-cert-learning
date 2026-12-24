@@ -98,10 +98,10 @@ Analogy: an SCP is like a company rule, "no one may spend over $100k." Even if y
 Beginners most often treat an SCP as "another way to hand out permissions." In fact the two play completely different — and **complementary** — roles:
 
 - **IAM Policy is the gas pedal:** its job is to **grant** permissions, opening up what a user / role can do. Without it, nothing is allowed.
-- **SCP is the brake / ceiling:** its job is to **cap** things, defining "the most this account can ever touch." It **grants no one anything**; it only blocks whatever exceeds the ceiling — and it even blocks the account's root user, which is the key difference from an IAM Policy.
+- **SCP is the brake / ceiling:** its job is to **cap** things, defining "the most this account can ever touch." It **grants no one anything**; it only blocks whatever exceeds the ceiling — and it even blocks a member account's root user (it never applies to the management account, though), which is the key difference from an IAM Policy.
 
 :::tip[💡 Why choose it / when to use Organizations + SCP]
-**Why you need an SCP (the point):** once a company has many accounts, relying on "each account writes its own good IAM Policy" simply does not scale — someone always over-provisions in some account. An SCP lets you draw a red line at the **organization level** that no one inside can cross (for example, "these are sandbox accounts, deny everything except EC2," or "no one in the whole org may disable CloudTrail"), no matter how an account admin configures things.
+**Why you need an SCP (the point):** once a company has many accounts, relying on "each account writes its own good IAM Policy" simply does not scale — someone always over-provisions in some account. An SCP lets you draw a red line at the **organization level** that no one in the member accounts can cross (for example, "these are sandbox accounts, deny everything except EC2," or "no one in the whole org may disable CloudTrail"), no matter how an account admin configures things.
 
 **When to use it:**
 - You have **AWS Organizations and multiple accounts** and want an **org-wide guardrail**.
@@ -214,7 +214,7 @@ When you see this `AccessDenied on sts:AssumeRole`, check **both sides**: whethe
   - **Permission policy** = "**what can be done after assuming**."
   Get the trust policy right but forget the permission policy → assuming succeeds, but any operation returns `AccessDenied`; grant full permissions but leave the source out of the trust policy → even the `AssumeRole` step fails. When stuck, first figure out which of the two is at fault.
 - **Setting up only one side of cross-account**: assuming a role needs **both sides correct** — the target role's trust policy listing the source as trusted + the source having `sts:AssumeRole` permission. Miss one side and `assume-role` fails straight away with `AccessDenied`.
-- **Forgetting the External ID for third-party cross-account**: when you open a role for an **external vendor / third-party SaaS** to assume, the trust policy must add an `sts:ExternalId` condition and the caller must pass `--external-id` on `assume-role`. Without it you have a "confused deputy" risk — another customer could be tricked into assuming your role. You do **not** need an External ID between your own company's accounts; this is specifically for the third-party scenario.
+- **Forgetting the External ID for third-party cross-account**: when you open a role for an **external vendor / third-party SaaS** to assume, the trust policy must add an `sts:ExternalId` condition and the caller must pass `--external-id` on `assume-role`. Without it you have a "confused deputy" risk — another customer could trick the vendor into assuming your role and reaching your account on their behalf. You do **not** need an External ID between your own company's accounts; this is specifically for the third-party scenario.
 - **Copying long-term keys for cross-account access**: this is the exact anti-pattern to avoid (never expires, hard to audit, rotation nightmare) — always use roles + STS instead.
 :::
 

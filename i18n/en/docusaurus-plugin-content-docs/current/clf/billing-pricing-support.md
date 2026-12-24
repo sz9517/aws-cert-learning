@@ -59,7 +59,7 @@ AWS gives you a whole set of free tools so you can **estimate before you spend, 
 | **AWS Pricing Calculator** | **Before you launch anything**, estimate roughly how much this setup will cost | Use it before budgeting or quoting a proposal, so you get a ballpark figure instead of a nasty surprise after launch |
 | **Cost Explorer** | Chart your **past spending** as trends, broken down by service, region, and more | Use it for monthly reconciliation and to answer "where did the money actually go," spotting the biggest spenders at a glance |
 | **AWS Budgets** | Set a cost or usage threshold and **get an email alert when you approach or exceed it** | Use it when you worry the bill might blow up — set a threshold and let it watch for you instead of logging in every day |
-| **Cost and Usage Report (CUR)** | Export the **most detailed, per-resource, hourly** raw data for deep analysis and auditing | Use it when Cost Explorer charts are not detailed enough and you need to pull data into a spreadsheet or database for deep analysis or auditing |
+| **Cost and Usage Report (CUR, now delivered through AWS Data Exports)** | Export the **most detailed, per-resource, hourly** raw data for deep analysis and auditing | Use it when Cost Explorer charts are not detailed enough and you need to pull data into a spreadsheet or database for deep analysis or auditing |
 | **Cost Anomaly Detection** | Use machine learning to **automatically catch unexpected spending spikes** and notify you | Use it when you fear "a sudden spike that no one notices" — no fixed threshold needed; it learns your normal spend and flags anomalies for you |
 
 :::tip[💡 Keyword mapping]
@@ -103,17 +103,17 @@ Consolidated billing rules for volume discounts and shared reservations may chan
 
 ## 5. Support Plans
 
-AWS offers four <Term en="AWS Support Plans" desc="AWS technical support tiers priced by response speed, scope of support, and whether a dedicated Technical Account Manager is included.">support plans</Term>. The differences come down to **response speed and scope of support**, plus a dedicated **Technical Account Manager (TAM)** available only on the top tier.
+AWS offers four <Term en="AWS Support Plans" desc="AWS technical support tiers priced by response speed, scope of support, and whether a dedicated Technical Account Manager is included.">support plans</Term>. The differences come down to **response speed and scope of support**, plus a dedicated **Technical Account Manager (TAM)** available only on the top two tiers. The plans have been revised: the old **Developer, Business, and Enterprise On-Ramp** plans end on 2027-01-01, and the table below shows the four new ones.
 
 | Support plan | What it includes | Key difference |
 | --- | --- | --- |
 | **Basic** | Built in and **free** for every account: customer docs, whitepapers, forums, plus billing questions and service health | No technical support for your issues |
-| **Developer** | Can open technical support cases (Email only, business hours) | Good for dev/test; slower response |
-| **Business** | 24/7 technical support (phone, Email, chat), full set of Trusted Advisor checks | Good for production; faster response |
-| **Enterprise** | Highest support tier, fastest response, and a **dedicated Technical Account Manager (TAM)** | **Only tier with a TAM**; for business-critical workloads |
+| **Business Support+** | 24/7 technical support (phone, web, chat), full set of Trusted Advisor checks | Good for production; faster response (under 30 minutes when a business-critical system is down) |
+| **Enterprise Support** | Everything above, plus a **dedicated Technical Account Manager (TAM)** | **The first tier with a TAM**; response within 15 minutes for critical production issues; for business-critical workloads |
+| **Unified Operations** | Highest support tier: everything above, plus a dedicated team of experts | Fastest response (within 5 minutes for critical incidents); for mission-critical systems that can barely stop |
 
 :::note[What is a TAM?]
-A <Term en="Technical Account Manager (TAM)" desc="A dedicated technical account manager assigned to you by AWS to help with architecture advice, cost optimization, and proactive health checks.">TAM (Technical Account Manager)</Term> is a dedicated contact AWS assigns to you, proactively helping with architecture advice, cost reviews, and health checks. **Only the Enterprise plan includes a TAM** — this is a very high-frequency exam point.
+A <Term en="Technical Account Manager (TAM)" desc="A dedicated technical account manager assigned to you by AWS to help with architecture advice, cost optimization, and proactive health checks.">TAM (Technical Account Manager)</Term> is a dedicated contact AWS assigns to you, proactively helping with architecture advice, cost reviews, and health checks. **Only Enterprise Support and above include a TAM** — this is a very high-frequency exam point.
 :::
 
 ### How do you actually choose among the four support plans?
@@ -123,17 +123,17 @@ Why are support plans split into four price tiers? Because **how urgently you ne
 <Analogy title="🏢 Analogy: support plans are like tiers of medical care">
 
 - **Basic (free) = reading public health info online**: Only public docs and forums, no real person looking at *your* problem. Fine for pure learning and free experimenting.
-- **Developer = a regular clinic (business hours, messages only)**: You can open cases for technical questions, but it is Email-only, business hours, and replies are slow. Good for **your own dev/test environment** where downtime is not urgent.
-- **Business = a 24-hour emergency room (phone included)**: Open around the clock, reachable by phone/Email/chat, much faster response. **The moment you have a production environment actually serving customers, you should move up to this tier** — this is usually a company's first paid threshold.
-- **Enterprise = a dedicated family doctor (TAM) proactively checking on you**: Fastest response, plus a **dedicated Technical Account Manager (TAM)** who proactively reviews your architecture, trims costs, and catches risks early. Good for **business-critical workloads where downtime means big money**.
+- **Business Support+ = a 24-hour emergency room (phone included)**: Open around the clock, reachable by phone/web/chat, much faster response. **The moment you have a production environment actually serving customers, you should move up to this tier** — this is usually a company's first paid threshold.
+- **Enterprise Support = a dedicated family doctor (TAM) proactively checking on you**: Even faster response, plus a **dedicated Technical Account Manager (TAM)** who proactively reviews your architecture, trims costs, and catches risks early. Good for **business-critical workloads where downtime means big money**.
+- **Unified Operations = a whole medical team on standby for you**: On top of the TAM, a dedicated team of experts responds to critical incidents within 5 minutes. Good for **mission-critical systems that can barely stop at all**.
 
 </Analogy>
 
 :::tip[💡 When is it worth upgrading? One-line test]
 - **Still learning, personal experiments** → **Basic** is enough; do not waste money.
-- **Have a dev/test environment and want to ask questions** → **Developer**.
-- **Running production that serves real customers** → move up to **Business** (you need 24/7 and the full Trusted Advisor; this is the most critical step).
-- **Business-critical, high cost of downtime, want someone proactively watching for you** → **Enterprise** (the only tier with a TAM).
+- **Running production that serves real customers** (or in dev/test but want to ask technical questions) → move up to **Business Support+** (you need 24/7 and the full Trusted Advisor; this is the most critical step).
+- **Business-critical, high cost of downtime, want someone proactively watching for you** → **Enterprise Support** (the first tier with a TAM).
+- **Mission-critical, can barely stop at all** → **Unified Operations** (dedicated team of experts, response within 5 minutes).
 
 The deciding factor is not "how big the company is," but "**how high the cost of failure is and how long you can wait**." The higher the stakes and the less you can wait, the more you should move up.
 :::
@@ -142,24 +142,24 @@ The deciding factor is not "how big the company is," but "**how high the cost of
 
 <Term en="AWS Trusted Advisor" desc="A tool that automatically scans your account and gives best-practice recommendations across cost, performance, security, fault tolerance, and service limits.">Trusted Advisor</Term> automatically runs best-practice health checks on your account (cost, performance, security, fault tolerance, service limits, and more), but **how many checks you can see depends on your support plan**:
 
-- **Basic/Developer**: Only a **small set of core checks** (including some security and service limit items).
-- **Business/Enterprise**: Unlock the **full set of Trusted Advisor checks** for the most complete guidance.
+- **Basic**: Only a **small set of core checks** (including some security and service limit items).
+- **Business Support+ and above**: Unlock the **full set of Trusted Advisor checks** for the most complete guidance.
 
 :::warning[🚑 Common pitfalls and misconceptions]
 This chapter loves to test "misunderstood concepts." Lock these traps in now:
 
 - **No budget alert, so the bill explodes**: The most common pain. Without **Budgets**, AWS will **not** stop you on its own — it has no idea what counts as "too much" for you. You must set the threshold yourself to get an email alert when you go over.
-- **Thinking the Free Tier is free forever with no limits**: Very wrong. Most Free Tier offers are **"12 months for new accounts" or a fixed monthly allowance**, and they have **usage caps**. Once you exceed them or they expire, AWS **automatically charges normal rates** without asking first. Remember to shut down resources after practicing.
+- **Thinking the Free Tier is free forever with no limits**: Very wrong. Accounts created since 2025-07-15 get **credits** (USD 100 at sign-up, plus up to USD 100 more for completing activities). On the "free plan" you are not charged, but it ends after 6 months or when the credits run out; on the "paid plan" AWS **automatically charges normal rates** without asking first as soon as the credits are gone. More than 30 services also offer an always-free monthly allowance, but it has a **usage cap** too. (The "12 months free for new accounts" in older material applies only to accounts created before that date.) Remember to shut down resources after practicing.
 - **Choosing the wrong support plan**: Two common mistakes — (1) a production service still on free **Basic**, with no one to call when things break; (2) a personal experiment paying for an expensive plan for nothing. Judge by "**the cost of failure and how long you can wait**," not by company size.
-- **Assuming Trusted Advisor checks are the same for everyone**: The **set of checks depends on your support plan**! Basic/Developer get only a few core checks; you need **Business or Enterprise** for the full set. Exam questions love to set traps with this.
-- **Attributing the TAM to the wrong plan**: A TAM is **only on Enterprise** — not Business, and you cannot buy one separately.
+- **Assuming Trusted Advisor checks are the same for everyone**: The **set of checks depends on your support plan**! Basic gets only a few core checks; you need **Business Support+ or above** for the full set. Exam questions love to set traps with this.
+- **Attributing the TAM to the wrong plan**: A TAM comes **only with Enterprise Support and above** — not Business Support+, and you cannot buy one separately.
 :::
 
 :::tip[💡 Common CLF exam points]
 - **Free Tier**: Trial allowances for new accounts; know what is free before you practice.
 - **Budgets alerts**: Want to be notified when cost or usage goes over? Use Budgets.
 - **Consolidated billing benefits**: Volume discounts combine and reservations are shared — cheaper overall and easier to manage.
-- **Which support plan has a TAM**: Only **Enterprise** (dedicated Technical Account Manager).
+- **Which support plan has a TAM**: **Enterprise Support** and above (dedicated Technical Account Manager).
 - **Pricing Calculator**: Use it to **estimate costs before** you launch a service.
 :::
 

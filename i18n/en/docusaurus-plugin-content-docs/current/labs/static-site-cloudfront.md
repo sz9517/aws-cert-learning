@@ -83,11 +83,11 @@ The soul of this step is **OAC (Origin Access Control)**. The laziest approach i
 
 7. Search `CloudFront` in the console → **Create distribution**.
 8. **Origin domain**: pick the S3 bucket you just created from the list.
-9. **Origin access**: choose **Origin access control settings (OAC)** → click **Create control setting** to create an OAC → apply it.
-10. After creating it, CloudFront tells you the **bucket policy needs updating** so this OAC can read the bucket. Click **Copy policy**, then in the S3 bucket's **Permissions › Bucket policy**, paste it and save. Key point: the bucket's **Block Public Access stays ON** — this policy only grants access to CloudFront.
+9. **Origin access**: choose **Origin access control settings (OAC)** → click **Create control setting** to create an OAC → apply it. If the create screen has no such field (newer flow), pick the S3 bucket and keep the default that lets CloudFront access a private bucket; the OAC is then created for you.
+10. Once you create the distribution in step 13, CloudFront tells you the **bucket policy needs updating** so this OAC can read the bucket. Click **Copy policy**, then in the S3 bucket's **Permissions › Bucket policy**, paste it and save (the newer flow updates the policy for you, so just confirm it is there). Key point: the bucket's **Block Public Access stays ON** — this policy only grants access to CloudFront.
 11. **Viewer protocol policy**: choose `Redirect HTTP to HTTPS` so the edge forces HTTPS.
-12. **Default root object**: enter `index.html`, so opening the domain's root path automatically serves the home page.
-13. Leave the rest at defaults → **Create distribution**. Wait for its status to go from deploying to deployed (usually a few minutes).
+12. **Default root object**: enter `index.html`, so opening the domain's root path automatically serves the home page. If the create screen has no such field, set it afterwards under the distribution's **General › Settings › Edit**.
+13. For **WAF** security protections choose **not to enable** them (on pay-as-you-go they are billed separately, and this lab does not need them), leave the rest at defaults → **Create distribution**. Wait for its status to go from deploying to deployed (usually a few minutes).
 
 :::note[👀 What you'll see at this step]
 Right after creation, the distribution's **"Last modified" shows "Deploying"**, meaning the config is syncing out to edge locations worldwide. Refresh after a few minutes and it changes to a timestamp (meaning deployment is done and it's ready). **If you open the page while it's still deploying, you may well see a 403 or a stale state — that's normal. Wait for it to finish, then test.**
@@ -133,7 +133,7 @@ The four spots most likely to trip you up in this lab — avoid them by followin
 
 - **Making the bucket "public" instead of using OAC**: making the bucket public for speed does let the page show, but you've planted a leak time-bomb — and the exam will mark you wrong. The correct answer is always **bucket keeps Block Public Access on + OAC**, letting only CloudFront read. When you're done, go back and confirm the bucket's "Block all public access" is still On.
 - **The ACM certificate not requested in `us-east-1`**: when you later attach your own domain, a certificate requested in Tokyo or any other Region simply **won't appear** in CloudFront's dropdown. Always request the certificate in `us-east-1` (N. Virginia) — remember CloudFront is a global service and reads certificates only from that Region.
-- **Changed the file but still seeing the old version (cache not invalidated)**: you re-uploaded `index.html`, but the page still shows the old content — because the edge location's cached copy is still within its TTL. To see the new version right away, create an invalidation for `/*` under the distribution's **Invalidations** tab to clear the cache; or use a query string (e.g. `?v=2`) to bypass the cache while testing.
+- **Changed the file but still seeing the old version (cache not invalidated)**: you re-uploaded `index.html`, but the page still shows the old content — because the edge location's cached copy is still within its TTL. To see the new version right away, create an invalidation for `/*` under the distribution's **Invalidations** tab to clear the cache. Adding a query string (e.g. `?v=2`) does not help, because the default cache policy for an S3 origin (CachingOptimized) leaves query strings out of the cache key.
 - **Assuming a change takes effect worldwide instantly**: whether you change distribution settings or create an invalidation, CloudFront needs **a few minutes to push the change out to edge locations worldwide**. When you see the status "Deploying," just wait — don't keep retrying or assume it's broken; it's simply still deploying.
 :::
 

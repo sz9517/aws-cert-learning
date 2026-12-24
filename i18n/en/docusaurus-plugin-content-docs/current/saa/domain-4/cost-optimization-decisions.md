@@ -31,9 +31,9 @@ In this one question, pricing models alone pull in On-Demand, Reserved, and Spot
 
 **The fix: lock in one fixed order and walk through it like airport security, one checkpoint at a time.** That way no angle is missed, and because the order is fixed you cut the biggest, most obvious waste first, then handle the details.
 
-## The backbone: the seven principles of the AWS Well-Architected Cost Optimization pillar
+## The backbone: seven principles based on the AWS Well-Architected Cost Optimization pillar
 
-This flow is not something we made up — it maps straight onto the Cost Optimization pillar of the <Term en="AWS Well-Architected Framework" desc="AWS official architecture design guidance, split into several pillars, of which cost optimization is one.">AWS Well-Architected Framework</Term>. Seven principles, do not skip any:
+This flow is not something we made up — it maps straight onto the Cost Optimization pillar of the <Term en="AWS Well-Architected Framework" desc="AWS official architecture design guidance, split into several pillars, of which cost optimization is one.">AWS Well-Architected Framework</Term> (the official pillar lists five design principles; here the commonly tested practices are arranged into seven). Seven principles, do not skip any:
 
 1. **Pick the right pricing model**: On-Demand / Reserved Instances / <Term en="Savings Plans" desc="Commit to a level of usage for a term (1 or 3 years) in exchange for prices lower than On-Demand, with more flexibility than RIs.">Savings Plans</Term> / <Term en="Spot Instances" desc="Uses spare AWS capacity at the lowest price (up to 90 percent off) but can be reclaimed at any time; suited to interruptible work.">Spot</Term>, **used together**.
 2. **Use elasticity so supply matches demand**: let Auto Scaling **grow and shrink resources with demand**, so you keep no idle machines.
@@ -184,7 +184,7 @@ Almost every move in this flow is "**change a setting, not add something**", so 
 - **Focusing only on compute and forgetting storage and transfer**: cutting EC2 while leaving piles of old data in Standard, or egress without a CDN, saves half and leaks half.
 - **Throwing non-interruptible work onto Spot**: Spot can be reclaimed at any time, so running an online service that cannot pause on it will break; keep Spot for interruptible, re-runnable work.
 - **Over-committing RI or Savings Plans for a discount**: committing beyond actual need means paying upfront for capacity you never use, which ends up more expensive.
-- **Picking the cheapest option that "cannot do the job"**: for example choosing Lambda for a 3-hour run (15-minute cap). Confirm it is viable first, then compare which is cheapest.
+- **Picking the cheapest option that "cannot do the job"**: for example choosing Lambda for a 3-hour run (30-minute cap; older material often says 15 minutes). Confirm it is viable first, then compare which is cheapest.
 - **Setting it and forgetting it**: cost optimization is continuous; without Cost Explorer and Budgets watching, new waste quietly grows again next month.
 :::
 

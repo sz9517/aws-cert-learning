@@ -5,7 +5,7 @@ title: Troubleshooting and AI-Assisted Debugging (New in C03)
 
 # Troubleshooting and AI-Assisted Debugging: find the root cause fast, not just the last line of the error
 
-> This article takes a developer's view of DVA-C03 Domain 4 debugging: why you must find root causes quickly, a systematic debugging flow (look at CloudWatch Logs / Logs Insights first, then use the X-Ray service map to find the slow or failing hop, then match common error codes, then debug IAM permissions), and finally the **brand-new "AI-assisted debugging" in C03** — using **Amazon Q Developer** to read error messages and stack traces, explain root causes, and suggest fixes and performance improvements, while **you still verify**. The exam loves asking "what do you check first for this symptom", which is exactly what the fixed lookup table at the end of this article will help you internalize.
+> This article takes a developer's view of DVA-C03 Domain 4 debugging: why you must find root causes quickly, a systematic debugging flow (look at CloudWatch Logs / Logs Insights first, then use the X-Ray service map to find the slow or failing hop, then match common error codes, then debug IAM permissions), and finally the **brand-new "AI-assisted debugging" in C03** — using **CloudWatch investigations** to find likely root causes in metrics, logs, and change records, and **Kiro** to read stack traces and suggest fixes and performance improvements, while **you still verify**. The exam loves asking "what do you check first for this symptom", which is exactly what the fixed lookup table at the end of this article will help you internalize.
 
 <Vocab title="📌 Terms you will meet here (clear even if brand new)">
 
@@ -17,6 +17,8 @@ title: Troubleshooting and AI-Assisted Debugging (New in C03)
 - **Throttling**: when you call a service too often and exceed its limit, the service temporarily rejects your request, usually returning **429** or `ThrottlingException`. This is not a logic bug; it means you are calling too fast.
 - **Policy simulator**: an IAM tool that answers "is this role allowed to do this action on this resource" without actually calling the API, used to debug permission problems.
 - **CloudTrail**: the audit log of "who called which AWS API, when, and whether it was allowed or denied". When debugging a permission error, use it to see which identity made the denied call and what was missing.
+- **CloudWatch investigations**: the generative AI investigation feature in CloudWatch. It scans metrics, logs, and deployment events and lists likely root causes for you to judge.
+- **Kiro**: the AI development tool from AWS (IDE and CLI); it reads code and error stacks and suggests fixes and optimizations.
 
 </Vocab>
 
@@ -49,7 +51,7 @@ The first thing to do when something breaks is **read the logs**, and read them 
 When there is a lot of log volume, scanning by eye is painful, so use <Term en="CloudWatch Logs Insights" desc="A query engine built into CloudWatch Logs; uses a SQL-like syntax to quickly pull matching records out of a large pile of logs.">Logs Insights</Term> with one query to pull out "the entries with ERROR":
 
 ```sql
--- Pull logs containing ERROR or Exception, newest first, only the key fields
+# Pull logs containing ERROR or Exception, newest first, only the key fields
 fields @timestamp, @message, @requestId
 | filter @message like /ERROR|Exception|AccessDenied|Timeout/
 | sort @timestamp desc
@@ -81,7 +83,7 @@ Error codes tell you the **general direction** of the problem directly; do not t
 | **403 AccessDenied** | Insufficient **permission**, not a logic bug | Check the execution role's IAM policy, use the policy simulator, see which API CloudTrail shows was denied |
 | **429 TooManyRequests / ThrottlingException** | Being **throttled**, calling too fast past a limit | Add **retry with exponential backoff**, raise concurrency / read-write capacity, check for a runaway loop |
 | **5xx (500 / 502 / 503)** | Server side or downstream **crashed / timed out / wrong response format** | Read the Lambda log exception stack, see which hop is red in X-Ray, check the response matches the integration format |
-| **Lambda Task timed out** | The function **ran past its timeout** (max 15 minutes) | See which subsegment is stuck in X-Ray (often a downstream call with no timeout), adjust the timeout or optimize a slow query |
+| **Lambda Task timed out** | The function **ran past its timeout** (max 30 minutes; older material says 15) | See which subsegment is stuck in X-Ray (often a downstream call with no timeout), adjust the timeout or optimize a slow query |
 | **ThrottlingException** (downstream such as DynamoDB / Kinesis) | Downstream service out of capacity, being throttled | Check the capacity mode / RCU-WCU, add backoff retry, spread hot keys |
 
 :::info[🔑 The most mixed-up distinction: 403 is not "the code is broken"]
@@ -93,7 +95,7 @@ When you see **403 / AccessDenied**, nine times out of ten your code logic is no
 Once you have confirmed it is a permission problem (403), there are two power tools:
 
 - **Policy simulator**: without actually calling the API, ask AWS directly "is **this role** allowed to do **this action** (such as `dynamodb:PutItem`) on **this resource**". It tells you allow / deny, and if denied, which policy blocked it.
-- **CloudTrail**: look at the **actual denied API call** — which identity (role / user), which API it called, whether the `errorCode` is `AccessDenied`, and what the `errorMessage` says was missing. This is "on-scene evidence", the most reliable.
+- **CloudTrail**: look at the **actual denied API call** — which identity (role / user), which API it called, whether the `errorCode` is `AccessDenied`, and what the `errorMessage` says was missing. This is "on-scene evidence", the most reliable. By default, though, CloudTrail records management events only: **data events** such as `PutItem` show up only if you turned them on for a trail. If you did not, rely on the error line in the function's log.
 
 ```bash
 # Simulate with the CLI: ask "can this role PutItem into this table"
@@ -107,23 +109,67 @@ aws iam simulate-principal-policy \
 When a question describes "a function cannot reach a service and returns AccessDenied", the standard flow is: **use the policy simulator first to confirm which action the role is missing, then go to CloudTrail to see the detail of that denied request, then add the missing IAM policy to the execution role**. Do not treat 403 as a code bug and debug the code.
 :::
 
-## New in C03: AI-assisted debugging (Amazon Q Developer)
+## New in C03: AI-assisted debugging (CloudWatch investigations and Kiro)
 
-This is the part **newly added in DVA-C03**. <Term en="Amazon Q Developer" desc="The AWS AI development assistant; it can read your error messages and stacks, explain the root cause, and suggest fixes and performance optimizations, integrated into the IDE and the console.">Amazon Q Developer</Term> is an AI development assistant integrated into the IDE and the AWS console. For debugging it can help you:
+This is the part **newly added in DVA-C03**, and it covers two skills from the exam guide: **4.1.5**, using AI tools to analyze errors, and **4.3.6**, using AI tools to find optimizations. Each tool looks at one side: **CloudWatch investigations** looks at the **running system**, and <Term en="Kiro" desc="AWS's AI development environment, available as an IDE and a CLI; it can read code and error stacks, explain the root cause, and suggest fixes and optimizations.">Kiro</Term> looks at the **code in front of you** (its predecessor is Amazon Q Developer, whose IDE plugins and subscriptions end on 2027-04-30).
+
+### Error analysis: the system first, then the code (skill 4.1.5)
+
+**CloudWatch investigations** is the generative AI assistant in CloudWatch. When you start an investigation, it scans your system's telemetry and lists clues that may be related:
+
+- **Metrics and logs**: which metric started to look wrong, and what appeared in the logs at the same time.
+- **Deployments and changes**: whether a deployment happened just before the problem. By default it can also read change events recorded by CloudTrail, such as someone changing a function's configuration.
+- **Root-cause hypotheses**: it links the clues into "this is probably what happened", and you judge whether that is right.
+
+Set it up before you need it:
+
+1. **Create an investigation group**: a one-time setup for each Region, with one group per Region.
+2. **Assign an IAM role**: investigations collect data with this role, so what the role cannot see, the AI cannot see either.
+3. **Start an investigation**: start one yourself in the CloudWatch console, or configure a **CloudWatch alarm** to start one automatically when it fires. Investigation data is kept for 90 days by default.
+
+It can only analyze data you have kept: with no logs and no metrics, the AI has no clues either.
+
+When the clues point to a piece of code, switch to **Kiro**. Remove keys and personal data before you paste anything; then it can help you:
 
 - **Read error messages and stacks**: paste a long, unreadable exception stack or CloudWatch error to it and it explains in plain language "what this is saying".
 - **Explain the root cause**: it does not just translate the error but infers "why it happened", for example "this `AccessDenied` is because the execution role is missing `dynamodb:PutItem`".
 - **Suggest fixes**: it directly proposes which IAM policy to add, where to add a retry, which query needs an index.
-- **Suggest performance optimizations**: it points out obvious inefficiencies (such as calling one-by-one in a loop, no timeout set, a cold start loading too much) and offers a fix.
 
-<Scenario title="Real scenario: hand an unreadable stack to Q Developer to narrow the direction first">
+<Scenario title="Real scenario: the alarm fires; let AI narrow the direction, then verify it yourself">
 
-Your Lambda spits out a long Python stack in CloudWatch, with the last line `botocore.exceptions.ClientError: An error occurred (AccessDeniedException)`. In the IDE you select this and paste it to Amazon Q Developer, asking "what is this problem and how do I fix it". It answers: "This is an IAM permission shortfall; your execution role lacks `dynamodb:PutItem` on the target resource, so add that action to the role policy scoped to this table's ARN." You **do not accept it at face value**; instead you take that direction to the policy simulator and CloudTrail to **verify the permission really is missing**, and only add the policy after confirming. The AI turns "two hours staring at a stack" into "ten minutes with a direction, then verify".
+The error rate of your order Lambda suddenly climbs, and the alarm starts an investigation automatically. CloudWatch investigations puts two clues side by side: at the moment the error count jumped, the logs began to show `botocore.exceptions.ClientError: An error occurred (AccessDeniedException)`; and its root-cause hypothesis is a missing permission on the execution role. You then paste the long Python stack to Kiro, asking "what is this problem and how do I fix it". It answers: "This is an IAM permission shortfall; your execution role lacks `dynamodb:PutItem` on the target resource, so add that action to the role policy scoped to this table's ARN." You **do not accept it at face value**; instead you take that direction to the policy simulator to **verify the permission really is missing**, and only add the policy after confirming. The AI turns "two hours staring at a stack" into "ten minutes with a direction, then verify".
 
 </Scenario>
 
 :::warning[🚑 Always verify the answer the AI gives]
-Amazon Q Developer is very good at **speeding up finding a direction**, but it can **guess the wrong root cause** or give an **overly broad permission** (such as suggesting `dynamodb:*` or `Resource: *`, violating least privilege). Treat the AI as "a strong hint", not "the final answer": take its conclusion to **Logs / X-Ray / policy simulator / CloudTrail to verify** it is true and that the fix respects least privilege before you change anything. Blindly applying an AI fix can turn a small problem into a security hole.
+An AI tool is very good at **speeding up finding a direction**, but it can **guess the wrong root cause** or give an **overly broad permission** (such as suggesting `dynamodb:*` or `Resource: *`, violating least privilege). Treat the AI as "a strong hint", not "the final answer": take its conclusion to **Logs / X-Ray / policy simulator / CloudTrail to verify** it is true and that the fix respects least privilege before you change anything. Blindly applying an AI fix can turn a small problem into a security hole.
+:::
+
+### Optimization: the AI suggests, the numbers decide (skill 4.3.6)
+
+For performance and cost improvements, each tool again looks at one side:
+
+- **Kiro looks at the code**: it points out obvious inefficiencies (such as calling one-by-one in a loop, no timeout set, a cold start loading too much) and offers a fix.
+- **CloudWatch investigations looks at how the system runs**: starting from metrics such as latency or throttles, it looks for when things became slow and what else happened at that time.
+
+Check every suggestion with the same steps:
+
+<div className="flow">
+  <div className="flow-node">Write down the current numbers</div>
+  <div className="flow-arrow">→</div>
+  <div className="flow-node">Change one thing at a time</div>
+  <div className="flow-arrow">→</div>
+  <div className="flow-node">Measure again with the same traffic</div>
+  <div className="flow-arrow">→</div>
+  <div className="flow-node">Keep it only if it is better</div>
+</div>
+
+For example, Kiro suggests replacing `PutItem` calls in a loop with `BatchWriteItem`. Write down the p99 of the function's `Duration` and the error count first, then measure again with the same traffic after the change. Also check that the new code resends `UnprocessedItems`: without that step, the items that were throttled are never written. If the numbers do not improve, change it back.
+
+:::tip[💡 Exam point: which words point to which tool]
+- "Use generative AI to find the likely root cause across metrics, logs, and deployments": **CloudWatch investigations**.
+- "Explain this stack and suggest how to change this code": **Kiro**.
+- Both only give you a **direction**. The option that says "verify first, then fix with least privilege" is usually the right one.
 :::
 
 ## What to check first for each symptom, and why (fixed lookup table)
@@ -189,7 +235,7 @@ The log tells you "the symptom looks like a permission problem"; the simulator h
 :::warning[🚑 Common pitfalls]
 - **Reading only the last line, not the root cause**: the last line is often just a result like "Internal Server Error", while the real root cause (which exception, which resource was denied) is **in the middle of the stack or in a hop of the X-Ray trace**. Always scroll up through the full stack and read the whole trace.
 - **Treating 403 as a code bug**: seeing AccessDenied and going to rewrite business logic gets you nowhere, even by dawn. A 403 is a **permission** problem — check IAM / simulator / CloudTrail, not the code.
-- **Blindly trusting the AI fix without verifying**: Amazon Q Developer may guess the wrong root cause or give an overly broad permission. Take its conclusion to Logs / X-Ray / simulator to **verify**, and make sure the fix respects least privilege, before acting.
+- **Blindly trusting the AI fix without verifying**: an AI tool may guess the wrong root cause or give an overly broad permission. Take its conclusion to Logs / X-Ray / simulator to **verify**, and make sure the fix respects least privilege, before acting.
 - **No X-Ray / Logs means nothing to investigate**: discovering only in a crisis that the function lacks permission to write logs or has tracing disabled is like having no black box. **Before launch**, ensure the role can write to CloudWatch Logs and that key services have X-Ray tracing enabled.
 - **Changing production without reproducing in the log first**: changing config or code in production without first confirming "what it actually throws" easily leads to "changing something irrelevant" and believing it is fixed. **Reproduce and pinpoint** in the log / trace first, then confirm with the same query that the symptom is gone after the change.
 :::
@@ -200,8 +246,9 @@ The log tells you "the symptom looks like a permission problem"; the simulator h
 - [CloudWatch Logs Insights query syntax](https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/CWL_QuerySyntax.html)
 - [Tracing and debugging with AWS X-Ray](https://docs.aws.amazon.com/xray/latest/devguide/aws-xray.html)
 - [Testing IAM policies with the IAM policy simulator](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_testing-policies.html)
-- [Troubleshooting denied API calls with CloudTrail](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-event-reference-aws-console-sign-in-events.html)
-- [Amazon Q Developer User Guide](https://docs.aws.amazon.com/amazonq/latest/qdeveloper-ug/what-is.html)
+- [CloudTrail: logging data events](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/logging-data-events-with-cloudtrail.html)
+- [CloudWatch investigations: what data it can access](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Investigations-Security.html)
+- [Kiro documentation](https://kiro.dev/docs/)
 
 </Refs>
 

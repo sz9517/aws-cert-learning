@@ -56,11 +56,9 @@ CLF-C02 questions span four domains, and **the weighting is exactly how you shou
 | Domain | Name | Weight |
 | --- | --- | --- |
 | Cloud Concepts | Cloud Concepts | **24%** |
-| Security and Compliance | Security and Compliance | **30%** |
+| Security and Compliance | Security and <Term en="Compliance" desc="Meeting the requirements of laws, industry standards, and internal policies, such as data protection and auditing.">Compliance</Term> | **30%** |
 | Cloud Technology and Services | Cloud Technology and Services | **34%** |
 | Billing, Pricing and Support | Billing, Pricing and Support | **12%** |
-
-<Term en="Compliance" desc="Meeting the requirements of laws, industry standards, and internal policies, such as data protection and auditing." />
 
 The weighting makes it clear: **Security and Compliance (30%)** plus **Cloud Technology and Services (34%)** together make up over 60%, so those are the two areas to spend the most time on. Cloud Concepts is only 24%, but it's the foundation for everything else, so read it first.
 

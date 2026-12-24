@@ -38,7 +38,7 @@ Tap a card to flip it open. This page distills the developer-focused essentials 
   <Flashcard term="Strong vs Eventual Consistency">A strongly consistent read always returns the latest value but costs more; an eventually consistent read may briefly return stale data, is cheaper, and is the default.</Flashcard>
   <Flashcard term="DynamoDB Streams">Captures item-level insert/modify/delete changes and can trigger Lambda for follow-up work (sync, notifications). Data is retained for 24 hours.</Flashcard>
   <Flashcard term="DAX">A DynamoDB-specific in-memory cache that cuts read latency from milliseconds to microseconds, ideal for read-heavy workloads that repeatedly read the same items.</Flashcard>
-  <Flashcard term="Exponential Backoff">On throttling (ProvisionedThroughputExceeded), retries wait progressively longer with added random jitter so you stop hammering the service. The SDK has this built in by default.</Flashcard>
+  <Flashcard term="Exponential Backoff">On throttling (ProvisionedThroughputExceededException), retries wait progressively longer with added random jitter so you stop hammering the service. The SDK has this built in by default.</Flashcard>
 </Flashcards>
 
 ## S3, SDK and Caching
@@ -58,14 +58,14 @@ Tap a card to flip it open. This page distills the developer-focused essentials 
   <Flashcard term="SQS FIFO Queue">Guarantees ordering and exactly-once processing, grouping with MessageGroupId. Throughput is lower than a standard queue.</Flashcard>
   <Flashcard term="Dead-Letter Queue (DLQ)">Messages that keep failing after several attempts land here for later investigation, preventing a poison message from blocking the whole queue.</Flashcard>
   <Flashcard term="SNS Fan-out">A single message published to a topic is pushed to many subscribers at once (multiple SQS / Lambda / HTTP), a one-to-many broadcast.</Flashcard>
-  <Flashcard term="EventBridge">An event bus that routes events to different targets based on rules matching event content, with hundreds of SaaS sources. Better than SNS for complex event routing.</Flashcard>
+  <Flashcard term="EventBridge">An event bus that routes events to different targets based on rules matching event content, with many SaaS sources. Better than SNS for complex event routing.</Flashcard>
   <Flashcard term="Step Functions: Standard vs Express">Standard suits long, auditable workflows and is billed per state transition; Express suits high-frequency short workflows, is billed by execution duration, and offers high throughput.</Flashcard>
 </Flashcards>
 
 ## AI-Assisted Development
 
 <Flashcards>
-  <Flashcard term="Amazon Q Developer">AWS's AI coding assistant that completes code in your IDE, explains and refactors code, generates tests, and helps with debugging and upgrades. A new focus area in DVA-C03.</Flashcard>
+  <Flashcard term="Kiro (replaces Amazon Q Developer)">AWS's AI development environment and CLI: write a spec first (requirements, design, tasks), then generate code. It also explains and refactors code, generates tests, and helps with debugging. A new focus area in DVA-C03. Amazon Q Developer takes no new sign-ups, and its IDE plugins end on 2027-04-30.</Flashcard>
 </Flashcards>
 
 👉 Test yourself: [Domain 1 Quiz](./quiz.md)

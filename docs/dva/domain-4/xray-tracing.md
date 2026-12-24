@@ -32,7 +32,7 @@ title: X-Ray 分散式追蹤
 
 ## 一句話先懂 X-Ray 的運作
 
-你的應用（或 Lambda）用 X-Ray SDK 做 **instrument（埋點）**，每次處理請求時就產生一個 **segment**，裡面可再切出 **subsegment** 記錄「呼叫下游」的細節。這些資料送到 X-Ray 服務後，依同一個 **Trace ID** 被拼成完整的 **trace**，再彙整成一張 **service map**。為了不爆量，X-Ray 用 **sampling** 只記一部分請求。
+你的應用（或 Lambda）用 X-Ray SDK 或 OpenTelemetry 做 **instrument（埋點）**，每次處理請求時就產生一個 **segment**，裡面可再切出 **subsegment** 記錄「呼叫下游」的細節。這些資料送到 X-Ray 服務後，依同一個 **Trace ID** 被拼成完整的 **trace**，再彙整成一張 **service map**。為了不爆量，X-Ray 用 **sampling** 只記一部分請求。
 
 <Analogy title="🏢 生活比喻：X-Ray 就像宅配包裹的物流追蹤">
 
@@ -76,10 +76,10 @@ X-Ray 把大量 trace 彙整後，自動畫出一張**服務地圖**：每個**�
   <div className="flow-arrow">→</div>
   <div className="flow-node">DynamoDB</div>
   <div className="flow-arrow">→</div>
-  <div className="flow-node">金流 API（紅：高延遲）</div>
+  <div className="flow-node">金流 API（平均延遲偏高）</div>
 </div>
 
-節點會用顏色標示健康度：綠色正常、黃色有部分 4xx、紅色有 5xx 錯誤或高延遲。你在圖上看到哪個節點冒紅，直接點進去就能篩出那些出錯或變慢的 trace，再往下鑽到 subsegment 看細節。這就是 X-Ray 相對只看日誌最大的價值：**先用一張圖定位到問題在哪一段，再去看細節**，而不是一開始就一頭栽進某份日誌。
+節點會用顏色標示健康度：綠色正常、黃色有部分 4xx、紅色有 5xx 錯誤、紫色是被節流（429）；變慢不會變色，要看節點上標的平均延遲。你在圖上看到哪個節點冒紅或延遲偏高，直接點進去就能篩出那些出錯或變慢的 trace，再往下鑽到 subsegment 看細節。這就是 X-Ray 相對只看日誌最大的價值：**先用一張圖定位到問題在哪一段，再去看細節**，而不是一開始就一頭栽進某份日誌。
 
 ## 核心三：註解（annotations）vs 中繼資料（metadata）——能不能查是關鍵差別
 
@@ -118,11 +118,11 @@ X-Ray 把大量 trace 彙整後，自動畫出一張**服務地圖**：每個**�
 
 要讓 trace 真的出現，需要三件事到位：**開啟追蹤 → SDK instrument → 資料送到 X-Ray（daemon 概念）**。
 
-**1）開啟 Active Tracing（Lambda）**：在 Lambda 函式設定裡把 <Term en="Active Tracing" desc="在 Lambda 函式設定開啟後，Lambda 會自動為每次呼叫建立 segment 並送到 X-Ray。">Active Tracing</Term> 打開。開啟後，Lambda **自己會替每次呼叫建立一個 segment** 並送到 X-Ray——這時服務地圖上就看得到這個函式節點了。但要注意：這只給你「函式這一格」，**看不到函式裡呼叫的下游細節**，那要靠下一步。
+**1）開啟 Active Tracing（Lambda）**：在 Lambda 函式設定裡把 <Term en="Active Tracing" desc="在 Lambda 函式設定開啟後，Lambda 會自動為被取樣到的呼叫建立 segment 並送到 X-Ray。">Active Tracing</Term> 打開。開啟後，Lambda **自己會替被取樣到的呼叫建立 segment** 並送到 X-Ray——這時服務地圖上就看得到這個函式節點了。但要注意：這只給你「函式這一格」，**看不到函式裡呼叫的下游細節**，那要靠下一步。
 
-**2）用 SDK instrument（埋點）**：在程式碼裡用 **AWS X-Ray SDK** 把 AWS SDK client 包起來（patch），之後所有對 DynamoDB、S3、其他 Lambda 的呼叫就會**自動產生 subsegment**；你也可以手動加 subsegment 與 annotation。沒做這一步，下游呼叫在地圖上就是看不到的。
+**2）用 SDK instrument（埋點）**：在程式碼裡用 **AWS X-Ray SDK** 把 AWS SDK client 包起來（patch），之後所有對 DynamoDB、S3、其他 Lambda 的呼叫就會**自動產生 subsegment**；你也可以手動加 subsegment 與 annotation。沒做這一步，下游呼叫在地圖上就是看不到的。要注意 X-Ray SDK 與 daemon 已進入維護模式，**新專案請改用 OpenTelemetry**（AWS 版本叫 ADOT）埋點，trace 一樣送進 X-Ray；X-Ray 服務本身照常運作、也仍在 DVA-C03 範圍內，所以下面仍用 X-Ray SDK 示範觀念。
 
-**3）X-Ray daemon 概念**：X-Ray SDK 不直接把資料打到 X-Ray API，而是先丟給一個本機的 <Term en="X-Ray daemon" desc="負責收集 SDK 產生的 segment 並批次送到 X-Ray 服務的常駐程式。">X-Ray daemon</Term>（透過 UDP），由它批次緩衝後再送到 X-Ray 服務，減少對應用的負擔。**在 Lambda 上你不用自己裝 daemon**——Lambda 執行環境已內建；但在 **EC2／ECS／自管容器** 上，就要自己把 daemon 跑起來（EC2 裝 daemon、ECS 加一個 daemon 的 sidecar 容器）。
+**3）X-Ray daemon 概念**：X-Ray SDK 不直接把資料打到 X-Ray API，而是先丟給一個本機的 <Term en="X-Ray daemon" desc="負責收集 SDK 產生的 segment 並批次送到 X-Ray 服務的常駐程式。">X-Ray daemon</Term>（透過 UDP），由它批次緩衝後再送到 X-Ray 服務，減少對應用的負擔。**在 Lambda 上你不用自己裝 daemon**——Lambda 執行環境已內建；但在 **EC2／ECS／自管容器** 上，就要自己把 daemon 跑起來（EC2 裝 daemon、ECS 加一個 daemon 的 sidecar 容器；改用 OpenTelemetry 時，這個角色多半由 ADOT Collector 擔任）。
 
 :::info[🔑 執行角色要有 X-Ray 權限]
 Lambda 的**執行角色**必須能把 trace 送出去，常見做法是附上受管政策 **`AWSXRayDaemonWriteAccess`**（含 `xray:PutTraceSegments`、`xray:PutTelemetryRecords` 等權限）。少了這個，就算開了 Active Tracing、也 instrument 了，trace 依然送不出去、地圖上一片空白。
@@ -165,7 +165,7 @@ Lambda 的**執行角色**必須能把 trace 送出去，常見做法是附上�
 ### 🛠️ 步驟一：開啟 Active Tracing 並補上 X-Ray 權限
 
 ```bash
-# 1) 開啟函式的 Active Tracing（Lambda 自動為每次呼叫建 segment）
+# 1) 開啟函式的 Active Tracing（Lambda 自動為被取樣到的呼叫建 segment）
 aws lambda update-function-configuration \
   --function-name order-processor \
   --tracing-config Mode=Active
@@ -181,27 +181,31 @@ aws iam attach-role-policy \
 ```js
 // Node.js：用 aws-xray-sdk 包住 AWS SDK，並手動加子區段與註解
 const AWSXRay = require('aws-xray-sdk-core');
-// 把 AWS SDK 整個 patch 起來：之後 DynamoDB、S3… 的呼叫會自動產生 subsegment
-const AWS = AWSXRay.captureAWS(require('aws-sdk'));
+const { DynamoDBClient } = require('@aws-sdk/client-dynamodb');
+const { DynamoDBDocumentClient, PutCommand } = require('@aws-sdk/lib-dynamodb');
+// 把 SDK v3 的 client patch 起來：之後這個 client 的呼叫會自動產生 subsegment
+const client = AWSXRay.captureAWSv3Client(new DynamoDBClient({}));
 
-const dynamo = new AWS.DynamoDB.DocumentClient();
+const dynamo = DynamoDBDocumentClient.from(client);
 
 exports.handler = async (event) => {
-  // 這次呼叫的 segment 由 Lambda 自動建立，我們在它底下加一個子區段
-  const segment = AWSXRay.getSegment();
+  // 這次呼叫的 segment 由 Lambda 自動建立、程式不能改它，我們在它底下加一個子區段來放註解
+  const info = AWSXRay.getSegment().addNewSubsegment('order-info');
 
   // 註解（annotation）：少量、關鍵、可被索引查詢的鍵值
-  segment.addAnnotation('orderId', event.orderId);
-  segment.addAnnotation('paymentProvider', 'acme-pay');
+  info.addAnnotation('orderId', event.orderId);
+  info.addAnnotation('paymentProvider', 'acme-pay');
 
   // 中繼資料（metadata）：較大、只供檢視、不能用來查詢
-  segment.addMetadata('rawRequest', event);
+  info.addMetadata('rawRequest', event);
+  info.close();
 
-  // DynamoDB 呼叫 → 因為上面 captureAWS，已自動產生一個 subsegment
-  await dynamo.put({ TableName: 'orders', Item: { id: event.orderId } }).promise();
+  // DynamoDB 呼叫 → 因為上面 captureAWSv3Client，已自動產生一個 subsegment
+  await dynamo.send(new PutCommand({ TableName: 'orders', Item: { id: event.orderId } }));
 
   // 手動包一個子區段，量測「呼叫金流 API」這段到底多慢
   const result = await AWSXRay.captureAsyncFunc('payment-call', async (sub) => {
+    sub.namespace = 'remote';   // 標成外部呼叫，服務地圖才會畫出這個外部節點
     try {
       const res = await callPaymentApi(event);   // 你的金流呼叫
       sub.addAnnotation('paymentStatus', res.status);
@@ -220,6 +224,7 @@ exports.handler = async (event) => {
 ```bash
 # 觸發幾次（讓它產生 trace）
 aws lambda invoke --function-name order-processor \
+  --cli-binary-format raw-in-base64-out \
   --payload '{"orderId":"o-1001"}' out.json
 
 # 用 annotation 篩出某一筆訂單的 trace ID（示範篩選表達式）
@@ -230,13 +235,13 @@ aws xray get-trace-summaries \
 ```
 
 :::tip[✅ 預期結果]
-- 打開 X-Ray 主控台的 **Service map**，會看到 `order-processor` 這個節點，連到 **DynamoDB** 和一個代表金流 API 的**外部節點**。
-- 金流節點若延遲高會呈現黃／紅色。點進一條慢的 trace，能看到 `payment-call` 這個**子區段**佔掉大部分時間——問題定位完成。
+- 打開 CloudWatch 主控台的 **Trace Map**（X-Ray 服務地圖現在放在這裡，舊稱 Service map），會看到 `order-processor` 這個節點，連到 **DynamoDB** 和一個代表金流 API 的**外部節點**。
+- 金流節點上標的平均延遲會明顯偏高（顏色只代表錯誤，不代表慢）。點進一條慢的 trace，能看到 `payment-call` 這個**子區段**佔掉大部分時間——問題定位完成。
 - 在 trace 詳情裡能看到 `orderId`、`paymentProvider` 這些 **annotation**，而且可以用 `annotation.orderId = "o-1001"` 直接**篩出**那一筆；`rawRequest` 則出現在 **metadata** 區，只能看、不能拿來篩。
 :::
 
 :::warning[🚑 常踩雷]
-- **只開 Active Tracing、沒做 SDK instrument**：服務地圖上只有你的函式那一格，**看不到它呼叫的 DynamoDB／外部 API**。要看到下游，一定要用 X-Ray SDK 把 AWS SDK client patch 起來（`captureAWS`）並手動加子區段。
+- **只開 Active Tracing、沒做 SDK instrument**：服務地圖上只有你的函式那一格，**看不到它呼叫的 DynamoDB／外部 API**。要看到下游，一定要在程式裡埋點：用 X-Ray SDK 把 AWS SDK client patch 起來（`captureAWSv3Client`）並手動加子區段，新專案則用 OpenTelemetry。
 - **annotation 與 metadata 用錯**：把「之後想查的東西」塞進 **metadata**，結果**查不到**（metadata 不建索引）。想篩選的一律放 **annotation**；annotation 又別亂塞大資料（它只收字串／數字／布林，且應精簡）。
 - **執行角色缺 X-Ray 權限**：沒附 `AWSXRayDaemonWriteAccess`（或等效的 `xray:PutTraceSegments`／`xray:PutTelemetryRecords`），就算全開了，trace 也**送不出去**，地圖一片空白，又很難察覺是權限問題。
 - **取樣率與成本沒顧好**：預設只抽一小部分，偶發問題可能**抽不中**；反過來把全部請求都追蹤，高流量下**費用會爆**。用自訂取樣規則：低價值路徑設 0、關鍵路徑調高。

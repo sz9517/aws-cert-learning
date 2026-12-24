@@ -61,7 +61,7 @@ Goal: build a VPC containing **one public subnet** and **one private subnet**, a
 :::info[🧭 Think it through first: why this design]
 So every step has a "why" behind it, here's the plan in plain terms:
 
-- **Why one public and one private subnet?** It's the minimal "layering" demo: **put outward-facing things in public, lock things that shouldn't face the internet in private**. In real architectures the web server sits in public and the database in private, so breaking into the web server still can't reach the database.
+- **Why one public and one private subnet?** It's the minimal "layering" demo: **put outward-facing things in public, lock things that shouldn't face the internet in private**. In real architectures the web server sits in public and the database in private, so nothing on the internet can connect to the database directly.
 - **Why `/16` for the VPC and `/24` for subnets?** `/16` gives you 65,536 internal IPs (a big plot of land), plenty to carve many subnets out of later; each `/24` subnet has roughly 250 usable IPs, more than enough for a single purpose. **Plan big, then slice small** so you don't run out of room and have to redo it.
 - **Why span two different AZs?** If a single AZ's data center goes down, everything in it goes with it; **spanning AZs is what makes high availability possible**, and it's the prerequisite for every multi-AZ architecture later.
 - **Why does public need an IGW and a route table pointing at it?** The IGW is the VPC's one door to the outside; **having the door isn't enough — you also have to "draw a road" in the route table pointing to it** so traffic knows to leave through that door. Without that route, even a subnet with public IPs can't get out.
@@ -74,7 +74,7 @@ The AWS console has a handy wizard called **VPC and more** that **builds the VPC
 1. Log in to the AWS console → confirm the **Region** (top-right) is the one you want → type `VPC` in the search bar → open the VPC service.
 2. Click **Create VPC**.
 3. At the top, choose **VPC and more** — this opens the wizard.
-4. **Name tag**: give it a recognizable prefix, e.g. `my-first-vpc`.
+4. **Name tag**: give it a recognizable prefix, e.g. `my-first-vpc` (the wizard adds a suffix to each resource, so the VPC is called `my-first-vpc-vpc`).
 5. **IPv4 CIDR block**: enter `10.0.0.0/16` (this gives you a large block of internal IPs).
 6. **Number of Availability Zones (AZs)**: choose **2** (spanning two AZs is the baseline for high availability).
 7. **Number of public subnets**: choose **2**; **Number of private subnets**: choose **2**. (The wizard spreads them across different AZs automatically.)
@@ -82,7 +82,7 @@ The AWS console has a handy wizard called **VPC and more** that **builds the VPC
 9. **VPC endpoints**: choose **None**.
 10. The **preview diagram** on the right draws what it's about to build in real time → confirm it looks right and click **Create VPC**.
 
-When the wizard finishes, it has actually built all of this for you at once: **1 VPC + public/private subnets (across 2 AZs) + 1 Internet Gateway attached to the VPC + a public route table (with a `0.0.0.0/0` rule pointing to the IGW) + a private route table**, with the right subnets already associated. You now have a usable network foundation.
+When the wizard finishes, it has actually built all of this for you at once: **1 VPC + public/private subnets (across 2 AZs) + 1 Internet Gateway attached to the VPC + a public route table (with a `0.0.0.0/0` rule pointing to the IGW) + one private route table for each private subnet**, with the right subnets already associated. You now have a usable network foundation.
 
 ### Option B: build it by hand once to really understand each piece
 
@@ -95,7 +95,7 @@ If you want to truly grasp what the wizard did behind the scenes, building it by
    - **Why CIDR `10.0.1.0/24`?** It must fall "inside" the VPC's `10.0.0.0/16` range and **must not overlap** any other subnet; we reserve the `.1.` block for public, and the private one will use `.2.` next — easy to tell apart at a glance.
    - **What you should see**: a new `public-1a` entry in the subnet list in the AZ you picked. It is **not truly "public" yet** — that only happens once you wire up the route in steps 5 and 6.
 3. **Create the private subnet**: same flow, name `private-1c`, pick a **different AZ** (e.g. `ap-northeast-1c` — spanning AZs is for high availability), CIDR `10.0.2.0/24`.
-   - **Why deliberately a different AZ?** Spreading public and private across different data centers is the cheapest high availability you can get; in a real architecture you'd put a public+private pair in each AZ.
+   - **Why deliberately a different AZ?** It's practice in spreading subnets across data centers; a single public plus a single private subnet isn't high availability yet — in a real architecture you'd put a public+private pair in each AZ.
    - **Why is it automatically private without "doing" any routing?** Because private just means "the route table has no path to the IGW" — we **wire up nothing**, so it's closed to the outside by default.
    - **What you should see**: another entry `private-1c` in the subnet list, in a different AZ from `public-1a`.
 4. **Create and attach the IGW**: left menu **Internet Gateways** → **Create internet gateway** → name and create → select it → **Actions › Attach to VPC** → choose your VPC.
@@ -118,9 +118,9 @@ The result of Option B is identical at its core to what the wizard builds — th
 Want to see with your own eyes that the public subnet really works? Launch a tiny EC2:
 
 1. Go to `EC2` → **Launch instance** → name `vpc-test` → AMI = **Amazon Linux** (Free tier eligible).
-2. **Instance type**: choose **t2.micro or t3.micro** (look for the "Free tier eligible" label).
+2. **Instance type**: choose **t3.micro** (look for the "Free tier eligible" label; older material often says t2.micro).
 3. **Network settings** → **Edit** → set **VPC** to your new `my-first-vpc`, set **Subnet** to the **public subnet** (e.g. `public-1a`) → set **Auto-assign public IP** to **Enable**.
-4. The default security group is fine; launch the instance.
+4. Leave the security group on the default choice, **Create security group** (it allows the SSH that step 5 uses; don't switch to the VPC's built-in `default` group, which won't let you in); launch the instance.
 5. Connect with **EC2 Instance Connect** (right from the browser, no keys to manage) and test outbound connectivity in the terminal:
 
 ```bash
@@ -152,7 +152,7 @@ Step 3 above must set **Auto-assign public IP** to **Enable**. Why? Because "the
 ---
 
 :::warning[🚑 Common traps: nearly every beginner hits these four]
-- **You forget to delete the NAT gateway and the bill keeps climbing.** A NAT gateway **is billed per hour just for existing** (even with zero traffic), which can run to $20-30 a month. We deliberately chose "None" this time; if you created one by accident, **be sure** to delete it under VPC → NAT gateways — and **also release the Elastic IP it used**, since an Elastic IP not attached to a running resource is billed too.
+- **You forget to delete the NAT gateway and the bill keeps climbing.** A NAT gateway **is billed per hour just for existing** (even with zero traffic), which adds up to about $30-45 a month. We deliberately chose "None" this time; if you created one by accident, **be sure** to delete it under VPC → NAT gateways — and **also release the Elastic IP it used**, since every public IPv4 address is charged by the hour, whether or not it's attached to a running resource (older material often says "free while attached").
 - **The route table is misconfigured and nothing can get out.** Two most common causes: one, you **forgot to add the `0.0.0.0/0 → IGW` route** to the public route table; two, you **forgot to "associate" the public subnet with that table** (step 6), so the subnet is still on the main route table with no outbound route. When you can't get out, check these two first.
 - **Poor CIDR planning you can't easily fix later.** A subnet CIDR **must fall inside the VPC range and not overlap** other subnets; a VPC's CIDR **cannot be shrunk or freely changed** once created. Do not slice the VPC too small up front (e.g. a `/24`), or you will run out of IPs when adding subnets later. Prefer a large range like `/16`.
 - **A security group or NACL locks you out of your own instance.** Even with routing all correct, **if a Security Group or Network ACL (NACL) blocks the traffic, you still cannot connect**. When you cannot reach the EC2, confirm the security group's **Inbound rules** allow the connection you want (EC2 Instance Connect needs an inbound rule for the right source); a NACL is a firewall at the subnet level, open by default, but if you have edited it, remember it **must allow both directions separately** (unlike a security group, it does not automatically remember the return trip).
@@ -166,9 +166,10 @@ A VPC itself is free, but this lab can involve **some billable resources** (e.g.
 - Note it's **Terminate**, not just **Stop**; only when the state becomes `Terminated` is it truly deleted.
 
 **2. Delete the VPC (the wizard's related resources are deleted along with it)**
+- If you created a NAT gateway by mistake, delete it first, wait for its state to become `Deleted`, and then release its address under **Elastic IPs**: the VPC can't be deleted while the NAT gateway exists, and the Elastic IP doesn't go away with the VPC.
 - Go to `VPC` → **Your VPCs** → select `my-first-vpc` → **Actions › Delete VPC**.
 - If you built it with the **VPC and more** wizard, the console will **list and delete together** the subnets, route tables, IGW, and other resources it created — just type `delete` to confirm as prompted.
-- If you built it by hand (Option B), you may need to detach and delete the IGW manually before deleting the VPC — follow the console prompts.
+- If you built it by hand (Option B), the console also deletes the subnets, route tables, and IGW along with it; only when you delete the VPC with the CLI or API do you have to remove them yourself first (detach the IGW before deleting it).
 
 **3. Check the Billing page to confirm nothing keeps charging**
 - Top-right account menu → **Billing and Cost Management** → review **Free Tier** usage and your current bill, confirming there are no still-billing items like NAT gateways, Elastic IPs, or EC2.
@@ -176,7 +177,7 @@ A VPC itself is free, but this lab can involve **some billable resources** (e.g.
 
 <Cost title="💰 Cost note">
 
-**The VPC, subnets, route tables, and Internet Gateway are all free.** There are only two places this lab might actually charge you: one is a **NAT gateway** (billed per hour plus traffic, which is why we deliberately chose "None"), the other is an **EC2 you forget to terminate**. Keep NAT set to "None" and clean up when you're done, and you basically won't incur charges. Remember: **if you turned it on, remember to turn it off.**
+**The VPC, subnets, route tables, and Internet Gateway are all free.** There are only three places this lab might actually charge you: one is a **NAT gateway** (billed per hour plus traffic, which is why we deliberately chose "None"), another is an **EC2 you forget to terminate**, and the third is that EC2's **public IPv4 address** (charged by the hour even while in use, until you terminate the EC2). Keep NAT set to "None" and clean up when you're done, and you basically won't incur charges. Remember: **if you turned it on, remember to turn it off.**
 
 </Cost>
 

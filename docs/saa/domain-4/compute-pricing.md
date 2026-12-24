@@ -87,7 +87,7 @@ title: 運算計費模式：隨需、預留、Spot、Savings Plans 怎麼選
 :::info[🔑 一個最常混的差異：RI vs Savings Plans]
 兩者**折扣幅度幾乎一樣、都是 1／3 年承諾、用不滿都照付**，差別只在「**承諾綁什麼**」：
 
-- **RI 綁「機型」**：承諾用某區域、某機型家族的執行個體（Standard 綁死、Convertible 可換）。彈性低，但 Standard RI 可搭**容量保留**。
+- **RI 綁「機型」**：承諾用某區域、某機型家族的執行個體（Standard 綁死、Convertible 可換）。彈性低，但 Zonal RI（綁可用區）附**容量保留**。
 - **Savings Plans 綁「每小時花費額」**：只要你每小時花到承諾金額，不管換什麼機型、區域，甚至 Fargate／Lambda 都打折。彈性高，但**沒有容量保留**。
 
 一句話記法：**要彈性、要跨服務打折 → Compute Savings Plans；要容量保留、或 EC2 機型很確定不會變 → RI（或 EC2 Instance Savings Plans 取折扣最深又比 RI 稍彈性的折衷）。**
@@ -113,7 +113,7 @@ RI 是「先承諾換折扣」，又分兩種彈性：
 
 ### Savings Plans：為什麼比 RI 更彈性？
 
-Savings Plans 不綁「你要用哪一台機型」，而是承諾「**每小時固定花多少美元（例如每小時 $10 的運算用量）**」，在這個額度內不管你換機型、換區域、甚至從 EC2 換到 Fargate／Lambda，都照樣打折。常考兩種：
+Savings Plans 不綁「你要用哪一台機型」，而是承諾「**每小時固定花多少美元（例如每小時 $10 的運算用量）**」，在這個額度內不管你換機型、換區域、甚至從 EC2 換到 Fargate／Lambda，都照樣打折。常考兩種（另有 SageMaker AI 與 Database Savings Plans，給機器學習與資料庫用）：
 
 - **Compute Savings Plans（運算型）**：**最彈性**——涵蓋 EC2、Fargate、Lambda，可跨機型家族、跨區域、跨作業系統。折扣略少於下面那種。
 - **EC2 Instance Savings Plans（EC2 執行個體型）**：**只綁某一區域的某個機型家族**（例如 us-east-1 的 C 系列），彈性較小、但**折扣最深**，很接近 Standard RI。
@@ -156,7 +156,7 @@ Spot 是把 AWS **還沒賣出去的閒置算力**便宜租給你。一旦 AWS �
 
 你盤點公司的 EC2 負載，發現有三種：一組是 24 小時都要開的網站主機（流量穩定）；一組是每晚跑的影片轉檔批次（跑完就丟、中斷了重跑即可）；還有臨時做活動時才開的尖峰機器（不確定哪天會用）。目前**全部都用隨需**在付，帳單自然高。
 
-解法：**穩定的網站主機** → 承諾 1 年買 **Savings Plans**（省約 7 成又不怕中斷）；**可重跑的轉檔批次** → 改用 **Spot**（最高省約 9 成，被中斷就重跑）；**臨時尖峰** → 維持 **On-Demand**（不想被年約綁住）。一次把三種負載對應到三種計費模式，帳單立刻瘦身。下面帶你用 CLI 看目前的 Spot 行情與買 Savings Plans 前的建議。
+解法：**穩定的網站主機** → 承諾 1 年買 **Savings Plans**（比隨需便宜一截又不怕中斷；約 7 成是 3 年期的最高折扣）；**可重跑的轉檔批次** → 改用 **Spot**（最高省約 9 成，被中斷就重跑）；**臨時尖峰** → 維持 **On-Demand**（不想被年約綁住）。一次把三種負載對應到三種計費模式，帳單立刻瘦身。下面帶你用 CLI 看目前的 Spot 行情與買 Savings Plans 前的建議。
 
 </Scenario>
 
@@ -164,7 +164,7 @@ Spot 是把 AWS **還沒賣出去的閒置算力**便宜租給你。一旦 AWS �
 
 1. AWS 主控台搜尋 `EC2` → 左側 **Spot 請求（Spot Requests）** → **定價歷史記錄（Pricing History）**，挑一個機型看它的 Spot 價格波動（通常遠低於隨需牌價）。
 2. 搜尋 `Cost Explorer` → 開啟 **Savings Plans → 建議（Recommendations）**，AWS 會根據你過去用量，算出「買多少每小時承諾、可省多少」。
-3. 要用 Spot 跑批次：在 **啟動範本（Launch Template）** 或 **Auto Scaling 群組** 裡設定「混合執行個體原則」，一部分用 On-Demand（保底）、一部分用 Spot（省錢）。
+3. 要用 Spot 跑批次：在 **Auto Scaling 群組** 裡（搭配 **啟動範本（Launch Template）**）設定「混合執行個體原則」，一部分用 On-Demand（保底）、一部分用 Spot（省錢）。
 4. 幫 Spot 工作加上「中斷處理」：監聽中斷通知，收到後在 2 分鐘內把進度存檔、把流量移走。
 
 ```bash
@@ -183,11 +183,11 @@ $ aws savingsplans describe-savings-plans \
     --states active
 ```
 
-**預期結果**：列出每筆 Savings Plan 的 `commitment`（每小時承諾金額）、`savingsPlanType`（`Compute` 或 `EC2Instance`）、`start`／`end`（承諾期間）。若回傳空陣列，代表這帳號目前完全沒買承諾、全在付 On-Demand 牌價——正是可以省錢的訊號。
+**預期結果**：列出每筆 Savings Plan 的 `commitment`（每小時承諾金額）、`savingsPlanType`（`Compute`、`EC2Instance`、`SageMaker` 或 `Database`）、`start`／`end`（承諾期間）。若回傳空陣列，代表這帳號目前沒有生效中的 Savings Plans；如果也沒買 RI，就是全在付 On-Demand 牌價——正是可以省錢的訊號。
 
 <Cost>
 
-**省錢順序**（同一台機器）：**Spot（最高約 -90%）> Savings Plans／RI（約 -72%）> On-Demand（牌價）> Dedicated Hosts（最貴）**。
+**省錢順序**（同一台機器）：**Spot（最高約 -90%）> Savings Plans／RI（最高約 -72%）> On-Demand（牌價）> Dedicated Hosts（最貴）**。
 
 重點提醒：
 

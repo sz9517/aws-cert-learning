@@ -49,7 +49,7 @@ You know the names, but what's genuinely hard — on the exam and in practice �
 
 ### EC2: pick it when you need full control or long runs
 
-**Why it's the one**: when you need **full control of the whole machine** — installing special drivers, special kernel parameters, specific licensed software (e.g. certain commercial databases, graphics software), or the work **runs for hours or stays resident long-term** — only EC2 gives you that freedom. Lambda can't touch the OS and caps at 15 minutes; containers can run long but don't hand you the underlying kernel by default.
+**Why it's the one**: when you need **full control of the whole machine** — installing special drivers, special kernel parameters, specific licensed software (e.g. certain commercial databases, graphics software), or the work **runs for hours or stays resident long-term** — only EC2 gives you that freedom. Lambda can't touch the OS and caps at 30 minutes (older material says 15); containers can run long but don't hand you the underlying kernel by default.
 
 **Pros**: highest control (OS, kernel, network, disk all tunable); no run-time limit; a full set of instance families so every workload has matching hardware; supports GPUs and special licensing (bring your own license, BYOL).
 
@@ -63,9 +63,9 @@ You know the names, but what's genuinely hard — on the exam and in practice �
 
 **Pros**: **near-zero operational overhead**; billed by the millisecond, free when idle; automatic, instant scale-out to high concurrency; natively integrated with event sources like S3, API Gateway, and EventBridge.
 
-**Cons**: **15 minutes max per invocation** (long runs are out); has <Term en="Cold Start" desc="When Lambda hasn't been called in a while, the first invocation needs extra startup time, making the first response slightly slower.">cold start</Term> latency (first call after idle is slower); no OS access, cannot install arbitrary system software; per-invocation memory, /tmp, and deployment package all have caps; under steady high traffic, cost can end up higher than a resident EC2 or container.
+**Cons**: **30 minutes max per invocation** (long runs are out); has <Term en="Cold Start" desc="When Lambda hasn't been called in a while, the first invocation needs extra startup time, making the first response slightly slower.">cold start</Term> latency (first call after idle is slower); no OS access, cannot install arbitrary system software; per-invocation memory, /tmp, and deployment package all have caps; under steady high traffic, cost can end up higher than a resident EC2 or container.
 
-**When NOT to use it**: long-running or resident work (> 15 minutes), needing full OS control, needing predictable ultra-low latency without paying for Provisioned Concurrency, or traffic so steady that "one machine left running is actually cheaper".
+**When NOT to use it**: long-running or resident work (> 30 minutes), needing full OS control, needing predictable ultra-low latency without paying for Provisioned Concurrency, or traffic so steady that "one machine left running is actually cheaper".
 
 ### Containers (ECS / EKS / Fargate): pick them for portability and microservices
 
@@ -135,7 +135,7 @@ Match the keyword straight to the compute choice — nearly free points:
 - Question mentions **"don't want to manage servers", "pay per use", "short, event-driven tasks", "runs for seconds then ends"** → **Lambda**
 - Question mentions **"needs full OS control", "install special software/drivers", "long-running", "special licensing"** → **EC2**
 - Question mentions **"already containerized" but "don't want to manage underlying nodes/servers"** → **Fargate** (with ECS or EKS)
-- Question mentions **"HPC", "ultra-low latency between nodes"** → **cluster placement group + enhanced networking (e.g. Elastic Network Adapter)**, with a **compute-optimized C series** instance
+- Question mentions **"HPC", "ultra-low latency between nodes"** → **cluster placement group + enhanced networking (e.g. Elastic Fabric Adapter, EFA)**, with a **compute-optimized C series** instance
 - EC2 family mapping: **CPU-bound → C**, **memory-bound → R / X**, **disk-IO-bound → I / D**, **needs GPU → P / G**
 :::
 
@@ -145,18 +145,18 @@ Match the keyword straight to the compute choice — nearly free points:
 | --- | --- | --- | --- |
 | What you manage | Whole machine (OS, patching, scaling) | Just the code | Just the container (Fargate: no nodes either) |
 | Billing | Bills while running (per second/hour) | By actual run time and memory | By container CPU/memory time |
-| Run time | No limit, can run forever | Max 15 minutes per invocation | No limit, can run long |
+| Run time | No limit, can run forever | Max 30 minutes per invocation | No limit, can run long |
 | Startup speed | Boot takes tens of seconds to minutes | Has "cold start" latency (first call slightly slower) | Containers start fast, quicker than booting EC2 |
 | OS control | Full control | None at all | Controllable at container level |
 | Best for | Long runs, special software, full control | Bursty, event-driven, spiky traffic | Microservices, already containerized, portability |
 
-Two of the most tested limits to burn in: Lambda has a <Term en="Cold Start" desc="When Lambda hasn't been called in a while, the first invocation needs extra startup time, making the first response slightly slower.">cold start</Term> (the first call after idle is slightly slower) and a **15-minute per-invocation time limit**; work that exceeds this or needs to stay resident should move to EC2 or containers.
+Two of the most tested limits to burn in: Lambda has a <Term en="Cold Start" desc="When Lambda hasn't been called in a while, the first invocation needs extra startup time, making the first response slightly slower.">cold start</Term> (the first call after idle is slightly slower) and a **30-minute per-invocation time limit**; work that exceeds this or needs to stay resident should move to EC2 or containers.
 
 ## Placement Groups: control "where the machines sit"
 
 Normally when you launch EC2, AWS places it wherever. But some workloads are sensitive to "the distance between machines" — that's where a <Term en="Placement Group" desc="A strategy controlling where a group of EC2 instances physically sit in the data center, for low latency or high fault tolerance.">placement group</Term> lets you specify the layout:
 
-- **cluster**: packs a group of EC2s **into the same rack, extremely close together**, for **ultra-low latency and very high network bandwidth between nodes** — exactly what <Term en="High Performance Computing" desc="High-performance computing using many machines in concert, where nodes need frequent, fast communication.">HPC (High Performance Computing)</Term> wants.
+- **cluster**: packs a group of EC2s **extremely close together inside one Availability Zone**, for **ultra-low latency and very high network bandwidth between nodes** — exactly what <Term en="High Performance Computing" desc="High-performance computing using many machines in concert, where nodes need frequent, fast communication.">HPC (High Performance Computing)</Term> wants.
 - **spread**: **deliberately keeps machines apart** on different hardware, so one hardware failure won't take them all down — for **high fault tolerance**.
 - **partition**: in between, splitting into blocks; common for large distributed systems (e.g. Hadoop, Kafka).
 
@@ -169,7 +169,7 @@ See **"HPC", "ultra-low latency between nodes", "tightly coupled parallel comput
 <div className="flow">
   <div className="flow-node">What am I running?</div>
   <div className="flow-arrow">→</div>
-  <div className="flow-node">Short, event-driven, ≤15 min? → Lambda</div>
+  <div className="flow-node">Short, event-driven, ≤30 min? → Lambda</div>
   <div className="flow-arrow">→</div>
   <div className="flow-node">Containerized but don't want servers? → Fargate</div>
   <div className="flow-arrow">→</div>
@@ -182,9 +182,9 @@ See **"HPC", "ultra-low latency between nodes", "tightly coupled parallel comput
 
 <Scenario title="Real scenario: your boss says 'the bill spiked, but the machines idle most of the time'">
 
-Checking the bill you find: the company has three EC2s running all day, yet the transcoding work only happens "when users upload files" — busy maybe 2 hours a day, idling and burning money the other 22. Meanwhile a "once-a-month, runs for 3 hours" reporting batch keeps failing because it was crammed into Lambda and hits the 15-minute limit.
+Checking the bill you find: the company has three EC2s running all day, yet the transcoding work only happens "when users upload files" — busy maybe 2 hours a day, idling and burning money the other 22. Meanwhile a "once-a-month, runs for 3 hours" reporting batch keeps failing because it was crammed into Lambda and hits the 30-minute limit.
 
-The fix: **move the bursty transcoding events to Lambda** (runs only when a file arrives, no more 22 hours of idling); **move the 3-hour batch back to EC2 or a container** (not bound by the 15-minute limit). Net result: lower bill, no more failures. Let's move the transcoding to Lambda below.
+The fix: **move the bursty transcoding events to Lambda** (runs only when a file arrives, no more 22 hours of idling); **move the 3-hour batch back to EC2 or a container** (not bound by the 30-minute limit). Net result: lower bill, no more failures. Let's move the transcoding to Lambda below.
 
 </Scenario>
 
@@ -193,7 +193,7 @@ The fix: **move the bursty transcoding events to Lambda** (runs only when a file
 1. In the console search `Lambda` → **Create function** → choose **Author from scratch**, runtime `Python` or `Node.js`.
 2. Paste your transcoding/processing logic into the code pane and click **Deploy**.
 3. **Add a trigger**: choose `S3`, point it at a bucket, and set the event type to `PUT` (fires when a file is uploaded).
-4. Adjust **General configuration**: give `512 MB` memory and set the Timeout to `1 minute` (remember the hard cap is 15 minutes).
+4. Adjust **General configuration**: give `512 MB` memory and set the Timeout to `1 minute` (remember the hard cap is 30 minutes).
 5. Drop a file into that S3 bucket, then go to **Monitor → CloudWatch logs** to see the function fire automatically.
 6. Once it works, **stop or delete** the previously idle EC2 to save those 22 hours of cost.
 
@@ -207,7 +207,7 @@ $ aws lambda get-function-configuration \
 
 <Scenario title="Real scenario: a long batch belongs on a container, not crammed into Lambda">
 
-Continuing from above, that "once-a-month, runs for 3 hours" reporting batch keeps hitting the 15-minute Lambda cap. It's **already containerized** (has a Dockerfile) but only runs once and needn't stay resident. The least-hassle fit here is an **ECS + Fargate "scheduled task"**: use EventBridge to fire a Fargate task on a monthly schedule; when the container finishes it stops automatically and stops billing — no 15-minute limit, no need to keep an EC2 running all month, and no need to learn Kubernetes just to run a container (no EKS required).
+Continuing from above, that "once-a-month, runs for 3 hours" reporting batch keeps hitting the 30-minute Lambda cap. It's **already containerized** (has a Dockerfile) but only runs once and needn't stay resident. The least-hassle fit here is an **ECS + Fargate "scheduled task"**: use EventBridge to fire a Fargate task on a monthly schedule; when the container finishes it stops automatically and stops billing — no 30-minute limit, no need to keep an EC2 running all month, and no need to learn Kubernetes just to run a container (no EKS required).
 
 **How to decide**: long run (rules out Lambda) + already containerized (suits containers) + don't want to mind nodes (pick Fargate) + no K8s need (pick ECS, not EKS) = **ECS on Fargate + an EventBridge schedule**.
 
@@ -222,7 +222,7 @@ Continuing from above, that "once-a-month, runs for 3 hours" reporting batch kee
 </Cost>
 
 :::warning[🚑 Common pitfalls]
-- **Cramming long-running / over-15-minute work into Lambda**: the classic trap. Anything over 15 minutes per invocation is force-killed, so report batches, long video transcodes, and large data migrations all fail; use **EC2, containers, or split the work with Step Functions**. Before picking Lambda, ask: "Is this guaranteed to finish within 15 minutes?"
+- **Cramming long-running / over-30-minute work into Lambda**: the classic trap. Anything over 30 minutes per invocation is force-killed, so report batches, long video transcodes, and large data migrations all fail; use **EC2, containers, or split the work with Step Functions**. Before picking Lambda, ask: "Is this guaranteed to finish within 30 minutes?"
 - **Reflexively picking EKS for containers when you don't actually need Kubernetes**: forcing EKS when the team has no K8s experience and the work isn't complex means paying the control-plane management fee plus taking on a steep learning and ops curve. Without a clear need for "already on K8s / needs the K8s ecosystem / multi-cloud consistency", **ECS (+ Fargate)** is simpler.
 - **Choosing by unit price alone, ignoring operational overhead**: comparing only "who's cheaper per hour" is the most common misjudgment. EC2's unit compute looks cheap, but the **labor and time cost** of patching, scaling, monitoring, and replacing dead disks is often the bigger chunk; Lambda/Fargate cost more per unit but the ops they save often wins. Fold **operational overhead into the total cost** when selecting.
 - **Leaving EC2 idling all day**: bursty, irregular work should use Lambda or Auto Scaling — don't let machines wait idle and burn money.

@@ -5,7 +5,7 @@ title: CI/CD Pipelines
 
 # CI/CD: Turn "shipping a release" into pressing one button with CodePipeline + CodeBuild + CodeDeploy
 
-> This article takes a developer's view of AWS's native CI/CD trio: **CodePipeline orchestrates** (strings the flow into one pipeline), **CodeBuild builds and tests** (reads `buildspec.yml`), and **CodeDeploy deploys** (reads `appspec.yml`), plus the package repository **CodeArtifact** and your source. DVA-C03 Domain 3 (Deployment, 22%) loves asking "which service does which job", "what goes in buildspec vs appspec", and "how permissions and artifacts flow".
+> This article takes a developer's view of AWS's native CI/CD trio: **CodePipeline orchestrates** (strings the flow into one pipeline), **CodeBuild builds and tests** (reads `buildspec.yml`), and **CodeDeploy deploys** (reads `appspec.yml`), plus the package repository **CodeArtifact** and your source. DVA-C03 Domain 3 (Testing and Deployment, 22%) loves asking "which service does which job", "what goes in buildspec vs appspec", and "how permissions and artifacts flow".
 
 <Vocab title="📌 Terms you will meet (no prior experience needed)">
 
@@ -70,7 +70,7 @@ The first stage of a pipeline is always **Source**, defining "where the code com
 - **Amazon ECR**: trigger on a container image push.
 
 :::info[🔑 A note on CodeCommit]
-AWS's own Git host **CodeCommit** used to be a textbook staple, but AWS **stopped onboarding new customers to CodeCommit after July 2024**. For C03, questions mostly use **GitHub + CodeConnections**. The concept is the same (it is just a Git repository), but do not assume a new project still uses CodeCommit.
+AWS's own Git host **CodeCommit** used to be a textbook staple. It was closed to new customers from July 2024 (much study material still says so) but **reopened in late 2025**; even so, it is **not in scope for DVA-C03**. For C03, questions mostly use **GitHub + CodeConnections**. The concept is the same (it is just a Git repository), but do not assume a new project still uses CodeCommit.
 :::
 
 ### CodePipeline: orchestration
@@ -101,10 +101,10 @@ env:
 phases:
   install:            # Install tools, pin runtime versions
     runtime-versions:
-      nodejs: 20
+      nodejs: 22
     commands:
       - echo "Installing dependencies"
-      - npm ci
+      - npm ci --include=dev   # NODE_ENV=production skips devDependencies by default, so the lint and test tools would be missing
   pre_build:          # Prep before build (log in to registry, run linter)
     commands:
       - npm run lint
@@ -114,6 +114,7 @@ phases:
       - npm test       # Always include tests here, so a failing test fails this phase
   post_build:         # Wrap-up after build (package, upload)
     commands:
+      - cp -r appspec.yml scripts package*.json dist/   # CodeDeploy must find appspec.yml at the root of the artifact
       - echo "Build complete"
 
 artifacts:            # Files to hand to the next stage
@@ -123,7 +124,7 @@ artifacts:            # Files to hand to the next stage
 
 cache:                # Cache dependencies to speed up the next build
   paths:
-    - 'node_modules/**/*'
+    - '/root/.npm/**/*'   # npm's download cache; npm ci deletes node_modules first, so caching that does nothing
 ```
 
 :::info[🔑 Meaning and order of phases]
@@ -136,7 +137,7 @@ cache:                # Cache dependencies to speed up the next build
 
 | Deploy target | Typical strategy | appspec focus |
 | --- | --- | --- |
-| **EC2 / on-premises servers** | In-place or Blue/Green | Use `files` to say where files go and `hooks` to define lifecycle scripts (such as `BeforeInstall`, `ApplicationStop`, `AfterInstall`) |
+| **EC2 / on-premises servers** | In-place or Blue/Green (EC2 only) | Use `files` to say where files go and `hooks` to define lifecycle scripts (such as `BeforeInstall`, `ApplicationStop`, `AfterInstall`) |
 | **Lambda** | Canary / Linear / AllAtOnce (with alias weighted traffic) | Specify the function, alias, and old/new versions; traffic shifts gradually |
 | **ECS** | Blue/Green (always) | Specify the task definition, container, and port |
 
@@ -165,7 +166,7 @@ hooks:
 
 :::tip[💡 Exam focus: deployment strategy keywords]
 - **In-place**: update directly on existing instances, resource-cheap but **that instance is briefly interrupted during the update**; rollback means redeploying the old version.
-- **Blue/Green**: stand up a whole new environment (green) with the new version, and only shift traffic from old (blue) once healthy. **Rollback is instant** (shift traffic back to blue), at the cost of **running two sets at once, which is pricier**. **CodeDeploy for ECS and Lambda is always blue/green.**
+- **Blue/Green**: stand up a whole new environment (green) with the new version, and only shift traffic from old (blue) once healthy. **Rollback is instant** (shift traffic back to blue), at the cost of **running two sets at once, which is pricier**. **CodeDeploy for ECS and Lambda is always blue/green.** ECS services now have built-in blue/green, linear, and canary deployments too, so CodeDeploy is no longer required there.
 - **Canary / Linear**: common for Lambda; send a small slice of traffic (such as 10%) to the new version, watch, then ramp to 100%.
 :::
 
@@ -210,7 +211,7 @@ Goal: push code on GitHub → CodeBuild builds and tests per `buildspec.yml` →
 
 ### Step 0: put `buildspec.yml` at the source root
 
-Use the `buildspec.yml` from the CodeBuild section above. **Expected result**: CodeBuild can then find it automatically at the source root (when no path is specified, it defaults to `buildspec.yml`).
+Use the `buildspec.yml` from the CodeBuild section above, and also put the `appspec.yml` from the CodeDeploy section and the `scripts/` it calls at the root. **Expected result**: CodeBuild can then find it automatically at the source root (when no path is specified, it defaults to `buildspec.yml`).
 
 ### Step 1 (console): connect the GitHub source
 
@@ -253,7 +254,7 @@ aws codepipeline get-pipeline-state --name myapp-pipeline
 aws logs tail /aws/codebuild/myapp-build --follow
 ```
 
-**Expected result**: you see the command output of each `buildspec.yml` phase; wherever a command exits non-zero, the build stops there.
+**Expected result**: you see the command output of each `buildspec.yml` phase; wherever a command exits non-zero, that phase stops there (`post_build` still runs after a failed `build`).
 
 <Scenario title="Real scenario: add a manual approval gate so code does not rush into production">
 
@@ -263,17 +264,17 @@ Your pipeline is `Source → Build → Deploy-Staging → Deploy-Prod`. Staging 
 
 <Cost>
 
-CodePipeline is billed per **active pipeline** (a fixed monthly fee per pipeline, with a free tier); CodeBuild is billed by **build minutes multiplied by machine size** and charges nothing when not building; CodeDeploy **charges for EC2 / on-premises but is free for Lambda / ECS**; the S3 bucket holding artifacts and CloudWatch Logs are billed separately. After practicing, delete test pipelines, the CodeBuild project, and the S3 artifact bucket so an idle pipeline does not keep eating the monthly fee.
+Pipelines created in the console are now the V2 type, billed by **action execution minutes** (with a monthly free allowance; only the older V1 type charges a fixed monthly fee per active pipeline); CodeBuild is billed by **build minutes multiplied by machine size** and charges nothing when not building; CodeDeploy **adds no charge for EC2, Lambda, or ECS; only on-premises servers are charged, per instance update**; the S3 bucket holding artifacts and CloudWatch Logs are billed separately. After practicing, delete test pipelines, the CodeBuild project, and the S3 artifact bucket so a forgotten pipeline does not run, and bill you, again on every push.
 
 </Cost>
 
 :::warning[🚑 Common pitfalls]
-- **Wrong buildspec phase or command**: a misspelled phase name (such as `prebuild` instead of `pre_build`) is ignored; a non-zero command fails the whole build without you noticing. **Run `npm run build && npm test` locally first** before handing it to CodeBuild.
+- **Wrong buildspec phase or command**: a misspelled phase name (such as `prebuild` instead of `pre_build`) makes CodeBuild reject the buildspec as invalid, so the build fails at once; a non-zero command fails the whole build without you noticing. **Run `npm run build && npm test` locally first** before handing it to CodeBuild.
 - **CodeBuild service role missing permissions**: a build that pulls from CodeArtifact, writes artifacts to S3, and reads Secrets Manager will hit `AccessDenied` if the **service role lacks those permissions**. CodeBuild uses its own **service role**, not your account's permissions, so add each one (ECR, S3, logs, secretsmanager, codeartifact, and so on).
 - **Artifacts not wired**: if `buildspec.yml` `artifacts.files` does not declare the output files, the next stage (CodeDeploy) gets nothing and deploys empty; the input/output artifact names between stages must match.
 - **Auto-deploy with no tests**: a smooth pipeline whose `buildspec` runs no tests simply ships broken code to production automatically. **Always put tests in the `build` phase** so a failing test fails the build and blocks the pipeline.
 - **Secrets in plaintext environment variables**: do **not** put passwords or keys in `buildspec.yml` `env.variables` or plaintext CodeBuild environment variables (logs leak them). Inject sensitive values via `env.secrets-manager` (Secrets Manager) or `env.parameter-store` (Parameter Store `SecureString`).
-- **No auto-rollback for production deploys**: CodeDeploy can **auto-roll back** on a failed health check or triggered alarm; without it a bad version stays live. For EC2/on-premises, pair with Blue/Green so rollback is a traffic switch.
+- **No auto-rollback for production deploys**: CodeDeploy can **auto-roll back** on a failed health check or triggered alarm; without it a bad version stays live. For EC2, pair with Blue/Green so rollback is a traffic switch (on-premises servers support only in-place, where rollback means redeploying the old version).
 :::
 
 <Refs title="📚 Official docs & further reading">

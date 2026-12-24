@@ -149,7 +149,7 @@ $ aws ssm get-parameter \
 
 :::warning[🚑 常踩雷]
 - **用 Parameter Store 卻需要自動輪替**：Parameter Store **沒有內建輪替**。若需求／題目要「每 N 天自動換密碼、尤其 RDS 密碼」，硬用它就得自己寫 Lambda + EventBridge 手刻一套——又累又易錯。這種情況直接用 **Secrets Manager**。
-- **把機密放成純文字 `String` 而非 `SecureString`**：Parameter Store 的 `String` 型別**不加密**，等於把密碼用明文攤在那裡（主控台、`get-parameter` 都看得到）。存機密**一律用 `SecureString`**，讀取時加 `--with-decryption`。
+- **把機密放成純文字 `String` 而非 `SecureString`**：Parameter Store 的 `String` 型別**沒有用你的 KMS 金鑰加密**，有讀取權限的人就直接看得到密碼（主控台、`get-parameter` 都看得到）。存機密**一律用 `SecureString`**，讀取時加 `--with-decryption`。
 - **沒設最小權限讀取**：機密存了卻給太寬的 IAM（例如 `secretsmanager:GetSecretValue` 對 `Resource: "*"`，或 `ssm:GetParameter` 開給全部參數）。要用**最小權限**把讀取範圍**鎖到特定機密／特定參數路徑**，只有需要的角色能讀；並用 CloudTrail 稽核誰讀了什麼。
 - **把機密寫進環境變數就以為安全**：環境變數容易被其他程式、日誌、錯誤訊息、崩潰報告洩漏，不算真正的機密管理。
 - **選錯服務多花錢**：只是要省成本放設定值卻用了 Secrets Manager，每個機密每月都在付 US$0.40。反過來，真的需要輪替卻為省錢硬用 Parameter Store，則是省小錢擔大風險。

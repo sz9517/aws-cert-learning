@@ -63,11 +63,11 @@ title: IAM（開發者視角）
   <div className="flow-arrow">→</div>
   <div className="flow-node">3. ~/.aws/credentials 設定檔（本機開發用）</div>
   <div className="flow-arrow">→</div>
-  <div className="flow-node">4. EC2/ECS/Lambda 的角色（執行個體設定檔）</div>
+  <div className="flow-node">4. EC2/ECS 的角色（執行個體設定檔、任務角色）</div>
 </div>
 
-- **本機開發時**：通常走 `~/.aws/credentials`（由 `aws configure` 或 SSO 產生），或短期用環境變數。
-- **正式上雲後**：走最後一關——由環境（EC2 執行個體設定檔、ECS 任務角色、Lambda 執行角色）提供的**臨時憑證**。這才是你該追求的狀態：程式碼與機器上**都沒有**長期金鑰。
+- **本機開發時**：通常走 `~/.aws/credentials`（由 `aws configure` 產生）或 `~/.aws/config`（用 `aws login` 或 IAM Identity Center（原名 AWS SSO）登入），或短期用環境變數。
+- **正式上雲後**：由環境提供**臨時憑證**：EC2 執行個體設定檔、ECS 任務角色走最後一關；Lambda 執行角色的憑證則由 Lambda 放進環境變數，第 2 關就找到。這才是你該追求的狀態：程式碼與機器上**都沒有**長期金鑰。
 
 ### EC2：執行個體設定檔（Instance Profile）
 
@@ -137,8 +137,9 @@ s3 = boto3.client(
 
 最小權限＝**只給剛好夠用的權限，不多給**。這是 IAM 的核心原則，也是 DVA 情境題的預設「正確答案方向」。
 
+✅ 好：只准讀「某一個貯體的某個前綴」
+
 ```json
-// ✅ 好：只准讀「某一個貯體的某個前綴」
 {
   "Version": "2012-10-17",
   "Statement": [{
@@ -149,8 +150,9 @@ s3 = boto3.client(
 }
 ```
 
+❌ 壞：萬用權限，等於「什麼都能做」——幾乎永遠是錯答案
+
 ```json
-// ❌ 壞：萬用權限，等於「什麼都能做」——幾乎永遠是錯答案
 {
   "Effect": "Allow",
   "Action": "*",
@@ -166,9 +168,9 @@ s3 = boto3.client(
 
 ## 開發細節四：臨時憑證與角色鏈（為什麼短命反而更安全）
 
-臨時憑證有到期時間（`AssumeRole` 預設 1 小時，可調 15 分鐘～12 小時）。短命的好處是：**就算洩漏，攻擊者能用的時間也很短**，而且 SDK 會在背景自動續約，你的程式不會因為憑證過期而中斷。
+臨時憑證有到期時間（`AssumeRole` 預設 1 小時，可調 15 分鐘到角色設定的上限，最高 12 小時；若是**角色鏈**，也就是用角色的憑證再去扮演另一個角色，最長只有 1 小時）。短命的好處是：**就算洩漏，攻擊者能用的時間也很短**，而且環境上掛的角色會由 SDK 在背景自動續約，你的程式不會因為憑證過期而中斷。
 
-這套機制讓 EC2、Lambda、ECS 上的程式**全程只碰臨時憑證**。長期金鑰最好只留給「真的沒辦法走角色」的少數情境（例如某些機房外的老系統）。
+這套機制讓 EC2、Lambda、ECS 上的程式**全程只碰臨時憑證**。長期金鑰最好只留給「真的沒辦法走角色」的少數情境（例如某些 AWS 外的老系統）。
 
 ## 🧭 固定段落：為什麼用角色，而不是把長期金鑰發給程式？
 
@@ -177,7 +179,7 @@ s3 = boto3.client(
 **為什麼是角色（它解決什麼）**
 - 程式**完全不持有長期金鑰**，沒有「金鑰藏哪才安全」的難題——因為根本沒有長期金鑰可洩漏。
 - 憑證**短命 + 自動輪替**：過期自動換新，不用你寫輪替邏輯，洩漏的傷害被時間封頂。
-- **誰扮演了角色、做了什麼**都進 CloudTrail（配合 `RoleSessionName`），稽核清楚。
+- **誰扮演了角色、做了什麼**都進 CloudTrail（配合 `RoleSessionName`；S3 物件讀寫這類資料事件預設不記，要另外開），稽核清楚。
 - **跨帳號、跨服務**都用同一套 `AssumeRole` 模型，乾淨一致。
 
 **優點**
@@ -192,7 +194,7 @@ s3 = boto3.client(
 
 **什麼時候反而別用（或要特別小心）**
 - **跑在 AWS 外、又完全無法連到 AWS 身分來源的系統**：沒有執行個體設定檔可用時，可能只能退而用長期金鑰——這時務必最小權限 + 定期輪替，或改用 **IAM Roles Anywhere** 讓地端也能走角色。
-- **本機個人開發**：短期用 `aws configure` 的設定檔或 SSO 即可，不必為了純本機測試硬搭一套 AssumeRole。
+- **本機個人開發**：短期用 `aws configure` 的設定檔或 IAM Identity Center 即可，不必為了純本機測試硬搭一套 AssumeRole。
 - 絕不要為了「方便」把長期金鑰寫進程式碼或環境變數塞進映像檔——這是最常見、也最嚴重的反模式。
 
 ## 實務應用：不只是考試
@@ -247,11 +249,15 @@ aws ec2 associate-iam-instance-profile \
   --iam-instance-profile Name=AppS3WriterProfile
 ```
 
-**預期結果**：SSH 進那台 EC2 後，執行 `aws sts get-caller-identity` 應回傳一個 **`assumed-role/AppS3WriterRole/...`** 開頭的 ARN（代表你現在的身分是「扮演的角色」，不是某個使用者）。接著 `aws s3 cp test.txt s3://my-app-bucket/test.txt` 應該**成功上傳**；但 `aws s3 ls`（列出所有貯體）會因為政策沒給 `s3:ListAllMyBuckets` 而**被拒**（`AccessDenied`）——這正是最小權限在發揮作用。
+**預期結果**：SSH 進那台 EC2 後，執行 `aws sts get-caller-identity` 應回傳一個含有 **`assumed-role/AppS3WriterRole/...`** 的 ARN（代表你現在的身分是「扮演的角色」，不是某個使用者）。接著 `aws s3 cp test.txt s3://my-app-bucket/test.txt` 應該**成功上傳**；但 `aws s3 ls`（列出所有貯體）會因為政策沒給 `s3:ListAllMyBuckets` 而**被拒**（`AccessDenied`）——這正是最小權限在發揮作用。
 
 **（替代做法）程式裡直接 `AssumeRole` 驗證**：
 
 ```bash
+# 先讓自己的帳號也能扮演這個角色（上面的信任政策只信任 EC2，直接執行會 AccessDenied）
+aws iam update-assume-role-policy --role-name AppS3WriterRole \
+  --policy-document '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"Service":"ec2.amazonaws.com","AWS":"arn:aws:iam::111122223333:root"},"Action":"sts:AssumeRole"}]}'
+
 # 取得臨時憑證（回傳含 SessionToken）
 aws sts assume-role \
   --role-arn arn:aws:iam::111122223333:role/AppS3WriterRole \
@@ -271,7 +277,7 @@ IAM 本身**完全免費**（角色、政策、使用者、STS `AssumeRole` 都�
 - **把 access key 寫死在程式碼、或塞進環境變數／映像檔**：最嚴重的反模式。改用角色（執行個體設定檔／執行角色），程式完全不帶金鑰。
 - **信任政策方向設錯**：信任政策回答「**誰能扮演這個角色**」（Principal 寫扮演者，如 `ec2.amazonaws.com`）；別和「這個角色能做什麼」（身分政策）搞混。方向反了會一直 `AccessDenied` 或 `is not authorized to perform: sts:AssumeRole`。
 - **忘了把角色附加到執行個體**：角色建好、政策也對，但沒把**執行個體設定檔**附到 EC2，程式還是拿不到憑證（SDK 找不到憑證而報錯）。
-- **以為臨時憑證不用帶 SessionToken**：用 `AssumeRole` 回來的臨時憑證，三個值（ID／Secret／**SessionToken**）缺一不可，少帶 token 會 `InvalidClientTokenId`。
+- **以為臨時憑證不用帶 SessionToken**：用 `AssumeRole` 回來的臨時憑證，三個值（ID／Secret／**SessionToken**）缺一不可，少帶 token 會 `InvalidClientTokenId`（S3 回的是 `InvalidAccessKeyId`）。
 :::
 
 <Refs>

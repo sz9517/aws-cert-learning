@@ -41,7 +41,7 @@ These three services divide up defense of the "application layer."
 ### WAF: what rules you can set
 
 - **Managed Rule Groups**: AWS-maintained rules for common attacks, applied in one click (easiest; often the recommended answer).
-- **Rate-based**: block an IP that exceeds N requests in 5 minutes — stops brute-force and small floods.
+- **Rate-based**: block an IP that exceeds N requests within a set window (5 minutes by default; 1, 2, or 10 minutes also possible) — stops brute-force and small floods.
 - **Geo-blocking / IP allow-deny lists**: allow only certain countries, or block specific IP ranges.
 
 ### Shield: two tiers
@@ -49,7 +49,7 @@ These three services divide up defense of the "application layer."
 <Analogy title="🛡️ Analogy: Shield is like a security plan">
 
 - **Shield Standard = built-in free security guard**: **on automatically, completely free**, blocks common layer-3/4 DDoS, included with every AWS account.
-- **Shield Advanced = VIP 24-hour bodyguard**: about **US$3,000/month**, with a 24/7 expert team (DRT), stronger protection, and **cost protection for traffic spikes during an attack**. Only large / high-risk services need it.
+- **Shield Advanced = VIP 24-hour bodyguard**: about **US$3,000/month**, with a 24/7 expert team (SRT, formerly DRT), stronger protection, and **cost protection for traffic spikes during an attack**. Only large / high-risk services need it.
 
 </Analogy>
 
@@ -58,7 +58,7 @@ These three services divide up defense of the "application layer."
 - "Defend against **DDoS**, and it asks for 'free and automatic'" → **Shield Standard**; if it asks for "24/7 team support + cost protection" → **Shield Advanced**.
 - "Need a free, **auto-renewing** HTTPS certificate" → **ACM**.
 - ⚠️ An ACM cert for **CloudFront** **must be created in `us-east-1` (N. Virginia)** — a classic trap question.
-- ACM **public certificates cannot be exported** for use elsewhere; if you must hold the private key yourself, use a different approach.
+- ACM **public certificates cannot be exported by default** for use elsewhere; to get the private key you must choose "exportable" when requesting the certificate (extra charge; older material says they can never be exported).
 :::
 
 ## Why pick it? Pros, cons, and when not to use it
@@ -77,9 +77,9 @@ An SG is like the guard at the building entrance who only checks "does this pers
 
 | Aspect | Notes |
 | --- | --- |
-| **Pros** | Managed Rule Groups block common OWASP attacks in one click; rules take effect instantly; you can filter finely by content / country / rate; native integration with CloudFront / ALB / API Gateway. |
+| **Pros** | Managed Rule Groups block common OWASP attacks in one click; rules take effect within minutes; you can filter finely by content / country / rate; native integration with CloudFront / ALB / API Gateway. |
 | **Cons** | Rules that are too strict cause **false positives** (blocking real users); billed by request count + rule count, so costs add up on high-traffic sites; it only sees the HTTP layer, so it **cannot stop large-scale DDoS** (that is Shield's job). |
-| **When not to use / limits** | Only CloudFront, ALB, API Gateway, AppSync, and Cognito can have a WAF attached — **you cannot attach WAF directly to an EC2 public IP**; put EC2 behind an ALB or CloudFront first. Purely internal services with no inbound HTTP do not need it. |
+| **When not to use / limits** | Only CloudFront, ALB, API Gateway (REST APIs), AppSync, Cognito, and a few others such as Amplify and Verified Access can have a WAF attached — **you cannot attach WAF directly to an EC2 public IP**; put EC2 behind an ALB or CloudFront first. Purely internal services with no inbound HTTP do not need it. |
 
 ### Shield: Standard or Advanced? How to choose
 
@@ -112,9 +112,9 @@ Every car ships with an airbag (Standard); only a high-value car where "one cras
 
 | Aspect | Notes |
 | --- | --- |
-| **Pros** | Public certificates are **completely free**; after DNS validation they **auto-renew and auto-rotate** with zero ops; one-click integration with CloudFront / ALB / API Gateway. |
-| **Cons / limits** | A public certificate's **private key cannot be exported** — you **can only use it on AWS services**, not on a self-hosted Nginx, an on-prem server, or a third-party CDN; and it cannot be attached directly to an EC2 instance (go through ALB / CloudFront). |
-| **When not to use** | If you need to **hold the private key yourself**, or use the cert **outside AWS**, an ACM public certificate can't help — use a certificate you buy yourself, or ACM Private CA (internal certs, billed separately). |
+| **Pros** | Public certificates are **completely free** (except exportable ones); after DNS validation they **auto-renew and auto-rotate** with zero ops; one-click integration with CloudFront / ALB / API Gateway. |
+| **Cons / limits** | By default a public certificate's **private key cannot be exported** — a normal public certificate **only works on AWS services**, not on a self-hosted Nginx, an on-prem server, or a third-party CDN; and it cannot be attached directly to an EC2 instance (go through ALB / CloudFront). To use it elsewhere, request an exportable public certificate. |
+| **When not to use** | If you need to **hold the private key yourself**, or use the cert **outside AWS**, a normal ACM public certificate can't help — request an exportable public certificate (paid), use a certificate you buy yourself, or AWS Private CA (formerly ACM Private CA; internal certs, billed separately). |
 
 :::info[🔑 The condition for auto-renewal]
 ACM auto-renewal only holds when you used **DNS validation and the validation CNAME stays in place**. If you originally used **Email validation**, you must re-validate manually before expiry, which is easy to miss — so **always choose DNS validation in practice**. This is a common exam trap too: "which validation method allows fully automatic renewal?" → **DNS**.
@@ -148,7 +148,7 @@ ACM auto-renewal only holds when you used **DNS validation and the validation CN
 
 - **WAF**: billed by "number of Web ACLs + rules + requests" — small but not zero.
 - **Shield Standard**: **free**. **Shield Advanced**: about **US$3,000/month** (with a one-year commitment) — ordinary practice and small projects **don't need it**.
-- **ACM public certificates**: **free**, including auto-renewal.
+- **ACM public certificates**: **free**, including auto-renewal (exportable public certificates cost extra).
 
 </Cost>
 
@@ -168,16 +168,16 @@ Say you already have an ALB (your site sits behind it) and you want WAF to block
 
 - **WAF**: billed by "number of Web ACLs + rules + requests" — small but not zero.
 - **Shield Standard**: **free**. **Shield Advanced**: about **US$3,000/month** (with a one-year commitment) — ordinary practice and small projects **don't need it**.
-- **ACM public certificates**: **free**, including auto-renewal.
+- **ACM public certificates**: **free**, including auto-renewal (exportable public certificates cost extra).
 
 </Cost>
 
 :::warning[🚑 Common mistakes]
-- **An ACM cert for CloudFront created in the wrong region**: CloudFront is a global service, and its certificate is **only recognized in `us-east-1` (N. Virginia)**. A cert you created in Tokyo or Singapore simply **won't appear** in CloudFront's certificate dropdown — it isn't broken, it's in the wrong region. A cert for **ALB / API Gateway** must be created in **that resource's region** (regional); don't mix these up.
+- **An ACM cert for CloudFront created in the wrong region**: CloudFront is a global service, and its certificate is **only recognized in `us-east-1` (N. Virginia)**. A cert you created in Tokyo or Singapore simply **won't appear** in CloudFront's certificate dropdown — it isn't broken, it's in the wrong region. A cert for **ALB / API Gateway (Regional endpoint)** must be created in **that resource's region** (regional); don't mix these up.
 - **Creating the WAF but forgetting to associate a resource**: a Web ACL only takes effect once it is **associated with an ALB / CloudFront / API Gateway**. Create the Web ACL but skip the association and attacks still get through — this is the classic "I turned WAF on, why didn't it block anything."
 - **Assuming Shield Standard must be turned on**: it is **built-in, automatic, and free** — there is no switch. Don't hunt for an "enable Shield Standard" button, and don't be fooled by an exam statement saying "you must enable it first to be protected."
 - **Assuming an SG alone is safe**: an SG can't stop content attacks like SQL injection — that's **WAF's** job; large-scale DDoS is **Shield's** job. The three layers each cover their own thing; drop one and you lose a line of defense.
-- **Trying to move an ACM public cert to on-prem / EC2**: the private key can't be exported, so it **can only be bound to AWS services** (and EC2 must go through ALB / CloudFront, not direct). Use a different approach if you need the cert elsewhere.
+- **Trying to move an ACM public cert to on-prem / EC2**: a normal public certificate's private key can't be exported, so it **can only be bound to AWS services** (and EC2 must go through ALB / CloudFront, not direct). If you need the cert elsewhere, you must choose "exportable" when requesting it (paid, and it cannot be changed once the certificate is created).
 - **Email-validated certs don't auto-renew hands-free**: for "auto-renewal" you must use **DNS validation** and keep the validation CNAME in place, or you'll be re-validating by hand at expiry.
 :::
 

@@ -5,7 +5,7 @@ title: "Lab 6: Serverless API (Lambda + API Gateway + DynamoDB)"
 
 # Lab 6: Build a Serverless To-Do API (Lambda + API Gateway + DynamoDB)
 
-> This lab wires together the three things that sit at the heart of **DVA (Developer)**, all in one go: **API Gateway takes the HTTP request → Lambda runs your code → DynamoDB stores the data**. The whole time you **touch no servers** — no OS to patch, no scaling to manage. That's the feel of "serverless". When you're done you'll have a real To-Do API you can hit with `curl`. Everything stays inside the Free Tier, and remember to clean up when you're done.
+> This lab wires together the three things that sit at the heart of **DVA (Developer)**, all in one go: **API Gateway takes the HTTP request → Lambda runs your code → DynamoDB stores the data**. The whole time you **touch no servers** — no OS to patch, no scaling to manage. That's the feel of "serverless". When you're done you'll have a real To-Do API you can hit with `curl`. The whole lab costs next to nothing, and remember to clean up when you're done.
 
 <Vocab title="📌 Jargon you'll see on this page (fine even if you've never touched AWS)">
 
@@ -14,7 +14,7 @@ title: "Lab 6: Serverless API (Lambda + API Gateway + DynamoDB)"
 - **API Gateway (HTTP API)**: opens a public endpoint for your Lambda and forwards incoming HTTP requests to it.
 - **DynamoDB**: AWS's fully managed NoSQL database. It stores data via a Table plus a Primary Key, and scales automatically by design.
 - **Execution Role**: the IAM role your Lambda "assumes" while it runs. It decides **which AWS services this function can touch**. Without DynamoDB permissions, the function cannot read from or write to the table.
-- **Proxy Integration**: API Gateway hands the whole request to Lambda untouched, and in return requires Lambda to reply with a **specific JSON shape**. Get the shape wrong and you get a 500.
+- **Proxy Integration**: API Gateway hands the whole request to Lambda untouched, and Lambda replies with a **specific JSON shape** (status code, headers, body). Get the shape wrong and you get a 500.
 
 </Vocab>
 
@@ -27,7 +27,7 @@ This lab assumes some basic groundwork:
 
 - You have an AWS account and have already **set up a Billing Alarm** so you get notified if spending crosses a threshold.
 - You know how to switch **Region** in the console. Keep the whole lab in one Region (e.g. "Asia Pacific (Tokyo) ap-northeast-1") so you don't lose track of your resources.
-- You can read a little Node.js or Python (this lab uses Node.js 20; the code is short — just copy it).
+- You can read a little Node.js or Python (this lab uses Node.js 24; the code is short — just copy it).
 
 These are your safety nets — especially the billing alarm. Set it up first.
 :::
@@ -87,7 +87,7 @@ Imagine you're writing the backend for a frontend app. The traditional way means
 1. Console search `Lambda` → open Lambda → **Create function**.
 2. Choose **Author from scratch**.
 3. **Function name**: `todo-api`.
-4. **Runtime**: **Node.js 20.x**.
+4. **Runtime**: **Node.js 24.x**.
 5. Leave the rest at the **defaults** → **Create function**. (AWS quietly creates a basic execution role for you here; we'll add DynamoDB permissions in the next step.)
 6. Once created, in the **Code source** panel replace the entire contents of `index.mjs` with the code below, then click **Deploy**:
 
@@ -133,7 +133,7 @@ export const handler = async (event) => {
   }
 };
 
-// Lambda proxy integration requires this exact shape; body MUST be a string
+// The standard Lambda proxy integration response shape; body MUST be a string
 function reply(statusCode, data) {
   return {
     statusCode,
@@ -146,8 +146,8 @@ function reply(statusCode, data) {
 :::info[🤔 Why this way: what the code does and why it looks like this]
 - **Why use `DynamoDBDocumentClient`?** It lets you work with plain JavaScript objects (`{ id, task, done }`) instead of hand-writing the `{ "S": "..." }` typed format, keeping the code far cleaner.
 - **Why branch on `event.requestContext.http.method`?** Because we're on the HTTP API's proxy integration, the request method lives in that field. Using it to tell `GET` from `POST` lets one function handle both actions.
-- **Why wrap the response as `{ statusCode, headers, body }`, with `body` run through `JSON.stringify`?** This is the **mandatory shape of the Lambda proxy integration**. API Gateway expects exactly this, and `body` must be a **string**. Returning a raw object (e.g. `return item`) leaves API Gateway unsure how to translate it, and the caller gets a 500.
-- **Why no need to install the AWS SDK?** The Node.js 20 Lambda runtime **bundles** AWS SDK v3 (`@aws-sdk/*`), so you can `import` it directly without packaging `node_modules`.
+- **Why wrap the response as `{ statusCode, headers, body }`, with `body` run through `JSON.stringify`?** This is the **standard shape of the Lambda proxy integration**, and `body` must be a **string**; return a `statusCode` with a raw object as `body` and the caller gets a 500. HTTP API is more forgiving: a plain `return item` is treated as a `200` JSON response, but then you cannot set your own status code (such as `201`); the same code behind a REST API gives a 502.
+- **Why no need to install the AWS SDK?** The Node.js 24 Lambda runtime **bundles** AWS SDK v3 (`@aws-sdk/*`), so you can `import` it directly without packaging `node_modules`.
 
 **What you should see**: after clicking **Deploy**, a green "Successfully updated the function todo-api" banner appears above the code panel. The function now has code but **still can't touch DynamoDB** (permissions come next).
 :::
@@ -200,7 +200,7 @@ When you created the function, AWS auto-created an **execution role** for `todo-
 
 :::info[🤔 Why this way: routes and the $default stage]
 - **Why define both GET and POST on `/items`?** The HTTP API uses "method + path" to decide which request goes to which integration. We point both at the same `todo-api`, and the function branches internally by method — so one Lambda powers the whole API.
-- **Why the HTTP API's Lambda integration?** This integration is a **Lambda proxy integration** by default — API Gateway hands the whole request to Lambda and requires the fixed response shape (that `reply()` from Step 2). It's the least config and the most beginner-friendly.
+- **Why the HTTP API's Lambda integration?** This integration is a **Lambda proxy integration** by default — API Gateway hands the whole request to Lambda and passes Lambda's response (the `reply()` shape from Step 2) back to the caller. It's the least config and the most beginner-friendly.
 - **What is the `$default` stage?** A stage is a deployed "entrance" to your API. On an HTTP API, `$default` **auto-deploys** your changes, so you don't have to click deploy each time — easiest for practice.
 
 **What you should see**: the API list shows `todo-http-api`; the Details page has a copyable **Invoke URL**; the routes page lists `GET /items` and `POST /items`, each attached to `todo-api`.
@@ -243,8 +243,8 @@ curl "YOUR_INVOKE_URL/items"
 
 :::warning[🚑 Common gotchas (almost every beginner hits these)]
 - **Execution role missing DynamoDB permission → AccessDenied**: you skipped Step 3, or the policy has the wrong table name / Region / account ID. Symptom: `curl` returns `500`, and CloudWatch Logs show `AccessDeniedException: User ... is not authorized to perform: dynamodb:PutItem`. Fix: go back to Step 3 and verify the inline policy's `Action` and `Resource`.
-- **Lambda proxy integration response shape wrong**: the function returns a plain object (e.g. `return { items }`) instead of `{ statusCode, headers, body }`, or forgets to `JSON.stringify` the `body`. Symptom: `curl` gets a `500` "Internal Server Error". Always use the `reply()` shape from Step 2, with `body` as a **string**.
-- **CORS (only bites when called from a browser)**: `curl` never hits this, but when a **web frontend** (different origin) calls the API, the browser first sends an `OPTIONS` preflight and checks the CORS headers; without them it's blocked. Fix: on the HTTP API's **CORS** settings page, set **Access-Control-Allow-Origin** to your frontend's origin (for practice you can start with `*`) and allow `GET, POST, OPTIONS`.
+- **Lambda proxy integration response shape wrong**: the function returns a `statusCode` but forgets to `JSON.stringify` the `body`. Symptom: `curl` gets a `500` "Internal Server Error". A plain object (e.g. `return { items }`) does not fail on an HTTP API, but the status code is always `200`; on a REST API it gives a `502`. Always use the `reply()` shape from Step 2, with `body` as a **string**.
+- **CORS (only bites when called from a browser)**: `curl` never hits this, but when a **web frontend** (different origin) calls the API, the browser first sends an `OPTIONS` preflight and checks the CORS headers; without them it's blocked. Fix: on the HTTP API's **CORS** settings page, set **Access-Control-Allow-Origin** to your frontend's origin (for practice you can start with `*`), allow `GET, POST, OPTIONS`, and set **Access-Control-Allow-Headers** to `content-type` (the preflight checks this header when the frontend sends JSON).
 - **Wrong table capacity mode**: leaving **Capacity mode** on **Provisioned** with too low an estimate can throttle you during testing (`ProvisionedThroughputExceededException`); too high and you pay for nothing. For practice, always choose **On-demand** — near-free when idle.
 - **Trailing slash or wrong path in the Invoke URL**: calling `.../items/` or forgetting `/items` returns `404 Not Found`. No trailing slash, and the path must match the route's `/items` exactly.
 - **Forgot to click Deploy**: editing the code in the Lambda editor without clicking Deploy means the API still runs the old code. Always click Deploy after editing.
@@ -263,15 +263,16 @@ Delete everything you created here, in order:
 **2. Delete the Lambda function**
 - Go to `Lambda` → select `todo-api` → **Actions › Delete** → confirm.
 - (You can keep or delete the attached execution role; to keep things tidy, go to IAM and delete that `todo-api-role-xxxx` too — the role itself is free.)
+- The function's logs are not deleted with it: go to `CloudWatch` → **Log groups** and delete `/aws/lambda/todo-api`, otherwise the logs are kept forever and keep counting toward storage.
 
 **3. Delete the DynamoDB table**
-- Go to `DynamoDB` → **Tables** → select `todo-items` → **Delete** → confirm as prompted (you can uncheck "create a backup").
+- Go to `DynamoDB` → **Tables** → select `todo-items` → **Delete** → confirm as prompted (leave "create a backup" unchecked; a backup is billed separately).
 - Deleting the table also wipes the data inside it.
 :::
 
 <Cost title="💰 Cost note">
 
-All three services here are very frugal: **Lambda** gives a million free invocations a month, and both **API Gateway (HTTP API)** and **DynamoDB On-demand** have Free Tier allowances. Follow the steps, clean up afterwards, and this exercise essentially costs nothing. What actually bites you is **forgetting to delete resources** — especially a DynamoDB table, which can keep accruing storage charges just by existing. Remember: **if you turned it on, remember to turn it off.**
+All three services here are very frugal: **Lambda** gives a million free invocations a month and **DynamoDB** has 25 GB of free storage; requests to **API Gateway (HTTP API)** and **DynamoDB On-demand** are billed per use (API Gateway's 12-month free allowance is only for accounts created before 2025-07-15; newer accounts pay from credits), and a few test calls cost close to nothing. Follow the steps, clean up afterwards, and this exercise costs next to nothing. What actually bites you is **forgetting to delete resources** — especially a DynamoDB table, which can keep accruing storage charges just by existing. Remember: **if you turned it on, remember to turn it off.**
 
 </Cost>
 
@@ -283,7 +284,7 @@ The DVA (Developer) exam tests the "serverless trio" over and over — how they 
 
 - **"Build a low-traffic, no-machines-to-manage HTTP API" → the answer is usually API Gateway + Lambda + DynamoDB**, not "spin up an EC2 and host it yourself". Options stressing "I don't want to manage servers, pay per use, scale automatically" usually point here.
 - **For Lambda to access other AWS services (DynamoDB, S3…) → authorize via the execution role**, not by stuffing keys into the code or environment variables. When a question shows AccessDenied, the first thing to suspect is "the execution role lacks permission".
-- **A Lambda proxy integration response is always `{ statusCode, headers, body }`, with `body` as a string** — a detail both the exam and real implementations love to test.
+- **The standard Lambda proxy integration response is `{ statusCode, headers, body }`, with `body` as a string** (a wrong shape on a REST API returns `502`) — a detail both the exam and real implementations love to test.
 - **DynamoDB On-demand vs Provisioned**: if the question stresses "unpredictable traffic, don't want to estimate capacity", pick On-demand; only consider Provisioned when it stresses "steady traffic, optimize long-term cost".
 
 Train the reflex: **a serverless API = API Gateway receives, Lambda computes, DynamoDB stores; service-to-service access runs through the execution role.**

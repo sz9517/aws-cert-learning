@@ -161,7 +161,7 @@ Your boss complains: "It's fine normally, but during the anniversary sale the ho
 ### 🛠️ Hands-on: build a CPU target-tracking ASG
 
 1. Log in to the AWS console → search `EC2` → in the left menu find **Launch Templates** → **Create launch template**
-2. Pick an AMI (machine image, e.g. Amazon Linux), instance type `t2.micro`, and a security group → create
+2. Pick an AMI (machine image, e.g. Amazon Linux), instance type `t3.micro`, and a security group → create
 3. In the left menu click **Auto Scaling Groups** → **Create Auto Scaling group** → select the launch template you just made
 4. In the network step, **select two or more subnets (in different AZs)** so machines spread across AZs
 5. Capacity: **Minimum 2, Desired 2, Maximum 10**
@@ -218,7 +218,7 @@ $ aws cloudwatch describe-alarms --alarm-names high-cpu \
 
 <Cost>
 
-Auto Scaling as a **service is free**; you only pay for the EC2 instances actually launched. Its real cost value is in **scaling in off-peak** — no need to keep a fleet of idle machines all day. When you're done practicing, set the ASG's **Desired/Maximum to 0 or delete the ASG**, otherwise it keeps maintaining machines and billing you. Use a **Free Tier** `t2.micro`.
+Auto Scaling as a **service is free**; you only pay for the EC2 instances actually launched. Its real cost value is in **scaling in off-peak** — no need to keep a fleet of idle machines all day. When you're done practicing, set the ASG's **Minimum/Desired/Maximum all to 0 or delete the ASG**, otherwise it keeps maintaining machines and billing you. A small `t3.micro` is enough for practice; on accounts created since 2025-07-15 it is paid from your **Free Tier credits** (the old "750 free hours a month" does not apply).
 
 </Cost>
 
@@ -227,8 +227,8 @@ Auto Scaling as a **service is free**; you only pay for the EC2 instances actual
 - **Health check type not set to ELB**: the default EC2 check can't see "machine alive but app crashed", so a broken machine keeps taking traffic. For anything behind a load balancer, switch the type to **ELB** (see the health check section above).
 - **Maximum set too low**: you want to add machines at peak but hit the cap, and get crushed anyway. Conversely, **Maximum set too high** can let a traffic burst (or an attack) drag you into launching machines without limit and blow up the bill — pair it with a budget alert.
 - **min / max / desired set wrong**: the three have an implicit "`min ≤ desired ≤ max`" relationship. A classic disaster is **setting `desired` higher than you actually need** (say a slip of 10), so the ASG dutifully grows to 10 machines and bills you nonstop; or **setting `min` too high**, so off-peak you can't scale down to save money (the ASG holds the min floor and won't cut below it).
-- **Cooldown not configured well**: right after adding machines, the metric hasn't reacted yet and the system rushes to add another batch, causing "flapping". Give it buffer time so new machines can take effect first.
-- **Scaling in too fast, killing machines still in service**: if scale in is too aggressive, a brief traffic dip triggers a shutdown, then traffic returns and the just-killed machine was for nothing — worse, it can **terminate a machine that still has user connections on it**, cutting requests off. Fixes: use **connection draining / deregistration delay** so a machine finishes its existing connections before shutdown, set a sensible scale-in cooldown, and where needed use **instance scale-in protection** to keep critical machines from being chosen for scale in.
+- **Cooldown / warmup not configured well**: right after adding machines, the metric hasn't reacted yet and the system rushes to add another batch, causing "flapping". Give it buffer time so new machines can take effect first — for target tracking and step scaling the setting is the **instance warmup**; the cooldown applies only to simple scaling.
+- **Scaling in too fast, killing machines still in service**: if scale in is too aggressive, a brief traffic dip triggers a shutdown, then traffic returns and the just-killed machine was for nothing — worse, it can **terminate a machine that still has user connections on it**, cutting requests off. Fixes: use **connection draining / deregistration delay** so a machine finishes its existing connections before shutdown, set the cooldown / warmup above sensibly, and where needed use **instance scale-in protection** to keep critical machines from being chosen for scale in.
 - **Treating scaling as a way to fix bugs**: if the app itself has a memory leak, adding machines only delays the crash and burns more money.
 :::
 

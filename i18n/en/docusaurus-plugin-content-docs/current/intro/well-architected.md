@@ -38,7 +38,7 @@ Well-Architected isn't a service you go and "turn on" — it's a **thinking chec
 | **Reliability** | **Whether it can self-recover when broken, and hold up when traffic grows** | When one server dies, traffic automatically shifts to another and users notice nothing |
 | **Performance Efficiency** | **Whether you picked the right tool, run fast enough, and waste no resources** | Cache images on a global CDN so users everywhere load the page quickly |
 | **Cost Optimization** | **Whether you're spending wastefully, and turning off unused resources** | Automatically shut down idle servers off-peak, and only spin them up when needed |
-| **Sustainability** | **Hitting your goal with the least compute, to reduce environmental impact** | Choose more energy-efficient instance types and schedule work to high-utilization windows to cut the carbon footprint |
+| **Sustainability** | **Hitting your goal with the least compute, to reduce environmental impact** | Choose more energy-efficient instance types and move work away from peaks so resources stay highly utilized, to cut the carbon footprint |
 
 <Scenario title="Scenario: applying all six pillars to the same shopping site">
 

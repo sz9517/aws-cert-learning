@@ -38,7 +38,7 @@ title: Domain 1 閃卡
   <Flashcard term="強一致 vs 最終一致">強一致讀一定拿到最新值但較貴；最終一致可能短暫讀到舊值，便宜且為預設。</Flashcard>
   <Flashcard term="DynamoDB Streams">記錄項目的新增/修改/刪除變更，可觸發 Lambda 做後續處理（如同步、通知），資料保留 24 小時。</Flashcard>
   <Flashcard term="DAX">DynamoDB 專用的記憶體快取，把讀取延遲從毫秒降到微秒，對讀多、常讀同樣資料的情境很有效。</Flashcard>
-  <Flashcard term="指數退避（Exponential Backoff）">遇到節流（ProvisionedThroughputExceeded）時，重試間隔逐次拉長再加隨機抖動，避免一直撞牆。SDK 預設已內建。</Flashcard>
+  <Flashcard term="指數退避（Exponential Backoff）">遇到節流（ProvisionedThroughputExceededException）時，重試間隔逐次拉長再加隨機抖動，避免一直撞牆。SDK 預設已內建。</Flashcard>
 </Flashcards>
 
 ## S3 與 SDK、快取
@@ -58,14 +58,14 @@ title: Domain 1 閃卡
   <Flashcard term="SQS FIFO 佇列">保證順序且訊息只處理一次（exactly-once），用 MessageGroupId 分組；吞吐量比標準佇列低。</Flashcard>
   <Flashcard term="死信佇列（DLQ）">多次處理仍失敗的訊息會被丟到這裡，方便事後排查，避免毒訊息卡住整個佇列。</Flashcard>
   <Flashcard term="SNS 扇出（Fan-out）">一則訊息發佈到主題後，同時推給多個訂閱者（多個 SQS / Lambda / HTTP），一對多廣播。</Flashcard>
-  <Flashcard term="EventBridge">事件匯流排，可依規則比對事件內容路由到不同目標，還能接上百種 SaaS 來源，比 SNS 更適合複雜事件路由。</Flashcard>
+  <Flashcard term="EventBridge">事件匯流排，可依規則比對事件內容路由到不同目標，還能接多種 SaaS 來源，比 SNS 更適合複雜事件路由。</Flashcard>
   <Flashcard term="Step Functions：Standard vs Express">Standard 適合長流程、可稽核、每次轉換計費；Express 適合高頻短流程、依執行時間計費、吞吐量高。</Flashcard>
 </Flashcards>
 
 ## AI 輔助開發
 
 <Flashcards>
-  <Flashcard term="Amazon Q Developer">AWS 的 AI 編碼助手，能在 IDE 裡補全程式、解釋與重構程式碼、產生測試、協助除錯與升級，是 DVA-C03 新納入的重點。</Flashcard>
+  <Flashcard term="Kiro（接替 Amazon Q Developer）">AWS 的 AI 開發環境與 CLI，先寫規格（需求 → 設計 → 任務）再產生程式碼，也能解釋與重構程式碼、產生測試、協助除錯，是 DVA-C03 新納入的重點。Amazon Q Developer 已不收新用戶，IDE 外掛到 2027-04-30 為止。</Flashcard>
 </Flashcards>
 
 👉 來測驗：[Domain 1 練習題](./quiz.md)

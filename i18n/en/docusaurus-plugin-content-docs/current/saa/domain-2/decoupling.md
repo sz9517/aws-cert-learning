@@ -93,7 +93,7 @@ The names look alike and both "pass messages in the middle", but they solve **co
 | Just a real-time heads-up, fine if it's missed | **SNS** | Push is the lightest; no need to retain |
 
 :::info[🔑 Often asked: why not just use SNS for everything?]
-Because **SNS does not retain messages**. It delivers to whoever is subscribed **at the moment it pushes**; if there's no subscriber (or a subscriber happens to be down), that message is **never received** — it simply vanishes. The "guarantee downstream receives it and can process at its own pace" you want is something only SQS provides. This is also the fundamental reason "SNS + SQS fan-out" below exists.
+Because **SNS does not retain messages**. It delivers to whoever is subscribed **at the moment it pushes**; if there's no subscriber, that message is **never received**; if a subscriber happens to be down, SNS only retries for a while, and once the retries run out (with no DLQ set) the message is simply dropped. The "guarantee downstream receives it and can process at its own pace" you want is something only SQS provides. This is also the fundamental reason "SNS + SQS fan-out" below exists.
 :::
 
 ### The Standard vs FIFO trade-off (why not just always use FIFO?)
@@ -156,7 +156,7 @@ This is one of SAA's most classic combination questions — be sure you get "why
 
 **Scenario**: one "order placed" must trigger three things at once — notify shipping, issue an invoice, and send to analytics. The three systems each do their own thing, and **none of them may miss an order**.
 
-**Can SNS alone do it?** No. SNS can push to all three subscribers at once (it's great at that), but SNS **does not retain messages**: if the "invoice system" happens to be down at that moment, that push is **gone forever** for it — it can't be recovered later.
+**Can SNS alone do it?** No. SNS can push to all three subscribers at once (it's great at that), but SNS **does not retain messages**: if the "invoice system" stays down until SNS runs out of retries, that push is **gone forever** for it — it can't be recovered later.
 
 **Can SQS alone do it?** Also no. SQS is one-to-one; a message picked up by one consumer is gone, so it can't "give the same item to three systems at once". You'd have to write code to copy it three times into three queues — ugly and easy to drop.
 
@@ -199,7 +199,7 @@ On a big sale day your order volume is 20× normal. You change the flow to "web 
 4. In "Message body" type `Hello Queue`, click **Send message**
 5. Below in the "Receive messages" area click **Poll for messages** — you'll see that message get "pulled" out
 
-**Expected result**: after polling, a row appears in the "Receive messages" list; expand it and you'll see the `Body` is exactly the `Hello Queue` you typed. The "Messages available" counter at the top of the queue drops from 1 back to 0 (you collected the message). To see "Visibility Timeout" with your own eyes: after pulling the message, **don't delete it yet** — refresh after a few seconds and it moves from "In flight" back to "Available" and can be pulled again — that's the picture of a message reappearing when the timeout expires.
+**Expected result**: after polling, a row appears in the "Receive messages" list; expand it and you'll see the `Body` is exactly the `Hello Queue` you typed. The "Messages available" counter at the top of the queue drops from 1 back to 0 (you collected the message). To see "Visibility Timeout" with your own eyes: after pulling the message, **don't delete it yet** — refresh after about 30 seconds (the default visibility timeout) and it moves from "In flight" back to "Available" and can be pulled again — that's the picture of a message reappearing when the timeout expires.
 
 You can also use the CLI to feel that "drop" and "pull" are two separate actions:
 
@@ -227,7 +227,7 @@ Both SQS and SNS have a **Free Tier** (1 million requests per month each), so or
 - **No idempotency** → a Standard queue is "at-least-once" delivery by design, so **duplicates are normal, not an accident**. If your processing isn't built so that "doing the same message twice gives the same result" (e.g. de-dupe by order ID, check whether it was already processed), you'll get double charges and double shipments. Don't expect the queue to guarantee no duplicates — that's **your code's** responsibility.
 - **No Dead-Letter Queue (DLQ)** → a bad message retries forever, burning resources, eating throughput, and possibly dragging down the whole queue. Always set a DLQ in production.
 - **Assuming SQS pushes to you** → SQS is a **pull** model; messages won't travel to your server on their own, someone must keep calling `receive-message` / polling to fetch them. If nobody pulls, messages just sit there (and disappear after up to 14 days). For "an event triggers automatically", use a Lambda event source mapping or SNS push instead.
-- **Fan-out missing permissions** → when building SNS + SQS fan-out, "subscribing" alone isn't enough: each SQS queue's **access policy** must explicitly allow that SNS topic to `SendMessage`, otherwise the fan-out push is rejected by the queue and the message **silently vanishes** — often with no obvious error, making it very hard to debug. Subscribing via the console (ticking "enable raw message delivery / configure queue policy automatically") usually fixes this for you; with CLI/IaC you must add the queue policy correctly yourself.
+- **Fan-out missing permissions** → when building SNS + SQS fan-out, "subscribing" alone isn't enough: each SQS queue's **access policy** must explicitly allow that SNS topic to `SendMessage`, otherwise the fan-out push is rejected by the queue and the message **silently vanishes** — often with no obvious error, making it very hard to debug. Subscribing from the queue's page in the SQS console ("Subscribe to Amazon SNS topic") adds it for you; with CLI/IaC you must add the queue policy correctly yourself.
 :::
 
 <Refs title="📚 Official docs & further reading">

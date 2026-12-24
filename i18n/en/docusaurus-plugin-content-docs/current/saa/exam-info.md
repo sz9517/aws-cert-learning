@@ -33,7 +33,7 @@ SAA-C03 questions span four domains. **The weighting is how you should split you
 | Domain 1 | Design Secure Architectures | **30%** |
 | Domain 2 | Design Resilient (highly available) Architectures | **26%** |
 | Domain 3 | Design High-Performing Architectures | **24%** |
-| Domain 4 | Design Cost-Optimized Architectures | **18%** |
+| Domain 4 | Design Cost-Optimized Architectures | **20%** |
 
 ## Suggested study plan (about 6–8 weeks)
 

@@ -89,7 +89,7 @@ const password = resp.Parameter.Value;
 ```
 
 :::info[🔑 `--with-decryption` is the key for SecureString]
-A Parameter Store `SecureString` is stored KMS-encrypted. If you retrieve it **without** `--with-decryption` (the SDK's `WithDecryption: true`), you get back **ciphertext**, not the plaintext password you wanted. Correspondingly, the caller's IAM role needs `kms:Decrypt` on that KMS key in addition to `ssm:GetParameter`, or you get `AccessDeniedException`. `String` / `StringList` are not encrypted, so the flag makes no difference for them.
+A Parameter Store `SecureString` is stored KMS-encrypted. If you retrieve it **without** `--with-decryption` (the SDK's `WithDecryption: true`), you get back **ciphertext**, not the plaintext password you wanted. Correspondingly, if it is encrypted with a **customer managed key**, the caller's IAM role needs `kms:Decrypt` on that KMS key in addition to `ssm:GetParameter`, or you get `AccessDeniedException` (the default `aws/ssm` key needs no extra permission). `String` / `StringList` are not encrypted with a KMS key you choose (only at rest with an AWS owned key), so anyone with read access sees the plaintext and the flag makes no difference for them.
 :::
 
 ## Core 2: why you must cache secrets instead of fetching on every request
@@ -103,7 +103,7 @@ The most common beginner mistake is calling `get-secret-value` **inside** the ha
 The right approach: **fetch once when the execution environment starts (outside the handler), cache it in memory, and set a time-to-live (TTL, say a few minutes) after which you refetch**. That way the many requests served by the same warm environment share one cached copy, dropping API calls from once-per-request to once-per-few-minutes.
 
 ```js
-// ✅ Fetch the secret outside the handler (Init phase), with a simple TTL cache
+// ✅ Keep the cache outside the handler (the same execution environment reuses it); the first request fetches, then the TTL decides
 let cached = null;
 let cachedAt = 0;
 const TTL_MS = 5 * 60 * 1000; // 5 minutes
@@ -142,7 +142,7 @@ Lambda can use the **AWS Parameters and Secrets Lambda Extension** (a Layer) dir
 </div>
 
 - Behind the scenes a **rotation Lambda** runs those four steps for you (for common databases such as RDS, Redshift, and DocumentDB, AWS provides ready-made blueprints with almost no code).
-- During rotation the old and new passwords **coexist briefly** (distinguished by the version labels `AWSCURRENT` / `AWSPENDING`), so a connection in progress does not break instantly.
+- During rotation the old and new versions of the secret **coexist briefly** (distinguished by the version labels `AWSCURRENT` / `AWSPENDING`), and database connections that are already open are not dropped. With single-user rotation, though, the old password stops working for new logins as soon as the database is updated, so on a login failure your code should refetch the secret and retry.
 - **As long as your code caches with a TTL as in Core 2**, after the password rotates the cache expires, refetches, and automatically gets the new password — no code change, no redeploy. That is the biggest payoff of not hard-coding.
 
 :::info[🔑 Parameter Store has no built-in rotation]
@@ -157,7 +157,7 @@ This is a high-frequency DVA-C03 Domain 2 topic. Read the comparison first, then
 | --- | --- | --- |
 | **Primary purpose** | Dedicated to secrets, full-featured | Config plus secrets, lightweight and general |
 | **Automatic rotation** | ✅ Built in, blueprints for RDS and more | ❌ None built in (do it yourself) |
-| **Encryption** | Always KMS-encrypted | Only `SecureString` uses KMS; `String` / `StringList` are not encrypted |
+| **Encryption** | Always KMS-encrypted | Only `SecureString` uses a KMS key you choose; `String` / `StringList` show plaintext to anyone with read access |
 | **Cost** | **Billed per secret per month** + per 10,000 calls | Standard tier is **free** (only advanced parameters are charged) |
 | **Cross-account / resource policy** | ✅ Supports attached resource policies and cross-account sharing | More basic in the standard tier |
 | **Size limit** | Up to 64 KB per secret | 4 KB standard tier, 8 KB advanced tier |
@@ -185,10 +185,10 @@ Your order API runs on Lambda and connects to RDS. The requirements are: rotate 
 ### 🛠️ Follow along once
 
 ```bash
-# 1) Create the secret (store the DB credentials as JSON, encrypted with KMS)
+# 1) Create the secret (store the DB credentials as JSON, encrypted with KMS; the AWS rotation templates require the engine field)
 aws secretsmanager create-secret \
   --name prod/db/credentials \
-  --secret-string '{"username":"admin","password":"InitPass-123","host":"orders.xxxx.rds.amazonaws.com"}'
+  --secret-string '{"username":"admin","password":"InitPass-123","host":"orders.xxxx.rds.amazonaws.com","engine":"mysql"}'
 
 # 2) (Optional) Enable automatic rotation: every 30 days, run by the specified rotation Lambda
 aws secretsmanager rotate-secret \
@@ -217,21 +217,21 @@ In the code, use the TTL-cached `getDbSecret()` from **Core 2**, and grant the L
 **Expected result:**
 
 - Step 1 returns JSON with `ARN`, `Name`, and `VersionId`, meaning the secret was created.
-- Step 2 returns the secret `ARN` and `VersionId`; from then on Secrets Manager runs a rotation cycle every 30 days, updating both the RDS password and the secret value in sync.
-- Step 3 prints the JSON you just stored (`{"username":"admin",...}`). If the KMS `Decrypt` permission is missing or the secret name is wrong, you see `AccessDeniedException` or `ResourceNotFoundException`.
-- After deploying, hit the API: the **first request** triggers one `GetSecretValue` (filling the cache), and the many requests in the next 5 minutes **hit the cache and make no more API calls**. In CloudWatch the `GetSecretValue` call count drops from once-per-request to once-per-5-minutes.
+- Step 2 returns the secret `ARN` and `VersionId` and, by default, **rotates once immediately**; from then on Secrets Manager runs a rotation cycle every 30 days, updating both the RDS password and the secret value in sync.
+- Step 3 prints the JSON you just stored (`{"username":"admin",...}`; if you ran step 2, the password is already a new one). If the `GetSecretValue` permission (plus `kms:Decrypt` with a customer managed key) is missing or the secret name is wrong, you see `AccessDeniedException` or `ResourceNotFoundException`.
+- After deploying, hit the API: the **first request** triggers one `GetSecretValue` (filling the cache), and the many requests in the next 5 minutes **hit the cache and make no more API calls**. In CloudWatch the `GetSecretValue` call count drops from once-per-request to once every 5 minutes per execution environment.
 
 <Cost>
 
-**Secrets Manager keeps billing**: about **US$0.40 per secret per month**, plus about **US$0.05 per 10,000 API calls**. With many secrets, or high-frequency calls with no caching, the bill is very noticeable. **Parameter Store's standard tier is completely free** (including `SecureString`, you only pay a tiny KMS decryption fee), which suits storing lots of ordinary config. A money-saving strategy: **keep config that does not need rotation in Parameter Store, and put only the secrets that truly need automatic rotation in Secrets Manager**, and always cache to reduce call counts. When you finish practicing, `delete-secret` the test secret (it has a 7-to-30-day recovery window by default).
+**Secrets Manager keeps billing**: about **US$0.40 per secret per month**, plus about **US$0.05 per 10,000 API calls**. With many secrets, or high-frequency calls with no caching, the bill is very noticeable. **Parameter Store's standard tier is completely free** (including `SecureString`, you only pay a tiny KMS decryption fee), which suits storing lots of ordinary config. A money-saving strategy: **keep config that does not need rotation in Parameter Store, and put only the secrets that truly need automatic rotation in Secrets Manager**, and always cache to reduce call counts. When you finish practicing, `delete-secret` the test secret (it has a 30-day recovery window by default, adjustable from 7 to 30 days).
 
 </Cost>
 
 :::warning[🚑 Common pitfalls]
 - **Fetching the secret on every request**: putting `get-secret-value` in the handler body makes it slow and expensive under high traffic and triggers `ThrottlingException`. The fix: fetch once outside the handler plus a TTL cache (or use the Parameters and Secrets Lambda Extension).
-- **Storing a secret as plaintext `String` instead of `SecureString`**: Parameter Store's `String` is not encrypted, leaving the password in the open. Always use `SecureString` for secrets.
+- **Storing a secret as plaintext `String` instead of `SecureString`**: Parameter Store's `String` is not encrypted with a KMS key you choose, so anyone with read access sees the password. Always use `SecureString` for secrets.
 - **Needing automatic rotation but choosing Parameter Store**: it has no built-in rotation. If the requirement mentions rotating passwords automatically, use Secrets Manager rather than forcing Parameter Store to reinvent the wheel.
-- **Reading secrets without least privilege**: granting the execution role `secretsmanager:*` or `Resource: "*"` lets it read every secret. Grant `GetSecretValue` for only this one secret (SecureString also needs `kms:Decrypt` on the matching KMS key).
+- **Reading secrets without least privilege**: granting the execution role `secretsmanager:*` or `Resource: "*"` lets it read every secret. Grant `GetSecretValue` for only this one secret (anything encrypted with a customer managed key also needs `kms:Decrypt` on that key).
 - **Forgetting `--with-decryption`**: retrieving a Parameter Store `SecureString` without this flag (the SDK's `WithDecryption: true`) returns ciphertext instead of plaintext, and the code is sure to fail when it tries to connect.
 :::
 

@@ -105,7 +105,7 @@ The shared spirit of caching: **block repeated reads up front, do not hit the ba
 | --- | --- | --- |
 | **CloudFront** | A <Term en="Content Delivery Network" desc="A global network of edge nodes that caches content as close to users as possible to reduce latency.">CDN</Term>, the edge nodes closest to users, caching static assets and cacheable API/content | Images, JS/CSS, video, low-latency access for global users |
 | **API Gateway cache** | The API Gateway stage layer, caching the **entire API response** keyed by request parameters | The same GET request hammered many times in a short window, without triggering the backend Lambda each time |
-| **ElastiCache** | An app-layer in-memory data store (Redis/Memcached), read and written by your own code | General caching: query results, sessions, leaderboards, counters |
+| **ElastiCache** | An app-layer in-memory data store (Valkey/Redis OSS/Memcached), read and written by your own code | General caching: query results, sessions, leaderboards, counters |
 | **DAX** | <Term en="DynamoDB Accelerator" desc="A DynamoDB-only in-memory cache that drops millisecond reads to microseconds with almost no code changes.">DynamoDB Accelerator</Term>, an in-memory cache **only for DynamoDB** | DynamoDB read-heavy write-light workloads that need millisecond-to-microsecond reads without big code changes |
 
 ## Core three: DynamoDB optimization (pick the right key, avoid Scan, DAX)
@@ -159,11 +159,11 @@ This is the decision core of the article. When facing a question or a real-world
 - **Cons**: **cache capacity costs extra** (billed by hour times capacity), and within the TTL you may return stale data.
 - **When NOT to use**: write requests, or data that must always be instantly fresh; low-traffic APIs are not worth enabling it.
 
-### ElastiCache (Redis / Memcached)
+### ElastiCache (Valkey / Redis OSS / Memcached)
 
 - **Why choose it**: it is a **general** in-memory cache that can front any backend: query results, sessions, leaderboards, counters, all read and written by your own code.
-- **Pros**: ultra-low latency, very flexible, and Redis adds rich data structures and persistence options.
-- **Cons**: **you manage the cache logic yourself** (hits/misses, invalidation, consistency are all on you), and it is a cluster you operate.
+- **Pros**: ultra-low latency, very flexible, and Valkey/Redis OSS adds rich data structures and persistence options.
+- **Cons**: **you manage the cache logic yourself** (hits/misses, invalidation, consistency are all on you), and a node-based cluster is yours to operate (ElastiCache Serverless has no nodes to manage).
 - **When NOT to use**: when you only want to speed up DynamoDB reads without writing cache logic. Use DAX for that, not ElastiCache.
 
 ### DAX
@@ -182,7 +182,7 @@ This is the decision core of the article. When facing a question or a real-world
 
 ### Provisioned Concurrency
 
-- **Why choose it**: it is the only direct fix to **eliminate cold starts** and guarantee low latency for predictable traffic.
+- **Why choose it**: it is the most direct fix to **eliminate cold starts** and guarantee low latency for predictable traffic (Java, Python, and .NET functions can also use SnapStart to shorten cold starts a lot, though it does not remove them completely).
 - **Pros**: calls hit a warm environment directly, with stable and predictable latency.
 - **Cons**: **it bills continuously while enabled** (whether or not it is called), and traffic spikes beyond the provisioned amount still cold-start.
 - **When NOT to use**: scattered traffic or background work where you do not care about that first bit of latency; enabling it just burns money.

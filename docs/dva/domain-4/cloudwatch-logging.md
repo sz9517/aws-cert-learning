@@ -114,7 +114,7 @@ fields @timestamp, @message
 
 <Scenario title="真實情境：錯誤率一飆高就立刻通知你，不等客訴">
 
-你希望「訂單處理 Lambda 五分鐘內錯超過 5 次，就馬上收到通知」。做法：建一個 CloudWatch Alarm 盯 `AWS/Lambda` 的 `Errors` 指標（維度鎖到你的函式），統計用 **Sum**、週期 1 分鐘、門檻「5 分鐘內 >= 5」，告警動作設成推一個 SNS 主題，你的手機 email 訂閱那個主題。之後只要爆錯，手機立刻叮一聲，你在使用者打客訴電話前就已經在翻 log 了。
+你希望「訂單處理 Lambda 五分鐘內錯 5 次以上，就馬上收到通知」。做法：建一個 CloudWatch Alarm 盯 `AWS/Lambda` 的 `Errors` 指標（維度鎖到你的函式），統計用 **Sum**、週期 5 分鐘、門檻「>= 5」，告警動作設成推一個 SNS 主題，你的手機 email 訂閱那個主題。之後只要爆錯，手機立刻叮一聲，你在使用者打客訴電話前就已經在翻 log 了。
 
 </Scenario>
 
@@ -166,9 +166,9 @@ aws cloudwatch put-metric-data \
   --dimensions Environment=prod
 ```
 
-**預期結果**：指令沒有輸出（成功時安靜）。等 1 到 2 分鐘後，到 CloudWatch 主控台的 **Metrics → 自訂命名空間 `MyApp/Orders`**，就能看到 `CheckoutSuccess` 這個指標，點開能畫出折線圖。
+**預期結果**：指令沒有輸出（成功時安靜）。等幾分鐘後（新指標最久要 15 分鐘才會出現在清單），到 CloudWatch 主控台的 **Metrics → 自訂命名空間 `MyApp/Orders`**，就能看到 `CheckoutSuccess` 這個指標，點開能畫出折線圖。
 
-### 2) 針對這個指標設一個告警，搭 SNS 通知
+### 2) 針對 Lambda 的 `Errors` 指標設一個告警，搭 SNS 通知
 
 ```bash
 # 先建一個 SNS 主題並訂閱你的 email（訂閱後要去信箱點確認連結）
@@ -185,15 +185,15 @@ aws cloudwatch put-metric-alarm \
   --metric-name Errors \
   --dimensions Name=FunctionName,Value=order-processor \
   --statistic Sum \
-  --period 60 \
-  --evaluation-periods 5 \
+  --period 300 \
+  --evaluation-periods 1 \
   --threshold 5 \
   --comparison-operator GreaterThanOrEqualToThreshold \
   --treat-missing-data notBreaching \
   --alarm-actions arn:aws:sns:us-east-1:111122223333:order-alerts
 ```
 
-**預期結果**：`put-metric-alarm` 成功時無輸出。到主控台 **Alarms** 會看到 `order-processor-errors`，初始狀態通常是 `INSUFFICIENT_DATA`，資料進來後轉 `OK`。等函式真的爆錯到門檻，狀態轉 `ALARM`，你的 email 就會收到通知（前提是你已點過 SNS 確認連結）。
+**預期結果**：`put-metric-alarm` 成功時無輸出。到主控台 **Alarms** 會看到 `order-processor-errors`，初始狀態通常是 `INSUFFICIENT_DATA`，第一次評估後就轉 `OK`（設了 `notBreaching`，沒有資料也算正常）。等函式真的爆錯到門檻，狀態轉 `ALARM`，你的 email 就會收到通知（前提是你已點過 SNS 確認連結）。
 
 ### 3) 用 Logs Insights 查「過去一小時有哪些錯誤、分別幾次」
 
@@ -202,17 +202,17 @@ aws cloudwatch put-metric-alarm \
 ```
 fields @timestamp, @message
 | filter @message like /ERROR/
-| stats count() as errorCount by bin(5m)
-| sort @timestamp desc
+| stats count() as errorCount by bin(5m) as timeSlot
+| sort timeSlot desc
 ```
 
-**預期結果**：跑完會列出**每 5 分鐘一列**的錯誤次數（`errorCount`），讓你一眼看出「錯誤是哪個時段暴衝的」。把 `like /ERROR/` 換成你自己的關鍵字（如某個 orderId），就能把特定請求的所有 log 撈出來看。
+**預期結果**：跑完會列出**每 5 分鐘一列**的錯誤次數（`errorCount`），讓你一眼看出「錯誤是哪個時段暴衝的」。把 `like /ERROR/` 換成你自己的關鍵字（如某個 orderId），再拿掉最後兩行（`stats` 和 `sort`），就能把特定請求的所有 log 撈出來看。
 
 ## 實務應用：不只是考試
 
 <Scenario title="真實情境：用 request ID 把一次請求的所有 log 串起來">
 
-使用者回報「某張訂單重複扣款」。你知道那次請求的 request ID（可在 API Gateway 回應或前端 log 拿到）。到 Logs Insights 對 `/aws/lambda/order-processor` 下 `filter @requestId = "<那個 id>"`，就能把**那一次執行**從頭到尾的每一行 log 撈出來，看出是不是重試導致重複處理（這時就該回頭檢查函式有沒有做冪等）。這招比盲目翻整個群組快太多，也是為什麼前面建議你**每行 log 都帶 request ID**。
+使用者回報「某張訂單重複扣款」。你知道那次執行的 Lambda request ID（函式要把 `context.awsRequestId` 放進回應，前端 log 才拿得到；API Gateway 回應標頭裡的 ID 是另一個）。到 Logs Insights 對 `/aws/lambda/order-processor` 下 `filter @requestId = "<那個 id>"`，就能把**那一次執行**從頭到尾的每一行 log 撈出來，看出是不是重試導致重複處理（這時就該回頭檢查函式有沒有做冪等）。這招比盲目翻整個群組快太多，也是為什麼前面建議你**每行 log 都帶 request ID**。
 
 </Scenario>
 
@@ -237,7 +237,7 @@ fields @timestamp, @message
 - [CloudWatch Logs Insights 查詢語法](https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/CWL_QuerySyntax.html)
 - [發布自訂指標與 EMF 嵌入式指標格式](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch_Embedded_Metric_Format.html)
 - [使用 CloudWatch 告警](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/AlarmThatSendsEmail.html)
-- [CloudWatch、CloudTrail 與 X-Ray 的差異](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-user-guide.html)
+- [AWS CloudTrail 使用者指南](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-user-guide.html)
 
 </Refs>
 

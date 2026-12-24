@@ -77,7 +77,7 @@ On the first pass, answer everything you know and flag the uncertain ones; on th
 
 ## Scores & Certification
 
-- **You see a preliminary result right away**: After submitting, you usually see a **preliminary pass / fail** result.
+- **Do not expect a result on the spot**: AWS says the result is posted in your AWS Certification account **within five business days**.
 - **Official results come later**: Your full score report and digital **badge** (electronic badge) arrive afterward via email / your AWS certification account — not instantly.
 - **Passing score is 720 / 1000**: The scale maxes out at 1000, and **720** is passing. Scoring is scaled, so what matters is clearing the overall line.
 

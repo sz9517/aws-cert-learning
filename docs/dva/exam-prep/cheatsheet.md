@@ -57,7 +57,7 @@ title: 考前速查與選型決策
 | **一致性** | 預設**最終一致**（便宜、快）；強一致讀**費用加倍、延遲較高、不能用於 GSI** | 「剛寫完要立刻讀到最新」→ 強一致讀；「GSI 要強一致」→ **做不到** |
 
 :::tip[💡 DynamoDB 速記]
-看到 **`ProvisionedThroughputExceededException`／被節流** → 熱分割或容量不足：改 **On-Demand**、優化分割鍵分佈、或加 **DAX 快取**。看到「**原子計數、避免覆蓋別人的寫入**」→ **條件寫入（Conditional Write）＋ 樂觀鎖（version 屬性）**。
+看到 **`ProvisionedThroughputExceededException`／被節流** → 熱分割或容量不足：改 **On-Demand**、優化分割鍵分佈、或加 **DAX 快取**。看到「**避免覆蓋別人的寫入**」→ **條件寫入（Conditional Write）＋ 樂觀鎖（version 屬性）**；看到「**原子計數**」→ 用 **`UpdateItem`** 直接加減數值（`ADD` 或 `SET n = n + :x`），不用先讀再寫。
 :::
 
 ### S3 上傳與授權
@@ -87,7 +87,7 @@ title: 考前速查與選型決策
 
 | 主題 | 重點 | 考點 |
 | --- | --- | --- |
-| **KMS 信封加密** | 用資料金鑰（DEK）加密資料、再用 KMS 主金鑰（CMK）加密那把 DEK；**直接呼叫 KMS 加密上限 4 KB** | 「要加密大檔」→ **信封加密**（`GenerateDataKey`），別直接丟整包給 `Encrypt` |
+| **KMS 信封加密** | 用資料金鑰（DEK）加密資料、再用 KMS 金鑰（KMS key，舊稱主金鑰 CMK）加密那把 DEK；**直接呼叫 KMS 加密上限 4 KB** | 「要加密大檔」→ **信封加密**（`GenerateDataKey`），別直接丟整包給 `Encrypt` |
 | **Secrets Manager vs Parameter Store** | Secrets Manager：**自動輪替**、有費用、適合 DB 帳密/API 金鑰；Parameter Store：免費層、設定值/字串，SecureString 可用 KMS 加密 | 「需要**自動輪替**憑證」→ **Secrets Manager**；「只是存設定/不太變／要省錢」→ **Parameter Store** |
 
 :::warning[🚑 KMS 4 KB 限制]
@@ -193,7 +193,7 @@ SAM = 無伺服器專用的 CFN 簡寫；CDK = 用程式語言產出 CFN。兩�
 | **403 Forbidden / AccessDenied** | 權限不足 | IAM 政策、角色、資源政策、KMS 金鑰政策、`Bucket Policy` |
 | **429 TooManyRequests / ThrottlingException** | 被節流 | 加**指數退避＋抖動**重試；提高配額/併發；DynamoDB 改 On-Demand |
 | **5xx（500/502/503）** | 服務端或下游錯誤 | 下游服務、Lambda 例外/逾時、重試＋退避 |
-| **逾時（Timeout）** | 處理太久被砍 | Lambda 15 分鐘上限、下游慢、網路/VPC 設定、API Gateway 29 秒上限 |
+| **逾時（Timeout）** | 處理太久被砍 | Lambda 30 分鐘上限（舊教材常寫 15 分鐘）、下游慢、網路/VPC 設定、API Gateway 預設 29 秒上限（Regional／私有 REST API 可調高，HTTP API 是 30 秒） |
 
 :::tip[💡 錯誤碼速記]
 **4xx 是你（用戶端）的問題**（權限、節流、請求格式）→ 多半**不要盲目重試**，先修請求或退避；**5xx 是對方的問題**→ **可重試＋指數退避**。
@@ -204,9 +204,9 @@ SAM = 無伺服器專用的 CFN 簡寫；CDK = 用程式語言產出 CFN。兩�
 | 情境 | 做法 |
 | --- | --- |
 | Lambda 冷啟動慢、要低延遲 | **Provisioned Concurrency**；重物（連線/SDK client）搬到 handler 外層；減肥部署套件 |
-| Lambda 慢但沒吃滿 CPU | **調大記憶體**（CPU 與記憶體連動），常常更快又更省 |
+| Lambda 慢、CPU 吃滿（運算密集） | **調大記憶體**（CPU 與記憶體連動），常常更快又更省 |
 | DynamoDB 熱讀、微秒級延遲 | **DAX**（DynamoDB 專用快取） |
-| 通用資料庫/查詢結果快取、Session | **ElastiCache**（Redis/Memcached） |
+| 通用資料庫/查詢結果快取、Session | **ElastiCache**（Valkey/Redis OSS/Memcached） |
 | 靜態內容/API 回應全球加速 | **CloudFront**（邊緣快取） |
 
 ## 關鍵字 → 選它（進場前最後一掃）

@@ -140,9 +140,9 @@ Default to a **customer-managed Managed Policy** (reusable, manageable, auditabl
 
 ### Why not use root for daily work?
 
-The **root user** is the "almighty account" created with your email when you opened the account. Its permissions **cannot be limited by IAM and cannot be reduced**. It can change billing, close the account, and delete anything. Using it daily is like carrying the master key everywhere — if it leaks, there is no recovery, and what it does is hard to stop with normal permission mechanisms.
+The **root user** is the "almighty account" created with your email when you opened the account. Its permissions **cannot be limited by IAM and cannot be reduced** (exception: in an organization's member accounts, an SCP does limit root). It can change billing, close the account, and delete anything. Using it daily is like carrying the master key everywhere — if it leaks, there is no recovery, and what it does is hard to stop with normal permission mechanisms.
 
-The right practice: **right after creating the account, enable MFA on root and lock it in a drawer**, then use IAM identities (ideally SSO temporary credentials) for daily work. Only the very few operations **only root can do** (closing the account, changing the account name, certain billing settings) warrant pulling it out temporarily.
+The right practice: **right after creating the account, enable MFA on root and lock it in a drawer**, then use IAM identities (ideally SSO temporary credentials) for daily work. Only the very few operations **only root can do** (closing the account, changing the root password, certain billing settings) warrant pulling it out temporarily.
 
 ## Policy evaluation logic: why does an explicit Deny always win?
 
@@ -246,11 +246,11 @@ aws iam put-role-policy \
   --policy-document file://permission-policy.json
 ```
 
-**Expected result**: `create-role` returns a block of JSON containing the role's `Arn` (like `arn:aws:iam::111122223333:role/ec2-s3-readonly`) and `RoleId`. `put-role-policy` on success **prints nothing and exits with code 0** (AWS CLI convention: silence means success). Once this role is attached to an EC2, that machine can **read only the `my-company-reports` bucket** — even listing other buckets returns `AccessDenied`. That is exactly what least privilege should look like.
+**Expected result**: `create-role` returns a block of JSON containing the role's `Arn` (like `arn:aws:iam::111122223333:role/ec2-s3-readonly`) and `RoleId`. `put-role-policy` on success **prints nothing and exits with code 0** (AWS CLI convention: silence means success). Once this role is attached to an EC2 (a role created with the CLI must first be wrapped in an instance profile with `create-instance-profile` and `add-role-to-instance-profile`), that machine can **read only the `my-company-reports` bucket** — even listing other buckets returns `AccessDenied`. That is exactly what least privilege should look like.
 
 <Cost>
 
-IAM, Roles, and Policies are **completely free** themselves. But this exercise spins up an EC2 (which may incur charges). When you're done, remember to **Terminate** the test EC2, and use a **Free Tier** `t2.micro` to avoid a nasty bill at the end of the month.
+IAM, Roles, and Policies are **completely free** themselves. But this exercise spins up an EC2 (which may incur charges). When you're done, remember to **Terminate** the test EC2, and use an instance type marked **Free Tier** eligible (e.g. `t3.micro`; accounts created since 2025-07-15 pay for it from their sign-up credits) to avoid a nasty bill at the end of the month.
 
 </Cost>
 

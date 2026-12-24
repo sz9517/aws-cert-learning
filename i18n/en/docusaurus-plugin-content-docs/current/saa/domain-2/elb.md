@@ -81,7 +81,7 @@ The table above is a quick lookup; this section spells out the **trade-offs** be
 
 ### GWLB (Layer 3/4) — purpose-built for chaining third-party security "virtual appliances"
 
-- **Why pick it**: it is **not for serving general user traffic**; instead it **transparently steers** traffic through third-party **virtual network appliances** (firewalls, IDS/IPS, deep packet inspection) and sends it back on its way after inspection. You can "insert" a fleet of security appliances into the traffic path without changing your existing routing architecture.
+- **Why pick it**: it is **not for serving general user traffic**; instead it **transparently steers** traffic through third-party **virtual network appliances** (firewalls, IDS/IPS, deep packet inspection) and sends it back on its way after inspection. Point your route tables at a GWLB endpoint and you can "insert" a fleet of security appliances into the traffic path without changing the application.
 - **Pros**: centrally deploy and scale third-party security appliances; uses the GENEVE protocol to encapsulate and forward traffic through a single entry/exit point.
 - **Cons / limits**: a very narrow use case that general applications never touch; it requires a vendor security-appliance solution running behind it.
 - **When to use (exam keywords)**: whenever a question says "**third-party firewall / intrusion-detection / traffic-inspection appliance**" or "**transparently send traffic through a security appliance first**", the answer is almost always **GWLB**.
@@ -139,7 +139,7 @@ $ aws elbv2 describe-target-health \
     --target-group-arn <your-target-group-ARN>
 ```
 
-**Expected result**: a freshly attached target starts as `initial`, then turns `healthy` after passing a few health checks; once you manually stop one instance, running this command again shows that one as `unhealthy`, and refreshing the browser **never reaches that instance** (ELB skips it automatically) — the site stays up.
+**Expected result**: a freshly attached target starts as `initial`, then turns `healthy` after passing a few health checks; once you manually stop one instance, running this command again shows that one as `unused` (reason `Target.InvalidState`, meaning the instance is stopped; `unhealthy` is for a machine that is up but doesn't answer), and refreshing the browser **never reaches that instance** (ELB skips it automatically) — the site stays up.
 
 ### 🛠️ Advanced: attach an HTTPS certificate to the ALB (the most common production need)
 
@@ -159,13 +159,13 @@ If a shopping cart or login state lives in a single server's memory, a user whos
 
 <Cost>
 
-ALB/NLB themselves are **billed per hour + traffic (LCU)** — not free, but very cheap compared to "the whole site going down". When you're done, remember to **delete the ALB and the test EC2s**. Use Free Tier `t2.micro` for EC2; the ALB has no free allowance, so deleting it right after is safest.
+ALB/NLB themselves are **billed per hour + traffic (LCU)** — not free, but very cheap compared to "the whole site going down". When you're done, remember to **delete the ALB and the test EC2s**. A small `t3.micro` is enough for EC2; on accounts created since 2025-07-15 both EC2 and the ALB are paid from Free Tier credits, so deleting them right after is safest.
 
 </Cost>
 
 :::warning[🚑 Common pitfalls]
 - **Only one AZ attached**: that defeats high availability — a single-AZ outage still takes everything down. ELB must span ≥ 2 AZs.
-- **Wrong health check path**: set a path that returns 404 (or one that requires login to view), and **all targets get marked unhealthy**, so the ELB returns **503 Service Unavailable**. Point the health check at an endpoint that is "no-auth, lightweight, always returns 200" (a `/health` endpoint is common).
+- **Wrong health check path**: set a path that returns 404 (or one that requires login to view), and **all targets get marked unhealthy**; with no healthy target left, the ELB sends traffic to every target anyway (**fail open**), so the health check protects nothing (a **503** is what you get when the target group has no registered targets, or all of them are stopped). Point the health check at an endpoint that is "no-auth, lightweight, always returns 200" (a `/health` endpoint is common).
 - **Forgetting to enable Cross-Zone Load Balancing**: when it is off, traffic is **first split evenly across AZs**, then each AZ distributes among its own targets — so if the AZs have different instance counts, the load becomes **uneven** (the AZ with fewer machines gets each instance hammered). **ALB has it on by default and free**; **NLB has it off by default** and you must enable it (cross-zone on NLB may incur cross-AZ data transfer charges). When you see "AZs have different instance counts but you still want even distribution", think of this.
 - **Sticky sessions used in the wrong place**: enabling stickiness means "the same user always hits the same instance" — if that instance dies, the sessions pinned to it vanish, and it also causes **uneven distribution**. The correct direction is to **make the backend stateless** (keep sessions outside, in ElastiCache/DynamoDB) and only enable stickiness when you truly must.
 - **Using ALB when you need a fixed IP**: ALB **only gives a DNS name and its IPs change**. When a partner firewall asks you for a "fixed IP to allow-list", you must switch to **NLB** (one static/Elastic IP per AZ).

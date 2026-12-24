@@ -63,8 +63,8 @@ Ordered top-down from "cheapest but slowest" to "priciest but fastest":
 
 | Strategy | In plain words | Standing cost | Recovery speed (RTO) | Good for |
 | --- | --- | --- | --- | --- |
-| **Backup & Restore** | Keep only backups; **rebuild from scratch** after a disaster | Lowest | Slowest (hours–days) | Budget-first, tolerant of longer downtime |
-| **Pilot Light** | Core (e.g. database) runs **small and always-on** in another Region; the rest is started only on disaster | Low | Faster (tens of minutes–hours) | Critical data must be live; the rest spins up quickly |
+| **Backup & Restore** | Keep only backups; **rebuild from scratch** after a disaster | Lowest | Slowest (hours, up to ~24 h) | Budget-first, tolerant of longer downtime |
+| **Pilot Light** | Core (e.g. database) runs **small and always-on** in another Region; the rest is started only on disaster | Low | Faster (tens of minutes) | Critical data must be live; the rest spins up quickly |
 | **Warm Standby** | A **scaled-down but always-running** full system in another Region, scaled up on disaster | Medium-high | Fast (minutes) | Production systems needing short downtime |
 | **Multi-Site Active/Active** | Two Regions run **at full speed simultaneously**, both serving traffic | Highest | Near-zero downtime | Can't go down; the most demanding requirements |
 
@@ -85,7 +85,7 @@ The table above is a quick reference, but exams often ask "**why does this quest
 - **What it does**: nothing runs normally; you just back up data regularly (snapshots, AWS Backup) and **copy it to another Region**. After a disaster you start **from scratch** in the DR Region: boot machines, restore data, wire up networking, shift traffic.
 - **Why pick it**: cost is basically just "snapshots sitting in S3" — the cheapest of the four. For systems where "being down for hours, even a day or two, is fine" (internal reports, non-realtime batch jobs, dev/test) it's plenty.
 - **Pros**: lowest standing cost, simplest architecture, nearly zero ops.
-- **Cons**: longest RTO (hours to days, depending on how much you must rebuild); everything is rebuilt "live", so error-prone — which makes **drills even more important**.
+- **Cons**: longest RTO (hours, up to about 24, depending on how much you must rebuild); everything is rebuilt "live", so error-prone — which makes **drills even more important**.
 - **When NOT to use**: revenue-generating, customer-facing systems that lose money the moment they stop — don't trade hours of downtime for small savings.
 
 #### 2. Pilot Light — keep only the "core" lit
@@ -93,7 +93,7 @@ The table above is a quick reference, but exams often ask "**why does this quest
 - **What it does**: the name comes from a gas stove's **always-on small flame**. Normally you keep **only the most critical, hardest-to-rebuild part running small and long-term** in the DR Region — usually the **database** (continuously replicating data from primary). The application servers are **off** normally and started up quickly on disaster, then connect to that already-synced database.
 - **Why pick it**: the database is the most time-consuming thing to rebuild and sync, so keeping it "always awake" removes the most painful part of recovery; the stateless app layer boots fast. Medium cost buys a clearly shorter RTO.
 - **Pros**: data is near-live (small RPO); cheaper than Warm Standby (app layer is off normally).
-- **Cons**: on disaster you still have to "bring up the app layer and scale it to production size", so RTO is still tens of minutes to hours; more complex than Backup & Restore.
+- **Cons**: on disaster you still have to "bring up the app layer and scale it to production size", so RTO is still tens of minutes; more complex than Backup & Restore.
 - **When NOT to use**: systems needing "back in a few minutes" — app cold-start and scaling can't keep up; upgrade to Warm Standby.
 - **Signature exam phrasing**: "**core database keeps syncing in the DR Region, everything else is off to save money**" = Pilot Light.
 
@@ -181,7 +181,7 @@ Copying the backup is only half the job. **Actually restoring once** is how you 
 - **Mixing up RPO and RTO**: the most common thing you'll get grilled on in exams and interviews. **RPO = how much "data" you can lose (looks to the past, driven by backup frequency); RTO = how long "service" can be down (looks to the future, driven by how real-time the architecture is)**. Mnemonic: the P in R**P**O is **Point (a point of data)**; the T in R**T**O is **Time (downtime)**.
 - **Keeping snapshots in the same Region as the original**: when that Region goes down entirely, the backup goes with it. **DR must be cross-Region.**
 - **Cross-Region but not cross-account**: if the account is compromised, credentials leak, or someone (or ransomware) deletes every snapshot in the account, in-account backups die together too. Important backups should be **copied to another AWS account** (or use AWS Backup Vault Lock / cross-account backup) so you can recover even from an insider mistake or a breach.
-- **Unencrypted snapshots**: snapshots holding customer data or PII, if EBS encryption is off, expose the data in cleartext when copied to another Region/account — an audit and compliance (e.g. privacy law) problem. **Enable encryption on the source volume before snapshotting**; you can also encrypt at copy time with `copy-snapshot --encrypted --kms-key-id`, and note that **an encrypted snapshot cannot be reverted to unencrypted**.
+- **Unencrypted snapshots**: snapshots holding customer data or PII, if EBS encryption is off, expose the data in cleartext when copied to another Region/account — an audit and compliance (e.g. privacy law) problem. **Turn on encryption when you create the volume** (an existing volume can't be encrypted in place); you can also encrypt at copy time with `copy-snapshot --encrypted --kms-key-id`, and note that **an encrypted snapshot cannot be reverted to unencrypted**.
 - **Treating HA as DR**: Multi-AZ only shields against a "single data center" failure, not a "whole Region" disaster — plan them separately.
 - **Setting RPO/RTO too strict without the budget**: demanding "zero loss, instant recovery" requires Multi-Site, the most expensive option — align on budget first.
 :::

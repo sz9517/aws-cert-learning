@@ -13,7 +13,7 @@ This site is designed for people who have **never touched AWS, or even the cloud
 
 1. **Start with "why you need it"** — use real-life examples so you understand the actual problem each service solves.
 2. **Always explain the jargon first** — we assume you know nothing; every acronym comes with its full name and a plain-language explanation.
-3. **Certification + real-world skills together** — every page has "hands-on", "real scenarios", "common mistakes", and "cost tips". Pass the exam, and use it at work.
+3. **Certification + real-world skills together** — pages come with "hands-on", "real scenarios", "common mistakes", and "cost tips" where they fit the topic. Pass the exam, and use it at work.
 
 ## How to use this site
 

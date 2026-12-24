@@ -68,7 +68,7 @@ title: 用 SDK 存取 S3 與資料
 
 ### 區域設定與用戶端初始化
 
-每個用戶端都要知道連哪個**區域（Region）**。區域可以來自環境變數 `AWS_REGION`、設定檔，或建立用戶端時明確指定。初始化一次用戶端後重複使用即可（不要每次呼叫都新建，浪費連線）。
+每個用戶端都要知道連哪個**區域（Region）**。區域可以來自環境變數 `AWS_REGION`（boto3 讀的是 `AWS_DEFAULT_REGION`）、設定檔，或建立用戶端時明確指定。初始化一次用戶端後重複使用即可（不要每次呼叫都新建，浪費連線）。
 
 ```python
 import boto3
@@ -150,9 +150,14 @@ s3.upload_file("big-video.mp4", "my-app-bucket", "videos/big-video.mp4")
 
 - **優點**：省你的頻寬與 CPU、天生好擴展（流量交給 S3）、不用把貯體開公開也能給臨時存取、權限可精準到「單一 key + 單一操作 + 幾分鐘」。
 - **缺點／注意**：URL 一旦產生，**在到期前擋不掉**（無法主動撤銷，只能等它過期或改權限/輪替金鑰）；用誰的身分簽，權限就是誰的（別用權限過大的身分簽）；簽出來的網址本身就是**憑證**，外流就等於授權。
-- **何時反而別用**：需要**精細存取控制、要能隨時撤銷、要記錄誰下載了什麼**（稽核）→ 改用 **CloudFront 簽章 URL/Cookie** 或在應用層控管；內部系統之間傳檔，彼此都有 IAM 憑證時，直接用 SDK 呼叫即可，**不需要**預簽章 URL。
+- **何時反而別用**：需要**更精細的存取控制**（限制來源 IP、一次授權多個檔案）→ 改用 **CloudFront 簽章 URL/Cookie**；**要能隨時撤銷、要記錄誰下載了什麼**（稽核）→ 在應用層控管（CloudFront 簽章 URL 也不能單獨撤銷某一張）；內部系統之間傳檔，彼此都有 IAM 憑證時，直接用 SDK 呼叫即可，**不需要**預簽章 URL。
 
 ```python
+from botocore.config import Config
+
+# 指定用 SigV4 簽章；不指定的話，boto3 在東京等較早的區域會簽出舊式（SigV2）網址
+s3 = boto3.client("s3", region_name="ap-northeast-1", config=Config(signature_version="s3v4"))
+
 # 產生一條「1 小時內有效」的下載連結，交給前端使用者直接下載
 url = s3.generate_presigned_url(
     ClientMethod="get_object",
@@ -162,7 +167,7 @@ url = s3.generate_presigned_url(
 print(url)
 ```
 
-**預期結果**：印出一條像 `https://my-app-bucket.s3.ap-northeast-1.amazonaws.com/reports/2026.csv?X-Amz-Algorithm=...&X-Amz-Expires=3600&X-Amz-Signature=...` 的網址。**任何人**在 1 小時內用瀏覽器開它都能下載該物件，1 小時後再開就回 `AccessDenied`。注意：若簽這條 URL 用的憑證**本身沒有** `s3:GetObject` 權限，URL 看起來正常但一用就被拒——**預簽章 URL 的權限不會超過簽署者的權限**。
+**預期結果**：印出一條像 `https://my-app-bucket.s3.amazonaws.com/reports/2026.csv?X-Amz-Algorithm=...&X-Amz-Expires=3600&X-Amz-Signature=...` 的網址。**任何人**在 1 小時內用瀏覽器開它都能下載該物件，1 小時後再開就回 `AccessDenied`。注意：若簽這條 URL 用的憑證**本身沒有** `s3:GetObject` 權限，URL 看起來正常但一用就被拒——**預簽章 URL 的權限不會超過簽署者的權限**。
 
 <Scenario title="真實情境：讓使用者直接上傳大頭貼，不經過你的伺服器">
 
@@ -193,23 +198,23 @@ s3 = boto3.client("s3", config=cfg)
 ```
 
 :::tip[💡 考試重點]
-看到 **`ThrottlingException`／`503 SlowDown`／`ProvisionedThroughputExceeded`** 這類「被節流」的錯誤，正解是**用（通常 SDK 已內建的）指數退避加抖動重試**，而不是「無間隔瘋狂重打」或「直接放棄」。DVA 很愛考這個開發細節。
+看到 **`ThrottlingException`／`503 SlowDown`／`ProvisionedThroughputExceededException`** 這類「被節流」的錯誤，正解是**用（通常 SDK 已內建的）指數退避加抖動重試**，而不是「無間隔瘋狂重打」或「直接放棄」。DVA 很愛考這個開發細節。
 :::
 
 ## ElastiCache：把常用資料快取在應用層
 
-S3 存的是物件；但應用程式常常要**反覆讀同一批熱門資料**（例如排行榜、商品資訊）。每次都去打資料庫會很慢、壓力大。解法是在應用層前面加一層**記憶體快取**——<Term en="Amazon ElastiCache" desc="AWS 託管的記憶體快取服務，支援 Redis 與 Memcached 兩種引擎，把讀取延遲降到微秒級。">ElastiCache</Term>。
+S3 存的是物件；但應用程式常常要**反覆讀同一批熱門資料**（例如排行榜、商品資訊）。每次都去打資料庫會很慢、壓力大。解法是在應用層前面加一層**記憶體快取**——<Term en="Amazon ElastiCache" desc="AWS 託管的記憶體快取服務，支援 Valkey（Redis 的開源分支）、Redis OSS 與 Memcached 三種引擎，把讀取延遲降到微秒級。">ElastiCache</Term>。
 
-### Redis vs Memcached（簡述）
+### Valkey／Redis OSS vs Memcached（簡述）
 
-| 比較 | **Redis** | **Memcached** |
+| 比較 | **Valkey／Redis OSS** | **Memcached** |
 | --- | --- | --- |
 | 資料結構 | 豐富（清單、集合、排序集合、雜湊…） | 單純 key-value |
 | 持久化／複製／高可用 | ✅ 支援 | ❌ 不支援 |
 | 多執行緒 | 單執行緒為主 | ✅ 多執行緒 |
 | 典型用途 | 排行榜、需持久化的 session、進階結構 | 單純、要水平擴展的物件快取 |
 
-一句話：**要持久化／複製／進階結構 → Redis；只要單純、好水平擴展的快取 → Memcached**。
+一句話：**要持久化／複製／進階結構 → Valkey／Redis OSS；只要單純、好水平擴展的快取 → Memcached**。
 
 ### 快取策略：Lazy Loading vs Write-Through
 
@@ -239,13 +244,15 @@ S3 存的是物件；但應用程式常常要**反覆讀同一批熱門資料**�
 - **實務上常常兩個一起用**：平常走惰性載入省記憶體，對「寫完立刻要讀對」的關鍵資料額外做寫穿，再全部配上 **TTL** 當保險絲——就算策略有漏，資料也會在 TTL 到期後自動修正。
 
 ```python
+import json
+
 # 惰性載入的經典寫法（Redis 當快取、miss 才回資料庫）
 def get_product(redis, db, pid):
     cached = redis.get(f"product:{pid}")
     if cached is not None:
-        return cached                      # 命中：直接回（快）
+        return json.loads(cached)          # 命中：直接回（快）
     row = db.query_product(pid)            # miss：回資料庫撈
-    redis.set(f"product:{pid}", row, ex=300)  # 順手寫回快取，設 300 秒 TTL
+    redis.set(f"product:{pid}", json.dumps(row), ex=300)  # 轉成 JSON 字串寫回快取，設 300 秒 TTL
     return row
 # 預期結果：同一個 pid 第一次查會打到 db（慢一點），之後 5 分鐘內都從 Redis 回（快），TTL 到期後再 miss 一次。
 ```

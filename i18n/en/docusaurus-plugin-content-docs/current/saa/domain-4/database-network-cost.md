@@ -34,7 +34,7 @@ For both of these, the problem is not "which service you used" but **the wrong p
 
 The single biggest database saving comes down to one sentence: **use "commit for a discount" for stable, predictable loads, and "scale automatically with usage" for variable or unpredictable loads.** Guess wrong and you waste money.
 
-- **Buy Reserved Instances for RDS / <Term en="Amazon Aurora" desc="A cloud-native relational database from AWS, compatible with MySQL and PostgreSQL, with higher performance and availability.">Aurora</Term>**: when the load is steady all year and you know it will keep running, commit to 1 or 3 years and the unit price drops immediately (up to 60 to 70 percent off). Ideal for the primary database of a production environment.
+- **Buy Reserved Instances for RDS / <Term en="Amazon Aurora" desc="A cloud-native relational database from AWS, compatible with MySQL and PostgreSQL, with higher performance and availability.">Aurora</Term>**: when the load is steady all year and you know it will keep running, commit to 1 or 3 years and the unit price drops immediately (up to 60 to 70 percent off). Ideal for the primary database of a production environment. To keep the freedom to change instance class or engine, you can now also buy **Database Savings Plans**, which commit to an hourly spend instead.
 - **Aurora Serverless v2**: best value when the load is **spiky, intermittent, or near-zero overnight** — it **scales up and down with actual usage**, shrinking tiny when idle, so "nobody using it means almost no charge". Great for dev/test environments, seasonal peaks, and rarely used internal systems.
 - **Weigh the Read Replica tradeoff**: a read replica can offload heavy queries and make reads faster, but **each extra replica adds another instance fee**. Add one only when "reads far outnumber writes and a single database cannot cope" — do not add them for insurance.
 - **Pick the right storage and resilience tier**: backup retention days and Multi-AZ high availability both add cost. A production database should run Multi-AZ for high availability; a dev/test database does not need it and can save half.
@@ -59,15 +59,15 @@ You have probably heard all these terms. The hard part is "**why pick this one a
 **Aurora Serverless v2 — scale automatically with usage**
 
 - **Why it exists**: some loads are "very busy when busy, almost nobody when idle" (dev/test, internal back-office, seasonal peaks). Fix a big-enough instance and it burns money idling; fix a small one and it buckles at the peak. Serverless v2 lets AWS scale smoothly up and down in **ACU (Aurora Capacity Units)** by actual usage, so you pay only for what you use.
-- **Pros**: very low idle cost (can shrink to 0.5 ACU), automatic headroom at peaks, and zero capacity guessing or manual tuning.
+- **Pros**: very low idle cost (the minimum can be set to 0 ACUs, so it pauses automatically when idle; older material often says 0.5 ACU), automatic headroom at peaks, and zero capacity guessing or manual tuning.
 - **Cons**: the **per-unit price is higher than a fixed instance** — if the load is actually near-full all the time, Serverless ends up noticeably pricier than a reservation.
 - **When not to use it**: a stable load that stays close to full (that belongs on reserved/provisioned). Putting an "always busy" production primary on Serverless means paying the expensive unit price for steady volume, spending more.
 
 **DynamoDB: On-Demand vs Provisioned — one table, two ways to charge**
 
-- **Why On-Demand exists**: when traffic is **completely unpredictable** (a brand-new product, a marketing spike), you simply cannot estimate how much capacity to provision. On-Demand lets AWS absorb any peak, you pay per actual read/write, and you are **never throttled for under-provisioning**. The trade-off is a higher per-request unit price.
-- **Why Provisioned + Auto Scaling is cheaper**: when traffic is **relatively stable and estimable**, you pre-buy read/write capacity units (RCU/WCU) at a unit price as low as roughly 1/7 of on-demand, then let Auto Scaling fine-tune within your min/max to both save money and avoid throttling.
-- **A simple decision rule**: cannot estimate, worried about peaks → launch on On-Demand and observe; once you have seen the traffic pattern and can estimate → switch to Provisioned to save. You can **switch modes once per day**, so the common play is "start On-Demand, move to Provisioned once stable".
+- **Why On-Demand exists**: when traffic is **completely unpredictable** (a brand-new product, a marketing spike), you simply cannot estimate how much capacity to provision. On-Demand lets AWS keep up with peaks, you pay per actual read/write, and you are **not throttled for under-provisioning** (though a sudden jump far above any earlier peak can still be throttled briefly). The trade-off is a higher per-request unit price.
+- **Why Provisioned + Auto Scaling is cheaper**: when traffic is **relatively stable and estimable**, you pre-buy read/write capacity units (RCU/WCU) at roughly 30% of the on-demand unit price when the capacity is fully used, then let Auto Scaling fine-tune within your min/max to both save money and avoid throttling.
+- **A simple decision rule**: cannot estimate, worried about peaks → launch on On-Demand and observe; once you have seen the traffic pattern and can estimate → switch to Provisioned to save. You can **switch modes** (provisioned to on-demand up to 4 times in 24 hours, on-demand to provisioned at any time), so the common play is "start On-Demand, move to Provisioned once stable".
 
 <Analogy title="🍜 Analogy: database billing is like a restaurant booth vs à la carte vs an auto-sizing table">
 
@@ -94,16 +94,16 @@ There are three invisible killers in network bills: **the NAT Gateway double cha
 
 Machines in a private subnet need a NAT to reach the internet. Two ways:
 
-- **NAT Gateway**: fully managed by AWS, automatically highly available, no maintenance — but it **charges both per hour and per GB processed**. At high volume, that per-GB processing fee really adds up.
+- **NAT Gateway**: fully managed by AWS, automatically highly available within one AZ, no maintenance — but it **charges both per hour and per GB processed**. At high volume, that per-GB processing fee really adds up.
 - **NAT Instance**: run your own EC2 as a NAT, with **no per-GB processing fee**, so it is cheaper per unit for small volumes or tight budgets; but you must handle its high availability, patching, and scaling yourself, and performance is capped by the instance type.
 
 The default exam answer is usually the NAT Gateway (less maintenance), but if the question stresses **"cost-sensitive, low traffic, willing to self-manage"**, the NAT Instance is the money-saving answer.
 
-### Use a VPC Endpoint to save on NAT and transfer fees
+### Use a VPC Endpoint to save the NAT processing fee
 
-This is the most commonly tested saving trick: if your machines are reaching **S3 or DynamoDB**, there is no need to detour out through NAT to the public internet — use a <Term en="VPC Endpoint" desc="An entry that lets resources inside a VPC connect privately to AWS services without going over the public internet, saving NAT and transfer fees.">VPC Endpoint</Term> to route traffic **through the AWS private backbone** straight there:
+This is the most commonly tested saving trick: if your machines are reaching **S3 or DynamoDB**, there is no need to detour through NAT — use a <Term en="VPC Endpoint" desc="An entry that lets resources inside a VPC reach AWS services without a NAT or internet gateway, saving the NAT processing fee.">VPC Endpoint</Term> to send traffic from the private subnet **straight to the service**:
 
-- **Gateway Endpoint**: dedicated to **S3 and DynamoDB**, **completely free**, and it skips the NAT processing fee and transfer fee. For heavy access to S3/DynamoDB from within a VPC, it is almost a must.
+- **Gateway Endpoint**: dedicated to **S3 and DynamoDB**, **completely free**, and it skips NAT's per-GB processing fee. For heavy access to S3/DynamoDB from within a VPC, it is almost a must.
 - **Interface Endpoint**: for other services (such as SQS, SNS), built on PrivateLink, billed per hour plus per GB, but still usually cheaper than detouring out through NAT, and more secure.
 
 ### VPN vs Direct Connect
@@ -123,7 +123,7 @@ Many people assume "all data in and out costs money", but the charging direction
 
 - **Inbound is almost free**: data flowing into AWS from outside mostly carries no transfer fee. So "uploads" are usually not the bill's pain point.
 - **Internet egress is the priciest**: data sent out of AWS to users, to another cloud, or to your data center is the biggest line item. **Put <Term en="Amazon CloudFront" desc="The AWS content delivery network (CDN) that caches content at global edge locations to answer users nearby and lower origin egress fees.">CloudFront</Term> (a CDN) in front**, caching content at edge locations to answer users nearby — it is both faster and cheaper per GB than sending straight from the origin.
-- **Cross-AZ**: traffic between two AZs in the same Region is **charged once in each direction**. Database primary/standby, or an app tier hitting a database in another AZ, piles up on every request.
+- **Cross-AZ**: traffic between two AZs in the same Region is **charged once in each direction**. A self-managed database primary/standby, or an app tier hitting a database in another AZ, piles up on every request (RDS Multi-AZ replication between primary and standby carries no transfer fee).
 - **Cross-Region**: replicating to another Region (DR, global multi-Region deployment) costs even more per GB. Not that you cannot do it, but know "this is money paid for availability", and do not accidentally route traffic to another Region.
 - **Within the same AZ, over private IP**: usually free or very low. So gathering frequently chatting components in the same AZ over a private path is the most direct saving.
 
@@ -153,9 +153,9 @@ Many people assume "all data in and out costs money", but the charging direction
 
 <Scenario title="Real scenario: your boss says 'database and network fees keep climbing, cut them'">
 
-Checking the bill you find two holes. First, the production Aurora ran all year on on-demand pricing, yet the load has been steady the whole time — that is a 60 percent discount left on the table. Second, the application in a private subnet reads and writes S3 heavily, and all that traffic detours out through the NAT Gateway, so the per-GB processing fee alone eats a large chunk.
+Checking the bill you find two holes. First, the production Aurora ran all year on on-demand pricing, yet the load has been steady the whole time — that is a big discount left on the table. Second, the application in a private subnet reads and writes S3 heavily, and all that traffic detours out through the NAT Gateway, so the per-GB processing fee alone eats a large chunk.
 
-The fix: **switch the stable Aurora to a 1-year Reserved Instance**, so the unit price drops immediately; **route the S3-bound traffic through an S3 Gateway Endpoint**, bypassing NAT with no processing fee and no transfer fee. Two cuts, and both the database and network bills drop together. Let's set up the S3 Gateway Endpoint below.
+The fix: **switch the stable Aurora to a 1-year Reserved Instance**, so the unit price drops immediately; **route the S3-bound traffic through an S3 Gateway Endpoint**, bypassing NAT and its per-GB processing fee. Two cuts, and both the database and network bills drop together. Let's set up the S3 Gateway Endpoint below.
 
 </Scenario>
 
@@ -165,8 +165,8 @@ The fix: **switch the stable Aurora to a 1-year Reserved Instance**, so the unit
 2. For service category choose **AWS services**, search and select `com.amazonaws.<region>.s3`, and confirm the type is **Gateway**.
 3. For **VPC** pick your VPC; for **Route tables** tick the one used by the private subnet (it will auto-add a route pointing to S3).
 4. For the policy, start with **Full access** to test, then tighten it once it works. Click **Create endpoint**.
-5. From an EC2 in the private subnet, fetch an S3 file via the CLI and confirm it goes through the endpoint rather than NAT (traffic no longer leaves to the public internet).
-6. Watch the NAT processing and transfer fees on the bill for a few days, and once confirmed effective, lock it in.
+5. From an EC2 in the private subnet, fetch an S3 file via the CLI and confirm it goes through the endpoint rather than NAT (the NAT traffic metrics stop rising with it).
+6. Watch the NAT processing fee on the bill for a few days, and once confirmed effective, lock it in.
 
 ```bash
 # Create a Gateway Endpoint pointing to S3 and attach it to the private subnet route table
@@ -186,11 +186,11 @@ $ aws ec2 create-vpc-endpoint \
 - **Still on on-demand for a stable load**: not buying Reserved Instances for RDS/Aurora you know will run long-term leaves a big discount on the table.
 - **Dumping everything into Aurora Serverless**: when traffic is clearly stable and predictable, Serverless can cost more than reserved/provisioned — the wrong direction.
 - **Adding read replicas carelessly**: forcing a read replica onto a write-heavy database adds a fee without speeding up queries.
-- **Detouring through NAT to reach S3/DynamoDB**: forgetting the Gateway Endpoint means paying NAT processing and transfer fees for nothing (and the endpoint is free).
+- **Detouring through NAT to reach S3/DynamoDB**: forgetting the Gateway Endpoint means paying NAT processing fees for nothing (and the endpoint is free).
 - **Ignoring cross-AZ / cross-Region traffic fees**: splitting frequently chatting components across different AZs or Regions quietly piles up transfer fees you cannot trace.
 - **Forgetting the NAT "processing fee" and "egress transfer fee" stack**: people think the undeletable part is just the fixed hourly charge, but at high volume the "per-GB processing fee" is the big one, and internet egress adds another transfer layer on top. Routing everything that can go through a Gateway Endpoint is the real saving.
 - **Mis-estimating DynamoDB provisioned capacity**: estimate too low → hit a peak and get **throttled**, with users seeing `ProvisionedThroughputExceededException` and failed requests; estimate too high → capacity sits idle and you pay for nothing. When unsure, run On-Demand for a week or two to learn the traffic pattern, then switch to Provisioned with Auto Scaling min/max set.
-- **Aurora Serverless cold-start and cost blind spots**: v2 can shrink small (0.5 ACU), but the **minimum is not zero**, so leaving it up for long stretches still carries a floor cost; waking it up from near-idle to scale also has a brief scale-up delay. The bigger trap is "using Serverless while the load is actually near-full all the time" — the higher unit price makes the monthly total exceed a reservation. Do not equate "saving money" with "mindlessly using Serverless".
+- **Aurora Serverless cold-start and cost blind spots**: v2 pauses automatically when idle only if the **minimum capacity is set to 0 ACUs** (while paused, only storage is billed); with a minimum of 0.5 ACU or more, leaving it up for long stretches still carries a floor cost; waking it from a pause also has a brief resume delay. The bigger trap is "using Serverless while the load is actually near-full all the time" — the higher unit price makes the monthly total exceed a reservation. Do not equate "saving money" with "mindlessly using Serverless".
 - **Treating cross-Region replication as free insurance**: DR, Global Tables, and cross-Region snapshot copies all keep generating cross-Region transfer fees. Fine to do, but be clear this is a bill paid for availability — do not leave it running unconsciously.
 :::
 

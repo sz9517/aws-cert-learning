@@ -132,7 +132,7 @@ The core trade-off is "**save money**" versus "**save worry and avoid throttling
 - **Provisioned benefits**: when traffic is stable the **unit cost is clearly lower**, and with Auto Scaling it tracks traffic up and down. **Downsides**: guess the capacity wrong and you get **throttled** (bought too little) or **waste money** (bought too much); Auto Scaling also reacts with a delay, so a millisecond-level burst may outrun it and still get blocked.
 - **On-Demand benefits**: **zero capacity planning, absorbs instant spikes, and never throttles you for a bad estimate**, which is safest at launch, when traffic is unpredictable, or when spikes are extreme. **Downsides**: at the same traffic the **unit cost is higher**, so for steady long-term traffic it means overpaying.
 
-**How to choose**: at launch with unknown volume, or when traffic is a roller coaster, start on On-Demand to kill the risk; after running long enough to learn the traffic, if it is stable, switch to Provisioned + Auto Scaling to save cost. The two modes are interchangeable (you can switch once every 24 hours).
+**How to choose**: at launch with unknown volume, or when traffic is a roller coaster, start on On-Demand to kill the risk; after running long enough to learn the traffic, if it is stable, switch to Provisioned + Auto Scaling to save cost. The two modes are interchangeable (on-demand back to provisioned at any time; provisioned to on-demand up to 4 times in 24 hours, where older material says once).
 :::
 
 ### How RCU / WCU are calculated (tested)
@@ -156,7 +156,7 @@ Each 6 KB item **rounds up** to a multiple of 4 KB -> 8 KB = two 4 KB blocks = 2
 DynamoDB replicates your data across multiple facilities. Reading right after a write gives you two choices:
 
 - **Eventually consistent read (default)**: May read a **slightly stale** replica (usually synced within a second). **Half the cost, lowest latency.**
-- **Strongly consistent read**: Guarantees you read the **most recent write**. Costs twice as much as eventually consistent (1 RCU reads only 4 KB), latency is slightly higher, it **cannot cross Regions**, and **GSIs do not support it**.
+- **Strongly consistent read**: Guarantees you read the **most recent write**. Costs twice as much as eventually consistent (1 RCU reads only 4 KB), latency is slightly higher, it **does not cross Regions by default** (a global table needs multi-Region strong consistency, MRSC, for that), and **GSIs do not support it**.
 
 :::info[🔑 An easy-to-confuse difference]
 The default is **eventually consistent**. For strong consistency you must explicitly set `ConsistentRead=true` on the call. If a question says "**needs to read the correct value immediately after writing**" (such as verifying a balance right after a write) -> use a **strongly consistent read**; if it says "**can tolerate briefly stale data and wants to save cost**" -> eventually consistent is fine. Remember a **GSI is always eventually consistent only**.
@@ -214,13 +214,13 @@ Use `UpdateItem` with `ADD` / `SET x = x + :n` to do an **atomic increment/decre
 $ aws dynamodb update-item \
     --table-name Articles \
     --key '{"articleId": {"S": "a-1"}}' \
-    --update-expression "SET views = views + :inc" \
+    --update-expression "SET viewCount = viewCount + :inc" \
     --expression-attribute-values '{":inc": {"N": "1"}}'
 ```
 
 ### Optimistic locking
 
-Store a "version number" attribute on each item. On update, use a **conditional write** to check "is the version still the one I read?"; if yes, write and bump the version by 1. If someone else changed it in between (version differs), the condition fails, so you reread and retry. The SDK's `DynamoDBMapper` / `@DynamoDbVersionAttribute` can do this for you automatically. Good for scenarios where "no update may be silently overwritten" (such as inventory or balances).
+Store a "version number" attribute on each item. On update, use a **conditional write** to check "is the version still the one I read?"; if yes, write and bump the version by 1. If someone else changed it in between (version differs), the condition fails, so you reread and retry. The DynamoDB Enhanced Client in the AWS SDK for Java 2.x (`@DynamoDbVersionAttribute`) can do this for you automatically (the old 1.x SDK used `DynamoDBMapper` and is no longer supported). Good for scenarios where "no update may be silently overwritten" (such as inventory or balances).
 
 :::info[🔑 Atomic counter vs optimistic locking]
 An **atomic counter** tolerates occasional imprecision and is about high concurrency without blocking (view counts); **optimistic locking** demands that **no update is ever lost**, preferring to fail and retry (inventory deduction, account balance). Picking the wrong one loses marks.
@@ -266,7 +266,7 @@ Seeing fewer rows than expected and assuming "that is all the data" when in fact
 - **`BatchGetItem`**: Read many items at once (up to 100 items / 16 MB).
 - **`BatchWriteItem`**: Write / delete many items at once (up to 25 items / 16 MB), **no updates and no conditions**.
 
-Batch operations are **not transactions**. Some items can fail; the failed ones land in the response's **`UnprocessedItems`**, and **you must back off and resend** those unprocessed items yourself.
+Batch operations are **not transactions**. Some items can fail; the failed ones land in the response's **`UnprocessedItems`** (`UnprocessedKeys` for `BatchGetItem`), and **you must back off and resend** those unprocessed items yourself.
 
 ### Transactions
 

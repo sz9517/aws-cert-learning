@@ -39,9 +39,9 @@ That is like cramming out-of-season clothes, old textbooks, and keepsakes all in
 | **S3 One Zone-IA** | Re-creatable, non-critical, occasional access | Instant | Even cheaper (about 20% off Standard-IA) | 30 days | Yes |
 | **S3 Glacier Instant Retrieval** | Archived but occasionally needed "instantly" | Instant (milliseconds) | Very cheap | 90 days | Yes |
 | **S3 Glacier Flexible Retrieval** | Archived, can wait minutes to hours | Minutes to hours | Even cheaper | 90 days | Yes |
-| **S3 Glacier Deep Archive** | Long-term archive, almost never retrieved | Hours (within 12 hours) | **Cheapest** | 180 days | Yes (slowest, most frugal) |
+| **S3 Glacier Deep Archive** | Long-term archive, almost never retrieved | Hours (standard retrieval within 12 hours) | **Cheapest** | 180 days | Yes (slowest, most frugal) |
 
-A few key ideas:
+A few key ideas (there is also S3 Express One Zone, built for very low latency rather than hot/cold tiering, which this page leaves out):
 
 - The logic of the <Term en="Infrequent Access" desc="Means not often accessed; S3's IA classes have cheaper storage cost but charge a retrieval fee each time you fetch.">IA (Infrequent Access)</Term> classes is "**cheap to store, but charged to retrieve**" — good for data touched only occasionally; if you actually read it often, the retrieval fee eats back the storage savings.
 - <Term en="One Zone" desc="Data lives in a single Availability Zone (AZ); cheaper than spanning three AZs, but data can be lost if that one AZ goes down.">One Zone-IA</Term> is cheaper than Standard-IA, at the cost of keeping data in **a single Availability Zone (AZ)**, unlike other classes that span three AZs. If that AZ has a disaster the data can be lost, so only put "**re-creatable, non-critical**" data there (such as thumbnails or temporary transcoding results).
@@ -53,12 +53,12 @@ A few key ideas:
 Where to put a given file comes down to one question: **"How often is this data touched, and how long can I wait when I retrieve it?"** Below, each of the seven classes is broken into "why it exists / when to pick it / downsides and when not to", so you can match your data to a class.
 
 - **S3 Standard — why it exists**: the simplest one; always fastest, no retrieval fee, no minimum days. **When to pick**: hot data read and written daily, or whose access pattern changes often (homepage images, in-progress project files). **Downsides / when not to**: the highest per-GB storage fee; keeping data touched only a few times a year here is just burning money.
-- **S3 Intelligent-Tiering — why it exists**: it solves the problem of "**I genuinely do not know whether this data will be hot or cold**" by letting S3 move tiers automatically based on actual access. **When to pick**: access frequency is unknown, irregular, or changes over time, and you do not want to manage it by hand. **Downsides / when not to**: each object pays a small **monitoring fee**, so when you have an enormous number of extremely tiny objects (tens of millions of a few-KB thumbnails), the monitoring fee can exceed the savings; a fixed class is then cheaper.
-- **S3 Standard-IA — why it exists**: gives data that is "**read only occasionally, but must be fetched instantly when read, and cannot be lost**" an option cheaper than Standard. **When to pick**: data read a few times a month, durable backups that must span three AZs. **Downsides / when not to**: it has a **retrieval fee**, a **30-day minimum storage**, and a **128 KB minimum billable size**; not worth it for data read often, or objects too small or too short-lived.
+- **S3 Intelligent-Tiering — why it exists**: it solves the problem of "**I genuinely do not know whether this data will be hot or cold**" by letting S3 move tiers automatically based on actual access. **When to pick**: access frequency is unknown, irregular, or changes over time, and you do not want to manage it by hand. **Downsides / when not to**: each object of 128 KB or more pays a small **monitoring fee**; objects under 128 KB (such as few-KB thumbnails) pay no monitoring fee but are **never auto-tiered** and are always billed at the hot-tier rate. So when you have an enormous number of extremely tiny objects, it saves almost nothing, and a fixed class is simpler.
+- **S3 Standard-IA — why it exists**: gives data that is "**read only occasionally, but must be fetched instantly when read, and cannot be lost**" an option cheaper than Standard. **When to pick**: data read about once a month or less, durable backups that must span three AZs. **Downsides / when not to**: it has a **retrieval fee**, a **30-day minimum storage**, and a **128 KB minimum billable size**; not worth it for data read often, or objects too small or too short-lived.
 - **S3 One Zone-IA — why it exists**: shaves another cut off Standard-IA (about 20% off), at the cost of storing in **a single AZ**. **When to pick**: data that is "**re-creatable if lost**" and non-critical (thumbnails, transcoding intermediates, re-runnable analytics output). **Downsides / when not to**: if that AZ has a disaster the data is gone, so **never put any critical or hard-to-recreate data here**.
 - **S3 Glacier Instant Retrieval — why it exists**: archive-level price while keeping "**fetch in milliseconds**" instant retrieval. **When to pick**: data touched maybe once a quarter but must be viewable immediately when it is (medical images, compliance reports). **Downsides / when not to**: it has a retrieval fee and a **90-day minimum storage**; do not put frequently read data here.
 - **S3 Glacier Flexible Retrieval — why it exists**: cheaper still, at the cost of **retrieval taking minutes to hours**. **When to pick**: rarely retrieved archives where you can wait when you do (old project assets, backups). **Downsides / when not to**: unsuitable when you need it "instantly" (that is Instant Retrieval).
-- **S3 Glacier Deep Archive — why it exists**: the **cheapest of all** archives, for data that "regulations make you keep for years but you will almost never dig out". **When to pick**: 7-to-10-year compliance retention, long-term cold backups. **Downsides / when not to**: retrieval takes **several hours** (up to 12) and it has a **180-day minimum storage**; never put data here that you might need within a day.
+- **S3 Glacier Deep Archive — why it exists**: the **cheapest of all** archives, for data that "regulations make you keep for years but you will almost never dig out". **When to pick**: 7-to-10-year compliance retention, long-term cold backups. **Downsides / when not to**: retrieval takes **several hours** (standard within 12 hours; Bulk, the cheapest, within 48) and it has a **180-day minimum storage**; never put data here that you might need in under 12 hours.
 
 :::info[🔑 One-line decision: ask "how long can I wait" before "how often do I read"]
 Only Standard / Intelligent-Tiering / Standard-IA / One Zone-IA / Glacier **Instant** Retrieval give you data **instantly (milliseconds to seconds)**; consider Glacier Flexible only if you **can wait minutes to hours**; use Deep Archive only if you **can wait several hours and almost never retrieve**. Use "retrieval wait tolerance" to cut half the options first, then use "how often you read" to pick the cheapest of the rest — and you will not choose wrong.
@@ -67,7 +67,7 @@ Only Standard / Intelligent-Tiering / Standard-IA / One Zone-IA / Glacier **Inst
 <Analogy title="🏢 Analogy: downtown storefront vs suburban warehouse vs deep vault">
 
 - **S3 Standard = prime downtown storefront**: grab it instantly, but the rent per square meter is highest, so only stock what sells every day.
-- **Standard-IA / One Zone-IA = suburban self-storage**: much cheaper rent, and you can still drive over to pick things up the same day, but "each trip to fetch goods costs a handling fee" (retrieval fee). One Zone means "rent only one warehouse, no copy in another region" — even cheaper, but if that warehouse burns down it is gone.
+- **Standard-IA / One Zone-IA = suburban self-storage**: much cheaper rent, and you can still drive over to pick things up the same day, but "each trip to fetch goods costs a handling fee" (retrieval fee). One Zone means "rent only one warehouse, no copy in another zone" — even cheaper, but if that warehouse burns down it is gone.
 - **Glacier Instant = a vault in the building next door**: just as cheap, visited only occasionally, but reachable and fast.
 - **Glacier Flexible = a vault that needs an appointment**: you phone ahead, and minutes to hours later they bring the box to the door.
 - **Glacier Deep Archive = an underground vault in a remote mountain**: the lowest rent of all, but retrieval must be scheduled and takes half a day to arrive — ideal for receipts the law makes you keep for seven years yet you will almost never dig out.
@@ -88,7 +88,7 @@ Matching the keyword straight to a class is nearly free points:
 - Question mentions **"long-term archive", "almost never retrieved", "regulations require keeping for many years", "lowest cost"** → **Glacier Deep Archive**
 - Question mentions **"archived but occasionally needed instantly (milliseconds)"** → **Glacier Instant Retrieval**
 - Question mentions **"re-creatable / non-critical data", "want to save money and can accept a single AZ"** → **One Zone-IA**
-- Question mentions **"occasional access, but needed instantly, data must be durable across regions"** → **Standard-IA**
+- Question mentions **"occasional access, but needed instantly, data must be durable across AZs"** → **Standard-IA**
 - Question mentions **"automatically move old data to a cheaper class / auto-delete"** → **Lifecycle policy**
 :::
 
@@ -104,7 +104,7 @@ You would not want to manually watch "which files should be downgraded" every da
 If the bucket has <Term en="Versioning" desc="S3's versioning feature; once enabled, every overwrite or delete keeps the old version, preventing accidental loss.">versioning</Term> enabled, every overwrite keeps an old version, which piles up and costs more. Lifecycle can set rules for **noncurrent versions**, for example "delete old versions automatically 30 days after they become noncurrent", clearing out historical baggage automatically.
 
 :::tip[💡 Exam key point]
-Lifecycle transitions can **only downgrade toward colder, cheaper classes** (for example Standard → IA → Glacier); you cannot use it to "auto-promote" Glacier data back to Standard. To make a Glacier object instantly readable again, you must run a manual **restore**. Also, moving very small objects into IA / Glacier is not always worth it, because of the minimum billable size and the minimum storage days.
+Lifecycle transitions can **only downgrade toward colder, cheaper classes** (for example Standard → IA → Glacier); you cannot use it to "auto-promote" Glacier data back to Standard. To make a Glacier Flexible / Deep Archive object instantly readable again, you must run a manual **restore**. Also, moving very small objects into IA / Glacier is not always worth it, because of the minimum billable size and the minimum storage days.
 :::
 
 ## Lifecycle diagram
@@ -112,7 +112,7 @@ Lifecycle transitions can **only downgrade toward colder, cheaper classes** (for
 <div className="flow">
   <div className="flow-node">Object just created: S3 Standard (hot)</div>
   <div className="flow-arrow">→</div>
-  <div className="flow-node">Untouched 30 days → Standard-IA</div>
+  <div className="flow-node">30 days after creation → Standard-IA</div>
   <div className="flow-arrow">→</div>
   <div className="flow-node">90 days → Glacier Flexible (archive)</div>
   <div className="flow-arrow">→</div>
@@ -141,7 +141,7 @@ The fix: **set one Lifecycle policy** — objects go to Standard-IA after 30 day
 4. Tick **Transition current versions of objects between storage classes** and add two steps: `30 days → Standard-IA` and `90 days → Glacier Flexible Retrieval`.
 5. Tick **Expire current versions of objects** and set the days to `2555` (auto-delete after about 7 years).
 6. If the bucket has versioning on, also tick **Permanently delete noncurrent versions** and set the days to `30` to clear old versions.
-7. After creating it, click any old object in the object list to see its **storage class** change automatically over time.
+7. After creating it, click any old object in the object list to see its **storage class** change automatically over time (objects smaller than 128 KB are not transitioned by default).
 
 You can also apply the whole rule at once with the CLI (write the console steps above as one JSON file):
 
@@ -175,11 +175,11 @@ $ aws s3api get-bucket-lifecycle-configuration \
     --bucket your-bucket-name
 ```
 
-**Expected result**: when the `put` command succeeds it **prints no output** (no error means success); the `get` command then prints back exactly the `Rules` you just set (including the two `STANDARD_IA` and `GLACIER` transitions and the expiration days). The rule **does not move existing objects immediately** — S3 evaluates in a daily batch based on UTC, and an object is only transitioned on the day (the day after) its "age" actually reaches the configured days, so if you check an object's storage class the same day it is **still the original one**, which is normal, not a sign the setup failed.
+**Expected result**: when the `put` command succeeds it prints only `"TransitionDefaultMinimumObjectSize": "all_storage_classes_128K"` (the default that keeps objects under 128 KB from being transitioned; an older CLI prints nothing, and no error means success); the `get` command then prints back exactly the `Rules` you just set (including the two `STANDARD_IA` and `GLACIER` transitions and the expiration days). The rule **does not move existing objects immediately** — S3 evaluates in a daily batch based on UTC, and an object is only transitioned on the day (the day after) its "age" actually reaches the configured days, so if you check an object's storage class the same day it is **still the original one**, which is normal, not a sign the setup failed.
 
 <Cost>
 
-**Storage cost**: Standard is most expensive, dropping all the way down through IA, Glacier, and Deep Archive, whose per-GB price can be a fraction of Standard. But the price of saving on storage is: **IA / Glacier classes have minimum storage days (30 / 90 / 180) and retrieval fees**, so dumping "frequently read" or "soon deleted" data into them makes retrieval fees and minimum days cost more instead. **Intelligent-Tiering** has no retrieval fee, but each object pays a small monitoring fee, so watch out when you have an enormous number of tiny objects. When done practicing, clean up the test bucket and objects to avoid being locked into billing by the minimum storage days.
+**Storage cost**: Standard is most expensive, dropping all the way down through IA, Glacier, and Deep Archive, whose per-GB price can be a fraction of Standard. But the price of saving on storage is: **IA / Glacier classes have minimum storage days (30 / 90 / 180) and retrieval fees**, so dumping "frequently read" or "soon deleted" data into them makes retrieval fees and minimum days cost more instead. **Intelligent-Tiering** has no retrieval fee, but each object of 128 KB or more pays a small monitoring fee; smaller objects pay none and are not auto-tiered. When done practicing, clean up the test bucket and objects to avoid being locked into billing by the minimum storage days.
 
 </Cost>
 
@@ -187,7 +187,7 @@ $ aws s3api get-bucket-lifecycle-configuration \
 - **Dumping frequently read data into IA / Glacier**: storage got cheaper, but every retrieval charges a fee; the more you read, the more it costs — not worth it.
 - **Ignoring minimum storage days**: putting data that "changes or is deleted within days" into Standard-IA (30-day minimum) or Glacier (90 / 180 days) bills by the minimum days, meaning you overpay.
 - **Putting critical data in One Zone-IA**: it stores in a single AZ, and if that zone has a disaster the data is lost; only store "re-creatable if lost" data there.
-- **Assuming Lifecycle can auto-promote Glacier back to Standard**: transitions only downgrade toward colder; to read Glacier data you must restore it manually and wait for the retrieval time.
+- **Assuming Lifecycle can auto-promote Glacier back to Standard**: transitions only downgrade toward colder; to read Glacier Flexible / Deep Archive data you must restore it manually and wait for the retrieval time.
 - **Enabling versioning but never clearing old versions**: old versions keep piling up and taking space; remember to set an expiration-delete Lifecycle rule for noncurrent versions.
 :::
 
@@ -195,10 +195,10 @@ $ aws s3api get-bucket-lifecycle-configuration \
 These few bite your bill, or leave you unable to get data back, and both the exam and real life love to test them:
 
 - **Putting "frequently accessed" data in IA and assuming you saved**: IA's storage fee is cheaper, but **every retrieval charges a fee**. A file actually read daily, placed in Standard-IA, racks up retrieval fees that often **cost more than just using Standard** — you save on storage and lose on retrieval, a net loss. The rule is simple: **consider IA only for data read less than once or twice a month**.
-- **Glacier retrieval takes time and charges a separate retrieval fee**: Glacier is not "click and see it". **Flexible takes minutes to hours, Deep Archive takes several hours (up to 12)**, and each retrieval is **billed a retrieval fee** (the more urgent, the pricier). Only **Glacier Instant Retrieval** fetches "instantly (milliseconds)". Dump data you "might need to pull up on short notice" into Deep Archive, and when you actually need it you can only wait half a day.
+- **Glacier retrieval takes time and charges a separate retrieval fee**: Glacier is not "click and see it". **Flexible takes minutes to hours, Deep Archive takes several hours (standard within 12, Bulk within 48)**, and a retrieval is normally **billed a retrieval fee** (the more urgent, the pricier; only Bulk retrieval from Flexible is free). Only **Glacier Instant Retrieval** fetches "instantly (milliseconds)". Dump data you "might need to pull up on short notice" into Deep Archive, and when you actually need it you can only wait half a day.
 - **Ignoring "minimum storage days" and "minimum billable size"**: **Standard-IA / One Zone-IA minimum 30 days, Glacier Instant / Flexible minimum 90 days, Deep Archive minimum 180 days**; delete before that and you are still **billed for the minimum days**. Also IA classes have a **128 KB minimum billable size**, so objects smaller than that are **billed as 128 KB**. So data that "changes or is deleted within days", or "piles of a-few-KB tiny files", costs more in IA / Glacier instead.
 - **Putting critical data in One Zone-IA (single-AZ risk)**: it stores in **a single Availability Zone (AZ)**, unlike other classes that span three AZs. If that data center has a disaster, the data is **really gone**. Only store "re-creatable if lost" data (thumbnails, transcoding intermediates); **never put critical or hard-to-recreate data here**.
-- **Assuming Lifecycle can "auto-promote" Glacier back to Standard**: Lifecycle transitions **only move toward colder, cheaper classes**. To read a Glacier object back, you must **run a manual restore**, wait the retrieval time, and pay the retrieval fee — there is no such thing as "auto-thaw back to the hot tier".
+- **Assuming Lifecycle can "auto-promote" Glacier back to Standard**: Lifecycle transitions **only move toward colder, cheaper classes**. To read a Glacier Flexible / Deep Archive object back, you must **run a manual restore**, wait the retrieval time, and pay the retrieval fee — there is no such thing as "auto-thaw back to the hot tier".
 :::
 
 <Refs title="📚 Official docs & further reading">

@@ -108,7 +108,7 @@ title: 雲端技術與服務（Cloud Technology & Services）
 | **<Term en="AWS Storage Gateway" desc="把地端環境與 AWS 雲端儲存接起來的混合儲存服務。">Storage Gateway</Term>** | 橋接地端機房與雲端儲存的「混合儲存」閘道 |
 
 :::info[🔑 一個容易混的差異]
-**EBS 一次只黏一台 EC2（像外接硬碟）；EFS 可以多台同時掛載共享（像網路磁碟機）。** S3 則是放整包檔案的物件倉庫，不是掛在機器上的硬碟。
+**EBS 通常一次只黏一台 EC2（像外接硬碟）；EFS 可以多台同時掛載共享（像網路磁碟機）。** S3 則是放整包檔案的物件倉庫，不是掛在機器上的硬碟。
 
 何時選哪個：**單台 EC2 的系統碟／資料庫碟 → EBS**；**多台伺服器要共用同一份檔案 → EFS**；**放圖片、備份、網站靜態檔、整包物件 → S3**。
 :::
@@ -140,7 +140,7 @@ title: 雲端技術與服務（Cloud Technology & Services）
 | --- | --- |
 | **<Term en="AWS CloudFormation" desc="用程式碼範本定義並自動建立整套 AWS 資源的 IaC 服務。">CloudFormation</Term>** | 用一份範本（程式碼）一鍵建立整套資源（IaC） |
 | **<Term en="Amazon CloudWatch" desc="收集指標、日誌並觸發告警的監控服務。">CloudWatch</Term>** | 系統的「儀表板」：看指標、日誌、設定告警 |
-| **<Term en="AWS CloudTrail" desc="記錄帳號內所有 API 操作的稽核日誌。">CloudTrail</Term>** | 「行車記錄器」：記錄誰在何時做了什麼操作 |
+| **<Term en="AWS CloudTrail" desc="記錄帳號內 API 操作的稽核日誌。">CloudTrail</Term>** | 「行車記錄器」：記錄誰在何時做了什麼操作 |
 
 :::info[🔍 CloudWatch 與 CloudTrail 別搞反]
 **CloudWatch 看「系統表現好不好」（指標、日誌）；CloudTrail 看「誰做了什麼操作」（稽核）。** 一個像儀表板，一個像行車記錄器。
@@ -150,7 +150,7 @@ title: 雲端技術與服務（Cloud Technology & Services）
 
 | 服務 | 一句用途 |
 | --- | --- |
-| **<Term en="Simple Queue Service" desc="訊息佇列服務，讓系統之間解耦、緩衝流量。">SQS</Term>** | 訊息佇列：把工作先排進隊伍，削峰、解耦，一則訊息被處理一次 |
+| **<Term en="Simple Queue Service" desc="訊息佇列服務，讓系統之間解耦、緩衝流量。">SQS</Term>** | 訊息佇列：把工作先排進隊伍，削峰、解耦，一則訊息由一個消費者處理 |
 | **<Term en="Simple Notification Service" desc="發布／訂閱的推播服務，一對多送出通知。">SNS</Term>** | 發布／訂閱：一則訊息一對多推播給多個訂閱者（Email、簡訊、其他服務） |
 | **<Term en="Amazon EventBridge" desc="事件匯流排，依規則把事件路由到不同目標。">EventBridge</Term>** | 事件匯流排：依規則把事件自動路由到對應的目標服務 |
 
@@ -158,21 +158,21 @@ title: 雲端技術與服務（Cloud Technology & Services）
 
 | 服務 | 一句用途 |
 | --- | --- |
-| **<Term en="Amazon SageMaker" desc="建置、訓練、部署機器學習模型的一站式託管平台。">SageMaker</Term>** | 一站式平台：建置、訓練、部署自己的機器學習模型 |
+| **<Term en="Amazon SageMaker AI" desc="建置、訓練、部署機器學習模型的一站式託管平台。">SageMaker AI</Term>**（原名 SageMaker） | 一站式平台：建置、訓練、部署自己的機器學習模型 |
 | **<Term en="Amazon Bedrock" desc="透過 API 使用各家基礎模型（FM）打造生成式 AI 應用的託管服務。">Bedrock</Term>** | 用 API 呼叫各種基礎模型（FM），快速打造生成式 AI 應用 |
-| **<Term en="Amazon Q" desc="AWS 的生成式 AI 助理，可協助開發與商務問答。">Amazon Q</Term>** | AWS 的生成式 AI 助理（協助寫程式、查資料、問答） |
+| **<Term en="Amazon Q" desc="AWS 的生成式 AI 助理，可協助開發與商務問答。">Amazon Q</Term>** | AWS 的生成式 AI 助理（在主控台查資料、問答）；寫程式用的 Q Developer 已停止新註冊、由 **Kiro** 接手，企業版 Q Business 也不再開放新客戶 |
 | **<Term en="Amazon Rekognition" desc="影像與影片分析服務，可辨識人臉、物件與場景。">Rekognition</Term>** | 影像／影片分析：人臉、物件、場景辨識 |
 
 ### 📦 遷移與傳輸（Migration）：把既有資料與系統搬上雲
 
 | 服務 | 一句用途 |
 | --- | --- |
-| **<Term en="AWS Snow Family" desc="用實體裝置把大量資料離線寄送搬上雲的服務。">Snow 家族</Term>** | 頻寬不足時，用實體裝置把 PB 等級資料「寄」上雲（如 Snowball） |
+| **<Term en="AWS Snow Family" desc="用實體裝置把大量資料離線寄送搬上雲的服務。">Snow 家族</Term>** | 頻寬不足時，用實體裝置把 PB 等級資料「寄」上雲（如 Snowball）；2025-11-07 起不再開放新客戶，新專案改用 DataSync 或 **Data Transfer Terminal**（自帶儲存裝置到 AWS 據點上傳） |
 | **<Term en="AWS DataSync" desc="線上大量、自動把檔案同步到 AWS 的服務。">DataSync</Term>** | 走網路大量、自動地把檔案同步搬到 AWS |
 | **<Term en="AWS Database Migration Service" desc="把資料庫遷移到 AWS 的服務，支援異質遷移。">DMS</Term>** | 資料庫遷移服務，連不同引擎的異質遷移都能做 |
 
 :::info[🔑 SQS 與 SNS 別搞混]
-**SQS 是「佇列」——訊息先排隊、被某個消費者取走處理一次（一對一、解耦緩衝）；SNS 是「廣播」——同一則訊息一對多推播給所有訂閱者。** 面試與考試最愛考這個差異。
+**SQS 是「佇列」——訊息先排隊、被某個消費者取走處理（一對一、解耦緩衝）；SNS 是「廣播」——同一則訊息一對多推播給所有訂閱者。** 面試與考試最愛考這個差異。
 :::
 
 ## 四、技術支援與學習資源

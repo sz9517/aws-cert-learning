@@ -5,7 +5,7 @@ title: Testing and AI-Assisted Testing (New in C03)
 
 # Testing and AI-Assisted Testing: Catch Bugs Before Launch, and Let AI Help Write Tests
 
-> This article takes a "developer's point of view" on the testing topics in DVA-C03 Domain 3: why you test, which layers testing comes in (unit vs integration), how to mock AWS services with **moto**, how to run Lambda on your own machine with **SAM local**, how to run tests in CI, and finally the brand-new **"AI-assisted testing"** added in C03 — using **Amazon Q Developer** to auto-generate unit tests, regression tests, and edge cases. The exam asks you "which testing layer fits this scenario" and "how do I test AWS interactions cheaply" — exactly what this article makes clear.
+> This article takes a "developer's point of view" on the testing topics in DVA-C03 Domain 3: why you test, which layers testing comes in (unit vs integration), how to mock AWS services with **moto**, how to run Lambda on your own machine with **SAM local**, how to run tests in CI, and finally the brand-new **"AI-assisted testing"** added in C03 — using **Kiro** to auto-generate unit tests, regression tests, and edge cases, and where to keep the gates once AI tools join your CI/CD. The exam asks you "which testing layer fits this scenario" and "how do I test AWS interactions cheaply" — exactly what this article makes clear.
 
 <Vocab title="📌 Terms you will see in this article (clear even if this is all new)">
 
@@ -110,7 +110,7 @@ The <Term en="AWS SAM CLI" desc="The command-line tool for the AWS Serverless Ap
 - **`sam local start-api`**: start a simulated API Gateway locally at `http://127.0.0.1:3000`, then hit it with a browser or curl as if calling it in the cloud.
 
 ```bash
-# Run the Lambda once locally with a sample event (no cloud)
+# Run the Lambda once locally with a sample event (no deployment; AWS services the function calls are still real)
 sam local invoke OrderFunction --event events/order.json
 
 # Start a simulated API locally, then curl http://127.0.0.1:3000/orders
@@ -119,7 +119,7 @@ sam local start-api
 
 :::tip[💡 SAM local vs moto, how to tell them apart?]
 - **moto**: inside your **test code** it fakes the AWS API responses, testing "your function logic plus whether it calls the AWS SDK correctly." Used for unit tests.
-- **SAM local**: actually runs a **Lambda-like execution environment on your machine** (Docker), testing **deployment-level** things like packaging, handler configuration, event format, and API routing. Closer to an integration test, but still on your machine and free of cloud cost.
+- **SAM local**: actually runs a **Lambda-like execution environment on your machine** (Docker), testing **deployment-level** things like packaging, handler configuration, event format, and API routing. Closer to an integration test, but Lambda and the API run on your machine, with nothing to deploy.
 :::
 
 ## Testing layer four: running tests in CI (let the machine be the gatekeeper)
@@ -146,29 +146,44 @@ phases:
 A beautifully written test suite that just sits in the repo and no one runs is as good as nonexistent. The point of CI is to turn it into a **mandatory gate before deployment**: only a green light lets the change move forward. The exam often steers "how do I make sure bad code is never deployed" toward "run automated tests in the build/test stage of the pipeline."
 :::
 
-## 🤖 New in C03: AI-assisted testing (Amazon Q Developer)
+## 🤖 New in C03: AI-assisted testing (Kiro, skill 3.2.5)
 
-This is the **biggest new topic in DVA-C03 relative to C02**: bringing an AI coding assistant like **<Term en="Amazon Q Developer" desc="AWS's AI coding assistant; it can generate code, unit tests, find bugs, and explain code inside the IDE, and fit into the dev/CI workflow.">Amazon Q Developer</Term>** into your testing workflow. The exam asks "which testing tasks can AI help with" and "what do you watch out for in AI-generated tests."
+This is a **topic that DVA-C03 adds relative to C02**, and it maps to skill **3.2.5** in the exam guide: using AI tools to generate tests and automate testing. The idea is to bring an AI development tool like **<Term en="Kiro" desc="AWS's AI development environment, available as an IDE and a CLI; it can generate code and unit tests, find bugs, and explain code.">Kiro</Term>** into your testing workflow (its predecessor is Amazon Q Developer, whose IDE plugins and subscriptions end on 2027-04-30). The exam asks "which testing tasks can AI help with" and "what do you watch out for in AI-generated tests."
 
 A few things AI-assisted testing can help with:
 
 | What AI can help with | How you use it | What the developer gets |
 | --- | --- | --- |
-| **Auto-generate unit tests** | Select a function and ask Q Developer "write pytest unit tests for this function" | A batch of test scaffolding in seconds, saving hand-written time |
+| **Auto-generate unit tests** | Select a function and ask Kiro "write pytest unit tests for this function" | A batch of test scaffolding in seconds, saving hand-written time |
 | **Find edge cases** | Ask AI "list this function's likely edge and exception inputs and write matching tests" | Fills in cases you missed, such as empty, negative, or very long inputs |
 | **Generate regression tests** | After a change, ask AI "add regression tests for this change" | Locks in existing behavior, stops a fix to A from breaking B |
+| **Keep tests in step with the code** | Set up a hook in Kiro: when you save a file, ask the AI whether the matching tests need to change too | When the code changes, the tests are not left behind |
 | **Automate in CI/CD** | Fold the AI-generated tests into `pytest`, run automatically by CodeBuild/pipeline each time | AI-generated tests are treated the same as hand-written ones at the gate |
 
 <Analogy title="🏢 Analogy: AI-assisted testing is like a very eager intern">
 
-Amazon Q Developer is like an **intern who types fast and never tires**: you say "write a batch of tests for this function and consider the weird inputs too," and in seconds you get a stack of drafts. But the intern **does not understand your business rules** — they do not know that "the amount must never go negative when the discount code is empty" is your company's ironclad rule. So when the drafts come back, **the senior you must review every one**: does this test really verify the important thing? Is the assertion correct? Do not ship the intern's drafts as finished work.
+Kiro is like an **intern who types fast and never tires**: you say "write a batch of tests for this function and consider the weird inputs too," and in seconds you get a stack of drafts. But the intern **does not understand your business rules** — they do not know that "the amount must never go negative when the discount code is empty" is your company's ironclad rule. So when the drafts come back, **the senior you must review every one**: does this test really verify the important thing? Is the assertion correct? Do not ship the intern's drafts as finished work.
 
 </Analogy>
 
 :::tip[💡 Exam focus: how AI-assisted testing is tested]
-- When you see **"how do I speed up writing unit tests / find unexpected edge cases / generate regression tests"** - think **Amazon Q Developer** (generate tests inside the IDE).
+- When you see **"how do I speed up writing unit tests / find unexpected edge cases / generate regression tests"** - think **Kiro** (generate tests in the IDE or the CLI).
 - AI-generated tests still must be **folded into your existing test framework (pytest, etc.) and run automatically in CI/CD** - not just run once.
 - Core idea: AI **speeds up** output but does **not replace** the developer's judgment - generated tests must be **reviewed by a human** to confirm they really verify the correct behavior.
+:::
+
+## 🤖 New in C03: AI tools in CI/CD (skill 3.3.9)
+
+Once your tests are in the pipeline, AI tools can help at three more points: **approvals, provisioning, and validation**. All three follow one principle: **AI supplies drafts and evidence; fixed rules or people let the change through**.
+
+| Point | What AI can help with | Where the gate is |
+| --- | --- | --- |
+| **Approvals** | Summarize the change, the test results, and the risks; low-risk changes can pass automatically under rules you set | High-risk changes stop at a **manual approval action** in CodePipeline, where a person approves or rejects |
+| **Provisioning** | Draft or change SAM, CDK, and CloudFormation templates from your requirements | Use a **change set** first to see which resources will be added, modified, or deleted, then execute it |
+| **Validation** | Compare logs and metrics after the deployment and point out what looks unusual | A CloudWatch alarm makes CodeDeploy **roll back automatically**, without waiting for the AI's conclusion |
+
+:::warning[🚑 Do not let the AI approve itself]
+A manual approval in CodePipeline can also be answered by code (`PutApprovalResult`). So if an AI tool can change your code, **do not also give it the `codepipeline:PutApprovalResult` permission**, or the gate no longer exists. Keep the approval permission for the people who review, or for fixed rules you wrote yourself.
 :::
 
 ## 🧭 Fixed section: why split into testing layers? What does each catch? How to trade off?
@@ -256,8 +271,8 @@ def test_negative_amount_rejected():    # edge case (the kind AI often adds for 
 ```
 
 ```bash
-# 3) Run the tests
-pytest -q
+# 3) Run the tests from the project root (same Region as the table in the test, us-east-1)
+AWS_DEFAULT_REGION=us-east-1 python -m pytest -q
 ```
 
 **Expected result:**
@@ -271,6 +286,7 @@ Seeing **`2 passed`** means: the happy path writes correctly into the (mocked) D
 
 ```bash
 # 4) (Optional) Actually run a Lambda execution environment locally with SAM
+#    Needs a SAM template (template.yaml); the handler writes to the real DynamoDB, so you also need credentials and a test orders table
 sam local invoke OrderFunction --event events/order.json
 ```
 
@@ -285,7 +301,7 @@ END RequestId: ...
 :::warning[🚑 Common pitfalls]
 - **Only testing the happy path**: only verifying "normal input succeeds" and never testing empty, negative, or exception inputs. Bugs love the edges — the earlier "empty discount code goes negative" is exactly what happens when you do not test edges.
 - **Integration tests hitting real resources**: running tests directly against production S3 / DynamoDB **creates real data, costs money, and has side effects** (it can even pollute production data). Always mock in unit tests with something like **moto**; for a real integration test, use a **separate test account/environment** and clean up afterward.
-- **No one reviews AI-generated tests**: tests from Amazon Q Developer may have **loose assertions** (for example only checking "something was returned" without verifying "the return value is correct"), looking green while missing the point. AI output **must be reviewed by a human** to confirm it really verifies the correct behavior.
+- **No one reviews AI-generated tests**: tests from Kiro may have **loose assertions** (for example only checking "something was returned" without verifying "the return value is correct"), looking green while missing the point. AI output **must be reviewed by a human** to confirm it really verifies the correct behavior.
 - **Not putting tests in CI is the same as not having them**: tests that just sit in the repo and rely on people remembering to run them will eventually be skipped. Always bind them into **CodeBuild/pipeline** as a mandatory gate before deployment.
 - **Tests depending on real credentials**: putting real AWS keys in tests (or assuming the environment is logged in) is both insecure and makes tests fail to run on someone else's machine or in CI. Unit tests with moto need **no credentials at all**; when you need an identity, use a CI role — do not hard-code keys into code or tests.
 :::
@@ -294,8 +310,9 @@ END RequestId: ...
 
 - [Testing AWS Lambda functions (unit / integration / local)](https://docs.aws.amazon.com/lambda/latest/dg/testing-functions.html)
 - [AWS SAM CLI local testing (sam local invoke / start-api)](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/using-sam-cli-local.html)
-- [Amazon Q Developer User Guide](https://docs.aws.amazon.com/amazonq/latest/qdeveloper-ug/what-is.html)
-- [Amazon Q Developer: generating unit tests](https://docs.aws.amazon.com/amazonq/latest/qdeveloper-ug/test-generation.html)
+- [Kiro documentation](https://kiro.dev/docs/)
+- [CodePipeline: who can approve or reject a manual approval action](https://docs.aws.amazon.com/codepipeline/latest/userguide/approvals-iam-permissions.html)
+- [CloudFormation: update stacks using change sets](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-cfn-updating-stacks-changesets.html)
 - [AWS CodeBuild buildspec reference](https://docs.aws.amazon.com/codebuild/latest/userguide/build-spec-ref.html)
 
 </Refs>

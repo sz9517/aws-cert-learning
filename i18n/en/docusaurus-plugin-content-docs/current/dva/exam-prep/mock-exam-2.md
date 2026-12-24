@@ -5,12 +5,12 @@ title: DVA Full Mock Exam B (65 questions)
 
 # DVA-C03 Full Mock Exam B (65 questions)
 
-This is the second full-length mock exam (Exam B): 65 questions covering the four official domains, written from a developer point of view. Aim for about 90 minutes (roughly 1.4 minutes per question) to simulate real pacing, and complete all questions before checking answers. Every question is original and mimics the DVA-C03 scenario style (scenario stem plus qualifiers, including multiple-response); none are real exam questions, and they do not overlap with the first mock exam, using different scenario angles where possible. Questions are arranged by the official domain weightings into sections, including several Choose TWO questions whose stems say "Choose TWO" so you select exactly two. Click Start above to begin the timer, answer every question, then hit Submit to see your score and a per-domain breakdown; after submitting, each question expands its explanation of why it is correct and why the others are wrong, and you can toggle Review wrong answers only.
+This is the second full-length mock exam (Exam B): 65 questions covering the four official domains, written from a developer point of view. Aim for 130 minutes (about 2 minutes per question) to simulate real pacing, and complete all questions before checking answers. Every question is original and mimics the DVA-C03 scenario style (scenario stem plus qualifiers, including multiple-response); none are real exam questions, and they do not overlap with the first mock exam, using different scenario angles where possible. Questions are arranged by the official domain weightings into sections, including several Choose TWO questions whose stems say "Choose TWO" so you select exactly two. Click Start above to begin the timer, answer every question, then hit Submit to see your score and a per-domain breakdown; after submitting, each question expands its explanation of why it is correct and why the others are wrong, and you can toggle Review wrong answers only.
 
 <ExamMode time={130} pass={72} domains={[
   {name: 'Domain 1 Development with AWS Services', from: 1, to: 20},
   {name: 'Domain 2 Security', from: 21, to: 37},
-  {name: 'Domain 3 Deployment', from: 38, to: 51},
+  {name: 'Domain 3 Testing and Deployment', from: 38, to: 51},
   {name: 'Domain 4 Troubleshooting and Optimization', from: 52, to: 65},
 ]}>
 
@@ -612,7 +612,7 @@ This is the second full-length mock exam (Exam B): 65 questions covering the fou
 
 </Quiz>
 
-## Part 3 · Deployment and Testing (Questions 38-51)
+## Part 3 · Testing and Deployment (Questions 38-51)
 
 <Quiz
   qnum={38}

@@ -56,7 +56,7 @@ title: 實驗 7：用 CodePipeline 自動部署
   <div className="flow-node">Deploy<br/>（部署成品到目標）</div>
 </div>
 
-*圖：三個階段依序跑，前一階段的**產物（artifact）**會自動傳給下一階段。任何一階段失敗，流水線就停在那、不會把壞東西部署出去。*
+*圖：三個階段依序跑，前一階段的**產物（artifact）** 會自動傳給下一階段。任何一階段失敗，流水線就停在那、不會把壞東西部署出去。*
 
 :::info[🤔 為什麼拆成三個階段，而不是一支腳本做完？]
 你當然可以寫一支大腳本把所有事做完，但拆成 **Source／Build／Deploy** 三段有實在的好處：
@@ -85,7 +85,7 @@ version: 0.2
 phases:
   install:
     runtime-versions:
-      nodejs: 20
+      nodejs: 22
     commands:
       - echo "安裝階段開始"
   build:
@@ -140,15 +140,15 @@ CodeBuild 自己不知道你的專案要怎麼建——它完全照 `buildspec.y
 
 ### 步驟三：建 CodePipeline，串起 Source → Build → Deploy
 
-1. 主控台搜尋 `CodePipeline` → **建立管道（Create pipeline）**。
+1. 主控台搜尋 `CodePipeline` → **建立管道（Create pipeline）** → 選**建立自訂管道（Build custom pipeline）**。
 2. **管道名稱（Pipeline name）**：填 `cicd-lab-pipeline`。
 3. **服務角色（Service role）**：選**新增服務角色**，讓它自動建（名字記下來）。
 4. **產物貯體（Artifact store）**：讓它用**預設**自動建一個 S3 貯體存產物（名字會像 `codepipeline-ap-northeast-1-xxxx`，記下來，清理時要刪）。
 5. **來源階段（Source stage）**：
-   - 來源供應商選 **GitHub**，連到你的 repo，選分支 `main`。
+   - 來源供應商選 **GitHub (via GitHub App)**，建立一個連線（connection）授權到你的 repo，選分支 `main`。
    - 觸發方式維持預設（有新 commit 就觸發）。
 6. **建置階段（Build stage）**：
-   - 建置供應商選 **AWS CodeBuild**，專案選步驟二建好的 `cicd-lab-build`。
+   - 建置供應商選 **AWS CodeBuild**，專案選步驟二建好的 `cicd-lab-build`。接著的**測試階段（Test stage）** 這次用不到，選略過。
 7. **部署階段（Deploy stage）**：
    - 部署供應商選一個你想部署到的目標。最簡單示範是 **Amazon S3**（部署成靜態網站）：選一個你先建好的、要當網站的 S3 貯體，勾選「部署前先解壓縮檔案（Extract file before deploy）」。
    - （若你的目標是 EC2／ECS，供應商改選 **CodeDeploy** 等，概念一樣：把 Build 產物送到目標。）
@@ -237,7 +237,7 @@ env:
 
 <Cost title="💰 成本提醒">
 
-CodePipeline 以「作用中的管道」按月計費（每月第一條通常有免費額度）；CodeBuild 按建置分鐘數計費（有每月免費額度）；artifact 存在 S3 的少量檔案費用極低。真正會中招的，是**留著沒刪的管道按月扣**、以及**忘了清的 artifact 與網站貯體**。記住：**資源開了就要記得關。**
+CodePipeline 現在從主控台建的都是 V2 管道，按**動作執行的分鐘數**計費（有每月免費額度；舊的 V1 管道才是按「作用中的管道」收月費）；CodeBuild 按建置分鐘數計費（有每月免費額度）；artifact 存在 S3 的少量檔案費用極低。真正會中招的，是**留著沒刪的管道**（之後每次 push 都會再跑、再計費）、以及**忘了清的 artifact 與網站貯體**。記住：**資源開了就要記得關。**
 
 </Cost>
 
@@ -260,7 +260,7 @@ DVA Domain 3（測試與部署）反覆在考這條流水線的角色分工，�
 - [AWS CodeBuild 使用者指南](https://docs.aws.amazon.com/codebuild/latest/userguide/welcome.html)
 - [Buildspec 檔案參考（Build specification reference）](https://docs.aws.amazon.com/codebuild/latest/userguide/build-spec-ref.html)
 - [在 CodeBuild 使用 Secrets Manager 的機密](https://docs.aws.amazon.com/codebuild/latest/userguide/build-spec-ref.html#build-spec.env.secrets-manager)
-- [CodePipeline 中的 CloudWatch Logs 監控](https://docs.aws.amazon.com/codebuild/latest/userguide/cloudwatch-logs.html)
+- [用 CloudWatch Logs 監控 CodeBuild](https://docs.aws.amazon.com/codebuild/latest/userguide/cloudwatch-logs.html)
 
 </Refs>
 

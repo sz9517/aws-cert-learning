@@ -70,7 +70,7 @@ CI/CD 把這整條流程**自動化＋標準化**：推上 Git 就自動建置�
 - **Amazon ECR**：以容器映像推送當觸發來源。
 
 :::info[🔑 CodeCommit 要注意]
-AWS 自家的 Git 代管 **CodeCommit** 曾是教材常客，但 **2024 年 7 月後 AWS 已不再對新客戶開放** CodeCommit。考 C03 時題目多半改用 **GitHub + CodeConnections**。觀念一樣（它就是個 Git 貯體），但別預設新專案還會用 CodeCommit。
+AWS 自家的 Git 代管 **CodeCommit** 曾是教材常客，2024 年 7 月起一度不開放新客戶（很多教材還這樣寫），**2025 年底已重新開放**，但它**不在 DVA-C03 的考試範圍**。考 C03 時題目多半改用 **GitHub + CodeConnections**。觀念一樣（它就是個 Git 儲存庫），但別預設新專案還會用 CodeCommit。
 :::
 
 ### CodePipeline：編排（Orchestration）
@@ -101,10 +101,10 @@ env:
 phases:
   install:            # 裝工具、設定執行階段版本
     runtime-versions:
-      nodejs: 20
+      nodejs: 22
     commands:
       - echo "安裝相依套件"
-      - npm ci
+      - npm ci --include=dev   # NODE_ENV=production 時預設不裝 devDependencies，lint 和測試工具會不見
   pre_build:          # 建置前準備（登入 registry、跑 linter）
     commands:
       - npm run lint
@@ -114,6 +114,7 @@ phases:
       - npm test       # ✅ 測試一定要放進來，測不過就讓這階段失敗
   post_build:         # 建置後收尾（打包、上傳）
     commands:
+      - cp -r appspec.yml scripts package*.json dist/   # CodeDeploy 要在構件根目錄找到 appspec.yml
       - echo "建置完成"
 
 artifacts:            # 要交給下一階段的檔案
@@ -123,7 +124,7 @@ artifacts:            # 要交給下一階段的檔案
 
 cache:                # 快取相依套件，加速下一次建置
   paths:
-    - 'node_modules/**/*'
+    - '/root/.npm/**/*'   # npm 的下載快取；npm ci 會先刪掉 node_modules，快取它沒有用
 ```
 
 :::info[🔑 phases 的意義與順序]
@@ -136,7 +137,7 @@ cache:                # 快取相依套件，加速下一次建置
 
 | 部署目標 | 典型部署策略 | appspec 重點 |
 | --- | --- | --- |
-| **EC2 / 地端伺服器** | In-place（原地）或 Blue/Green（藍綠） | 用 `files` 指定檔案放哪、用 `hooks` 定義生命週期腳本（如 `BeforeInstall`、`ApplicationStop`、`AfterInstall`） |
+| **EC2 / 地端伺服器** | In-place（原地）或 Blue/Green（藍綠，只限 EC2） | 用 `files` 指定檔案放哪、用 `hooks` 定義生命週期腳本（如 `BeforeInstall`、`ApplicationStop`、`AfterInstall`） |
 | **Lambda** | Canary / Linear / AllAtOnce（搭配別名加權流量） | 指定函式、別名、新舊版本，流量逐步切換 |
 | **ECS** | Blue/Green（必走藍綠） | 指定 Task Definition、容器與連接埠 |
 
@@ -165,7 +166,7 @@ hooks:
 
 :::tip[💡 考試重點：部署策略關鍵字]
 - **In-place（原地）**：直接在現有執行個體上更新，省資源但**更新當下該台會短暫中斷**，回滾＝重新部署舊版。
-- **Blue/Green（藍綠）**：開一組全新環境（綠）部署新版，健康才把流量從舊（藍）切過去，**回滾超快**（把流量切回藍即可），代價是**同時跑兩套比較貴**。**ECS 與 Lambda 的 CodeDeploy 一律是藍綠概念。**
+- **Blue/Green（藍綠）**：開一組全新環境（綠）部署新版，健康才把流量從舊（藍）切過去，**回滾超快**（把流量切回藍即可），代價是**同時跑兩套比較貴**。**ECS 與 Lambda 的 CodeDeploy 一律是藍綠概念。** ECS 服務現在也內建藍綠、線性與金絲雀部署，不一定要用 CodeDeploy。
 - **Canary / Linear（金絲雀／線性）**：Lambda 常用，先放一小撮流量到新版（如 10%），觀察沒事再逐步加到 100%。
 :::
 
@@ -210,7 +211,7 @@ AWS 原生 CI/CD 的核心價值是**全代管＋跟 AWS 權限與資源深度�
 
 ### 步驟 0：先把 `buildspec.yml` 放進原始碼根目錄
 
-用上面 CodeBuild 那段的 `buildspec.yml`。**預期結果**：CodeBuild 之後能在原始碼根目錄自動找到它（不另外指定路徑時預設找 `buildspec.yml`）。
+用上面 CodeBuild 那段的 `buildspec.yml`，並把 CodeDeploy 那段的 `appspec.yml` 和它用到的 `scripts/` 也放進根目錄。**預期結果**：CodeBuild 之後能在原始碼根目錄自動找到它（不另外指定路徑時預設找 `buildspec.yml`）。
 
 ### 步驟 1（主控台）：連接 GitHub 原始碼
 
@@ -253,7 +254,7 @@ aws codepipeline get-pipeline-state --name myapp-pipeline
 aws logs tail /aws/codebuild/myapp-build --follow
 ```
 
-**預期結果**：你會看到 `buildspec.yml` 每個 phase 的指令輸出，哪一行指令非 0 退出、建置就停在哪。
+**預期結果**：你會看到 `buildspec.yml` 每個 phase 的指令輸出，哪一行指令非 0 退出、那個 phase 就停在哪（`build` 失敗後 `post_build` 仍會執行）。
 
 <Scenario title="真實情境：加一道人工核准閘，別讓程式自己衝進正式環境">
 
@@ -263,17 +264,17 @@ aws logs tail /aws/codebuild/myapp-build --follow
 
 <Cost>
 
-CodePipeline 按**活躍管線**計費（每條管線每月有固定費用，另有免費層）；CodeBuild 按**建置分鐘數 × 機器規格**計費，沒在建置就不收錢；CodeDeploy 部署到 **EC2／地端要收費、部署到 Lambda／ECS 免費**；構件存放的 S3 貯體與 CloudWatch Logs 另計。練習完記得把測試用的管線、CodeBuild 專案與 S3 構件貯體清掉，別讓閒置管線一直吃月費。
+CodePipeline 現在從主控台建的都是 V2 管線，按**動作執行的分鐘數**計費（有每月免費額度；舊的 V1 管線才是按活躍管線收固定月費）；CodeBuild 按**建置分鐘數 × 機器規格**計費，沒在建置就不收錢；CodeDeploy 部署到 **EC2／Lambda／ECS 都不另外收費，只有地端伺服器按每台每次更新收費**；構件存放的 S3 貯體與 CloudWatch Logs 另計。練習完記得把測試用的管線、CodeBuild 專案與 S3 構件貯體清掉，別讓沒刪的管線每次 push 又再跑、再計費。
 
 </Cost>
 
 :::warning[🚑 常踩雷]
-- **buildspec 階段／指令設錯**：phase 名稱打錯（如把 `pre_build` 寫成 `prebuild`）會被忽略；指令非 0 退出就整個建置失敗卻沒意識到——**先在本機 `npm run build && npm test` 跑過**再交給 CodeBuild。
+- **buildspec 階段／指令設錯**：phase 名稱打錯（如把 `pre_build` 寫成 `prebuild`）會讓 CodeBuild 判定 buildspec 無效、建置直接失敗；指令非 0 退出就整個建置失敗卻沒意識到——**先在本機 `npm run build && npm test` 跑過**再交給 CodeBuild。
 - **CodeBuild 服務角色少權限**：建置要拉 CodeArtifact、寫構件到 S3、讀 Secrets Manager，但**服務角色沒給對應權限**，會出現 `AccessDenied`。CodeBuild 用的是它自己的**服務角色**，不是你的帳號權限，要逐項補齊（ECR、S3、logs、secretsmanager、codeartifact…）。
 - **構件（artifact）沒接好**：`buildspec.yml` 的 `artifacts.files` 沒宣告要輸出的檔，下一階段（CodeDeploy）就拿不到檔、部署空的；階段之間的 input/output artifact 名稱要對上。
 - **沒設測試就自動上線**：管線很順但 `buildspec` 裡根本沒跑測試 → 等於自動把壞程式送上正式。**測試一定要放進 `build` phase**，讓測不過＝建置失敗＝管線卡住。
 - **環境變數存機密用明文**：`buildspec.yml` 的 `env.variables` 或 CodeBuild 的明文環境變數**不要**放密碼／金鑰（日誌會外洩）。敏感值改用 `env.secrets-manager`（Secrets Manager）或 `env.parameter-store`（Parameter Store，`SecureString`）注入。
-- **正式部署沒設自動回滾**：CodeDeploy 可在健康檢查失敗或警報觸發時**自動回滾**，沒開的話壞版會一直掛在線上。EC2/地端建議搭 Blue/Green 讓回滾＝切流量。
+- **正式部署沒設自動回滾**：CodeDeploy 可在健康檢查失敗或警報觸發時**自動回滾**，沒開的話壞版會一直掛在線上。EC2 建議搭 Blue/Green 讓回滾＝切流量（地端伺服器只能 In-place，回滾要重新部署舊版）。
 :::
 
 <Refs>

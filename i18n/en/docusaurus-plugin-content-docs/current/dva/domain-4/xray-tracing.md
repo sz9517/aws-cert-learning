@@ -32,7 +32,7 @@ You open <Term en="Amazon CloudWatch Logs" desc="The AWS logging service that co
 
 ## The one-sentence model of how X-Ray works
 
-Your app (or Lambda) uses the X-Ray SDK to **instrument**. Each time it handles a request it produces a **segment**, inside which it can carve **subsegments** to record the detail of "calling a downstream". Once this data reaches the X-Ray service, it is reassembled by the same **Trace ID** into a complete **trace**, then aggregated into a **service map**. To avoid flooding, X-Ray uses **sampling** to record only a portion of requests.
+Your app (or Lambda) uses the X-Ray SDK or OpenTelemetry to **instrument**. Each time it handles a request it produces a **segment**, inside which it can carve **subsegments** to record the detail of "calling a downstream". Once this data reaches the X-Ray service, it is reassembled by the same **Trace ID** into a complete **trace**, then aggregated into a **service map**. To avoid flooding, X-Ray uses **sampling** to record only a portion of requests.
 
 <Analogy title="🏢 A real-life analogy: X-Ray is like courier parcel tracking">
 
@@ -76,10 +76,10 @@ After aggregating many traces, X-Ray automatically draws a **service map**: each
   <div className="flow-arrow">→</div>
   <div className="flow-node">DynamoDB</div>
   <div className="flow-arrow">→</div>
-  <div className="flow-node">payment API (red: high latency)</div>
+  <div className="flow-node">payment API (high average latency)</div>
 </div>
 
-Nodes use colour to show health: green is fine, yellow has some 4xx, red has 5xx errors or high latency. When you see a node turning red, click straight into it to filter the traces that errored or slowed down, then drill into the subsegments for detail. That is X-Ray's biggest value over logs alone: **first use one map to locate which hop the problem is in, then look at the detail**, instead of diving head-first into one log from the start.
+Nodes use colour to show health: green is fine, yellow has some 4xx, red has 5xx errors, and purple means throttling (429); slowness does not change the colour, so read the average latency on the node. When you see a node turning red or running slow, click straight into it to filter the traces that errored or slowed down, then drill into the subsegments for detail. That is X-Ray's biggest value over logs alone: **first use one map to locate which hop the problem is in, then look at the detail**, instead of diving head-first into one log from the start.
 
 ## Core three: annotations vs metadata, queryability is the key difference
 
@@ -118,11 +118,11 @@ If every request recorded a full trace, two problems appear at once: cost (X-Ray
 
 For traces to actually appear, three things must be in place: enable tracing, instrument with the SDK, and get data to X-Ray (the daemon concept).
 
-**1) Enable Active Tracing (Lambda)**: in the Lambda function settings, turn on <Term en="Active Tracing" desc="Once enabled in the Lambda function settings, Lambda automatically creates a segment for each invocation and sends it to X-Ray.">Active Tracing</Term>. Once enabled, Lambda creates a segment for each invocation by itself and sends it to X-Ray, so the function node shows up on the service map. But note: this only gives you the function's own box, not the downstream detail of what the function calls. That needs the next step.
+**1) Enable Active Tracing (Lambda)**: in the Lambda function settings, turn on <Term en="Active Tracing" desc="Once enabled in the Lambda function settings, Lambda automatically creates a segment for each sampled invocation and sends it to X-Ray.">Active Tracing</Term>. Once enabled, Lambda creates a segment for each sampled invocation by itself and sends it to X-Ray, so the function node shows up on the service map. But note: this only gives you the function's own box, not the downstream detail of what the function calls. That needs the next step.
 
-**2) Instrument with the SDK**: in your code, use the AWS X-Ray SDK to wrap (patch) the AWS SDK client, so that all calls to DynamoDB, S3, or other Lambdas automatically produce subsegments; you can also add subsegments and annotations manually. Without this step, downstream calls are invisible on the map.
+**2) Instrument with the SDK**: in your code, use the AWS X-Ray SDK to wrap (patch) the AWS SDK client, so that all calls to DynamoDB, S3, or other Lambdas automatically produce subsegments; you can also add subsegments and annotations manually. Without this step, downstream calls are invisible on the map. Note that the X-Ray SDKs and daemon are now in maintenance mode: **use OpenTelemetry for new projects** (the AWS distribution is called ADOT), and the traces still go to X-Ray. The X-Ray service itself keeps running and is still in scope for DVA-C03, so the example below keeps using the X-Ray SDK to show the ideas.
 
-**3) The X-Ray daemon concept**: the X-Ray SDK does not send data straight to the X-Ray API, but first hands it to a local <Term en="X-Ray daemon" desc="A resident process that collects segments produced by the SDK and sends them to the X-Ray service in batches.">X-Ray daemon</Term> (over UDP), which buffers and batches before sending to the X-Ray service, reducing the load on your app. On Lambda you do not install the daemon yourself, because the Lambda execution environment has it built in; but on EC2, ECS, or self-managed containers you must run the daemon yourself (install it on EC2, add a daemon sidecar container on ECS).
+**3) The X-Ray daemon concept**: the X-Ray SDK does not send data straight to the X-Ray API, but first hands it to a local <Term en="X-Ray daemon" desc="A resident process that collects segments produced by the SDK and sends them to the X-Ray service in batches.">X-Ray daemon</Term> (over UDP), which buffers and batches before sending to the X-Ray service, reducing the load on your app. On Lambda you do not install the daemon yourself, because the Lambda execution environment has it built in; but on EC2, ECS, or self-managed containers you must run the daemon yourself (install it on EC2, add a daemon sidecar container on ECS; with OpenTelemetry, the ADOT Collector usually takes this role).
 
 :::info[🔑 The execution role needs X-Ray permission]
 The Lambda execution role must be able to send traces out, commonly by attaching the managed policy `AWSXRayDaemonWriteAccess` (which includes `xray:PutTraceSegments`, `xray:PutTelemetryRecords`, and so on). Without it, even with Active Tracing enabled and instrumentation done, traces still cannot be sent out and the map stays blank.
@@ -165,7 +165,7 @@ Your order Lambda calls a third-party payment HTTP API that is occasionally slow
 ### 🛠️ Step one: enable Active Tracing and add X-Ray permission
 
 ```bash
-# 1) Enable the function's Active Tracing (Lambda auto-creates a segment per invocation)
+# 1) Enable the function's Active Tracing (Lambda auto-creates a segment per sampled invocation)
 aws lambda update-function-configuration \
   --function-name order-processor \
   --tracing-config Mode=Active
@@ -181,27 +181,31 @@ aws iam attach-role-policy \
 ```js
 // Node.js: wrap the AWS SDK with aws-xray-sdk, and add a subsegment and annotation manually
 const AWSXRay = require('aws-xray-sdk-core');
-// Patch the whole AWS SDK: later DynamoDB, S3... calls auto-produce subsegments
-const AWS = AWSXRay.captureAWS(require('aws-sdk'));
+const { DynamoDBClient } = require('@aws-sdk/client-dynamodb');
+const { DynamoDBDocumentClient, PutCommand } = require('@aws-sdk/lib-dynamodb');
+// Patch the SDK v3 client: later calls through this client auto-produce subsegments
+const client = AWSXRay.captureAWSv3Client(new DynamoDBClient({}));
 
-const dynamo = new AWS.DynamoDB.DocumentClient();
+const dynamo = DynamoDBDocumentClient.from(client);
 
 exports.handler = async (event) => {
-  // The segment for this invocation is created by Lambda; we add a subsegment under it
-  const segment = AWSXRay.getSegment();
+  // The segment for this invocation is created by Lambda and code cannot change it, so we add a subsegment under it for the annotations
+  const info = AWSXRay.getSegment().addNewSubsegment('order-info');
 
   // Annotation: a small number of key, indexed, queryable values
-  segment.addAnnotation('orderId', event.orderId);
-  segment.addAnnotation('paymentProvider', 'acme-pay');
+  info.addAnnotation('orderId', event.orderId);
+  info.addAnnotation('paymentProvider', 'acme-pay');
 
   // Metadata: larger, view-only, cannot be used to query
-  segment.addMetadata('rawRequest', event);
+  info.addMetadata('rawRequest', event);
+  info.close();
 
-  // DynamoDB call -> thanks to captureAWS above, a subsegment is produced automatically
-  await dynamo.put({ TableName: 'orders', Item: { id: event.orderId } }).promise();
+  // DynamoDB call -> thanks to captureAWSv3Client above, a subsegment is produced automatically
+  await dynamo.send(new PutCommand({ TableName: 'orders', Item: { id: event.orderId } }));
 
   // Manually wrap a subsegment to measure how slow the payment API call really is
   const result = await AWSXRay.captureAsyncFunc('payment-call', async (sub) => {
+    sub.namespace = 'remote';   // mark it as an external call, so the service map draws this external node
     try {
       const res = await callPaymentApi(event);   // your payment call
       sub.addAnnotation('paymentStatus', res.status);
@@ -220,6 +224,7 @@ exports.handler = async (event) => {
 ```bash
 # Trigger a few times (to produce traces)
 aws lambda invoke --function-name order-processor \
+  --cli-binary-format raw-in-base64-out \
   --payload '{"orderId":"o-1001"}' out.json
 
 # Use the annotation to filter the trace of one order (a filter expression demo)
@@ -230,13 +235,13 @@ aws xray get-trace-summaries \
 ```
 
 :::tip[✅ Expected result]
-- Open the Service map in the X-Ray console and you will see the `order-processor` node connected to DynamoDB and an external node representing the payment API.
-- If the payment node has high latency it shows yellow or red. Click into a slow trace and you can see the `payment-call` subsegment taking most of the time. Problem located.
+- Open the Trace Map in the CloudWatch console (where the X-Ray service map now lives, formerly called Service map) and you will see the `order-processor` node connected to DynamoDB and an external node representing the payment API.
+- The payment node shows a clearly higher average latency (its colour stands for errors, not slowness). Click into a slow trace and you can see the `payment-call` subsegment taking most of the time. Problem located.
 - In the trace detail you can see annotations like `orderId` and `paymentProvider`, and you can filter out that one record directly with `annotation.orderId = "o-1001"`; `rawRequest` instead appears in the metadata area, viewable only and not filterable.
 :::
 
 :::warning[🚑 Common pitfalls]
-- **Only enabling Active Tracing without SDK instrumentation**: the service map shows only your function's box, not the DynamoDB or external API it calls. To see downstream, you must use the X-Ray SDK to patch the AWS SDK client (`captureAWS`) and add subsegments manually.
+- **Only enabling Active Tracing without SDK instrumentation**: the service map shows only your function's box, not the DynamoDB or external API it calls. To see downstream, you must instrument the code: use the X-Ray SDK to patch the AWS SDK client (`captureAWSv3Client`) and add subsegments manually, or use OpenTelemetry in new projects.
 - **Using annotations and metadata the wrong way**: putting "the thing you want to query later" into metadata means it cannot be found (metadata is not indexed). Always put what you want to filter into an annotation; and do not stuff large data into an annotation (it only takes a string, number, or boolean, and should stay concise).
 - **The execution role lacks X-Ray permission**: without `AWSXRayDaemonWriteAccess` (or the equivalent `xray:PutTraceSegments` and `xray:PutTelemetryRecords`), even fully enabled, traces cannot be sent out, the map stays blank, and it is hard to realise it is a permission problem.
 - **Not minding the sampling rate and cost**: by default only a small fraction is sampled, so an intermittent issue may not be caught; conversely, tracing all requests makes cost explode under high traffic. Use custom sampling rules: set 0 for low-value paths and raise it for critical paths.

@@ -108,7 +108,7 @@ Now let's organize the most common services by "category." **For now, just recog
 | **<Term en="AWS Storage Gateway" desc="A hybrid storage service that connects on-premises environments to AWS cloud storage.">Storage Gateway</Term>** | A "hybrid storage" gateway bridging on-prem data centers and cloud storage |
 
 :::info[🔑 An easy-to-confuse difference]
-**EBS attaches to just one EC2 instance at a time (like an external drive); EFS can be mounted and shared by many instances at once (like a network drive).** S3, by contrast, is an object warehouse for whole files—not a disk attached to a machine.
+**EBS normally attaches to just one EC2 instance at a time (like an external drive); EFS can be mounted and shared by many instances at once (like a network drive).** S3, by contrast, is an object warehouse for whole files—not a disk attached to a machine.
 
 When to pick which: **a single EC2's system/database disk → EBS**; **many servers that must share the same files → EFS**; **images, backups, website static files, whole objects → S3**.
 :::
@@ -140,7 +140,7 @@ When to pick which: **a single EC2's system/database disk → EBS**; **many serv
 | --- | --- |
 | **<Term en="AWS CloudFormation" desc="An IaC service that defines and automatically creates a whole set of AWS resources from a code template.">CloudFormation</Term>** | Build a whole set of resources with one template (code)—IaC |
 | **<Term en="Amazon CloudWatch" desc="A monitoring service that collects metrics and logs and triggers alarms.">CloudWatch</Term>** | The system "dashboard": view metrics, logs, and set alarms |
-| **<Term en="AWS CloudTrail" desc="An audit log that records every API action in the account.">CloudTrail</Term>** | The "dashcam": records who did what, and when |
+| **<Term en="AWS CloudTrail" desc="An audit log that records API actions in the account.">CloudTrail</Term>** | The "dashcam": records who did what, and when |
 
 :::info[🔍 Don't mix up CloudWatch and CloudTrail]
 **CloudWatch tells you "how the system is performing" (metrics, logs); CloudTrail tells you "who did what" (auditing).** One is like a dashboard, the other like a dashcam.
@@ -150,7 +150,7 @@ When to pick which: **a single EC2's system/database disk → EBS**; **many serv
 
 | Service | What it does in one line |
 | --- | --- |
-| **<Term en="Simple Queue Service" desc="A message queue service that decouples systems and buffers traffic.">SQS</Term>** | Message queue: line up work in a queue to absorb spikes and decouple; each message is processed once |
+| **<Term en="Simple Queue Service" desc="A message queue service that decouples systems and buffers traffic.">SQS</Term>** | Message queue: line up work in a queue to absorb spikes and decouple; each message is handled by one consumer |
 | **<Term en="Simple Notification Service" desc="A publish/subscribe push service that sends notifications to many subscribers.">SNS</Term>** | Publish/subscribe: push one message out to many subscribers (email, SMS, other services) |
 | **<Term en="Amazon EventBridge" desc="An event bus that routes events to different targets by rules.">EventBridge</Term>** | Event bus: route events to the right target service automatically, based on rules |
 
@@ -158,21 +158,21 @@ When to pick which: **a single EC2's system/database disk → EBS**; **many serv
 
 | Service | What it does in one line |
 | --- | --- |
-| **<Term en="Amazon SageMaker" desc="A managed, end-to-end platform to build, train, and deploy machine learning models.">SageMaker</Term>** | One-stop platform: build, train, and deploy your own machine learning models |
+| **<Term en="Amazon SageMaker AI" desc="A managed, end-to-end platform to build, train, and deploy machine learning models.">SageMaker AI</Term>** (formerly SageMaker) | One-stop platform: build, train, and deploy your own machine learning models |
 | **<Term en="Amazon Bedrock" desc="A managed service to build generative AI apps via APIs to various foundation models.">Bedrock</Term>** | Call various foundation models (FMs) via API to build generative AI apps quickly |
-| **<Term en="Amazon Q" desc="The generative AI assistant of AWS for development and business Q&A.">Amazon Q</Term>** | The generative AI assistant of AWS (helps you code, look things up, and answer questions) |
+| **<Term en="Amazon Q" desc="The generative AI assistant of AWS for development and business Q&A.">Amazon Q</Term>** | The generative AI assistant of AWS (look things up and ask questions in the console); Q Developer, the coding part, takes no new sign-ups and **Kiro** replaces it, and Q Business is closed to new customers too |
 | **<Term en="Amazon Rekognition" desc="An image and video analysis service that recognizes faces, objects, and scenes.">Rekognition</Term>** | Image/video analysis: faces, objects, and scene recognition |
 
 ### 📦 Migration & Transfer: move existing data and systems to the cloud
 
 | Service | What it does in one line |
 | --- | --- |
-| **<Term en="AWS Snow Family" desc="Physical devices that ship large amounts of data to the cloud offline.">Snow Family</Term>** | When bandwidth is short, ship petabyte-scale data to the cloud on a physical device (e.g. Snowball) |
+| **<Term en="AWS Snow Family" desc="Physical devices that ship large amounts of data to the cloud offline.">Snow Family</Term>** | When bandwidth is short, ship petabyte-scale data to the cloud on a physical device (e.g. Snowball); closed to new customers since 2025-11-07, so new projects use DataSync or **Data Transfer Terminal** (bring your own storage devices to an AWS site to upload) |
 | **<Term en="AWS DataSync" desc="A service that syncs large amounts of files to AWS online, automatically.">DataSync</Term>** | Move large amounts of files to AWS over the network, automatically |
 | **<Term en="AWS Database Migration Service" desc="A service that migrates databases to AWS, including heterogeneous migrations.">DMS</Term>** | Database migration service, even across different engines (heterogeneous) |
 
 :::info[🔑 Do not mix up SQS and SNS]
-**SQS is a "queue" — a message waits in line and is pulled and processed once by a consumer (one-to-one, decoupling and buffering); SNS is a "broadcast" — the same message is pushed out one-to-many to all subscribers.** This difference is a favorite on the exam.
+**SQS is a "queue" — a message waits in line and is pulled and processed by a consumer (one-to-one, decoupling and buffering); SNS is a "broadcast" — the same message is pushed out one-to-many to all subscribers.** This difference is a favorite on the exam.
 :::
 
 ## 4. Technical Support & Learning Resources

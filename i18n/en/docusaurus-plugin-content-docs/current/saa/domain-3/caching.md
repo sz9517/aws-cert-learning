@@ -5,7 +5,7 @@ title: "Caching: ElastiCache & DAX"
 
 # Caching: cut read latency from milliseconds to microseconds
 
-> This page shows how "adding a cache layer" offloads your database and pushes response times to the extreme. Choosing between ElastiCache (Redis / Memcached) and DAX is a favorite Domain 3 exam topic.
+> This page shows how "adding a cache layer" offloads your database and pushes response times to the extreme. Choosing between ElastiCache (Valkey / Redis OSS / Memcached) and DAX is a favorite Domain 3 exam topic.
 
 <Vocab title="📌 Jargon you'll see on this page (fine even if you've never touched AWS)">
 
@@ -41,7 +41,7 @@ Caching fits best when data is **read-heavy, write-light, and the same data gets
 
 ## Caching in one sentence
 
-A **cache** keeps frequently used data in memory so repeated reads complete in **microseconds** without hitting the slower database each time — **lowering latency and offloading the backend**. AWS offers two main managed caches: <Term en="Amazon ElastiCache" desc="AWS-managed in-memory cache service supporting both the Redis and Memcached engines.">ElastiCache</Term> and <Term en="DynamoDB Accelerator" desc="An in-memory cache built specifically for DynamoDB, cutting read latency from milliseconds to microseconds.">DAX</Term>, which is dedicated to DynamoDB.
+A **cache** keeps frequently used data in memory so repeated reads complete in **microseconds** without hitting the slower database each time — **lowering latency and offloading the backend**. AWS offers two main managed caches: <Term en="Amazon ElastiCache" desc="AWS-managed in-memory cache service supporting three engines: Valkey, Redis OSS, and Memcached.">ElastiCache</Term> and <Term en="DynamoDB Accelerator" desc="An in-memory cache built specifically for DynamoDB, cutting read latency from milliseconds to microseconds.">DAX</Term>, which is dedicated to DynamoDB.
 
 <Analogy title="🍜 Analogy: think of a cache as the ramen shop's 'soup of the day'">
 
@@ -52,14 +52,14 @@ A **cache** keeps frequently used data in memory so repeated reads complete in *
 
 </Analogy>
 
-## ElastiCache: Redis or Memcached? (the most important table)
+## ElastiCache: Valkey / Redis OSS or Memcached? (the most important table)
 
-<Term en="Amazon ElastiCache" desc="AWS-managed in-memory cache service that handles the cluster setup, patching, and backups for you.">ElastiCache</Term> manages the setup, patching, and monitoring of your cache cluster. It offers two "engines", and the exam loves testing how to pick:
+<Term en="Amazon ElastiCache" desc="AWS-managed in-memory cache service that handles the cluster setup, patching, and backups for you.">ElastiCache</Term> manages the setup, patching, and monitoring of your cache cluster. It now offers three "engines": **Valkey** (the open-source fork of Redis, command-compatible), **Redis OSS**, and **Memcached**. The first two work almost the same way, so this page calls them both "Redis". The exam loves testing how to pick:
 
-| Comparison | **Redis** | **Memcached** |
+| Comparison | **Valkey / Redis OSS** | **Memcached** |
 | --- | --- | --- |
 | Data structures | Rich (strings, lists, sets, sorted sets, hashes…) | Simple (key-value string objects only) |
-| Persistence / backup | ✅ Yes (snapshots; survives restart) | ❌ No (data gone on restart) |
+| Persistence / backup | ✅ Yes (snapshots; survives restart) | ❌ No (data gone on restart; only the Serverless version can take snapshots) |
 | Replication / HA | ✅ Primary-replica replication, automatic failover | ❌ No replication — if it dies, it's gone |
 | Multi-threaded | Mostly single-threaded | ✅ Multi-threaded, great raw CPU throughput |
 | Scaling | Read replicas; sharded (cluster) mode | Add nodes horizontally to partition data |
@@ -72,13 +72,13 @@ One line to remember: <Term en="Remote Dictionary Server" desc="A feature-rich i
 - **Why pick Redis (pros)**: persistence and snapshots (survives restart), primary-replica replication with automatic failover (high availability), and rich data structures (sorted sets for leaderboards, pub/sub for real-time notifications). **Cons**: mostly single-threaded, so on raw "keys per second on a single node" it may not beat multi-threaded Memcached; more features also means slightly more to configure and operate.
 - **Why pick Memcached (pros)**: multi-threaded, strong raw throughput on multi-core machines; dead-simple architecture where adding nodes to partition data is intuitive. **Cons**: no persistence (everything gone on restart), no replication or failover (lose a node, lose its data), and only plain key-value (can't do leaderboard-style advanced structures).
 
-:::info[🔑 One-line decision: when in doubt, pick Redis]
-The rule of thumb for both practice and the exam — **unless you specifically need "multi-threaded raw throughput + a simple object cache + can tolerate data loss", choose Memcached; otherwise pick Redis almost every time**. Redis is a superset of Memcached's features, so choosing it is rarely wrong; and the moment a question touches persistence, replication, high availability, leaderboards, or sessions that must survive, Memcached is out.
+:::info[🔑 One-line decision: when in doubt, pick Valkey / Redis OSS]
+The rule of thumb for both practice and the exam — **choose Memcached only if you specifically need "multi-threaded raw throughput + a simple object cache + can tolerate data loss"; otherwise pick Redis almost every time**. Redis is a superset of Memcached's features, so choosing it is rarely wrong; and the moment a question touches persistence, replication, high availability, leaderboards, or sessions that must survive, Memcached is out.
 :::
 
 :::tip[💡 Exam key point]
 Match the keyword straight to the answer — nearly free points:
-- Question mentions **replication / persistence / advanced data structures (sorted sets) / leaderboards** → **ElastiCache for Redis**
+- Question mentions **replication / persistence / advanced data structures (sorted sets) / leaderboards** → **ElastiCache (Valkey / Redis OSS)**, written as ElastiCache for Redis in older questions
 - Question mentions **a simple object cache that must scale horizontally** → **Memcached**
 - Question mentions **accelerating DynamoDB reads to microseconds** → **DAX** (do NOT pick plain ElastiCache here!)
 - Question mentions **heavy database read load, the same query repeated over and over** → **add a cache layer** (ElastiCache) in front
@@ -160,9 +160,9 @@ Your site runs several EC2s behind a load balancer. But users complain: they log
 
 </Scenario>
 
-### 🛠️ Hands-on: store sessions in ElastiCache for Redis
+### 🛠️ Hands-on: store sessions in ElastiCache (Valkey)
 
-1. In the console, search `ElastiCache` → **Create cluster** → engine **Redis**.
+1. In the console, search `ElastiCache` → **Create cache** → engine **Valkey** (or Redis OSS) → deployment option **node-based cluster** (not Serverless, otherwise you can't pick a node type in the next step).
 2. Pick the smallest node type (e.g. `cache.t3.micro`), deployed in the same **VPC and subnets** as your EC2s.
 3. **Security Group**: allow traffic from the "EC2's SG" to Redis port `6379`, or nothing can connect.
 4. Once created, copy Redis's **endpoint** address into your app's session config (PHP, Express, Django all have matching packages).
@@ -181,11 +181,11 @@ $ aws elasticache describe-cache-clusters \
 $ redis-cli -h <your-redis-endpoint> -p 6379 ping
 ```
 
-**Expected result**: a working connection replies `PONG`. If it hangs or times out, **nine times out of ten the Security Group hasn't opened 6379** (also the first item in the pitfalls below) — go back and confirm Redis's SG allows 6379 from the EC2's SG.
+**Expected result**: a working connection replies `PONG`. If it hangs or times out, **nine times out of ten the Security Group hasn't opened 6379** (also one of the common mistakes below) — go back and confirm Redis's SG allows 6379 from the EC2's SG.
 
 <Cost>
 
-Both ElastiCache and DAX are **billed per node / hour** with no free allowance — the meter runs as long as they're up. When you're done, remember to **delete the cluster**. To save money, pick the smallest node type (e.g. `cache.t3.micro`, `cache.t4g.micro`) and delete it right after.
+Both node-based ElastiCache clusters and DAX are **billed per node / hour** (ElastiCache Serverless is billed by usage) with no free allowance — the meter runs as long as they're up. When you're done, remember to **delete the cluster**. To save money, pick the smallest node type (e.g. `cache.t3.micro`, `cache.t4g.micro`) and delete it right after.
 
 </Cost>
 
@@ -204,7 +204,7 @@ Both ElastiCache and DAX are **billed per node / hour** with no free allowance �
 <Refs title="📚 Official docs & further reading">
 
 - [AWS Docs: Amazon ElastiCache overview](https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/WhatIs.html)
-- [ElastiCache: comparing Redis and Memcached](https://docs.aws.amazon.com/AmazonElastiCache/latest/mem-ug/SelectEngine.html)
+- [ElastiCache: comparing Valkey, Redis OSS, and Memcached](https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/SelectEngine.html)
 - [Caching strategies (Lazy Loading, Write-Through, TTL)](https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/Strategies.html)
 - [Amazon DynamoDB Accelerator (DAX)](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DAX.html)
 - [Managing sessions with ElastiCache](https://docs.aws.amazon.com/AmazonElastiCache/latest/mem-ug/elasticache-use-cases.html)

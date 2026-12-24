@@ -52,7 +52,7 @@ The key point: **checking in (User Pool) and issuing the access card (Identity P
 | Aspect | User Pool | Identity Pool |
 | --- | --- | --- |
 | **What it handles** | **Authentication** (AuthN): who you are | **Authorization** (AuthZ): which AWS resources you can touch |
-| **What it produces** | **JWTs** (ID / Access / Refresh token) | **Temporary AWS credentials** (AccessKeyId, SecretKey, SessionToken) |
+| **What it produces** | **JWTs** (ID / Access token) plus a Refresh token | **Temporary AWS credentials** (AccessKeyId, SecretKey, SessionToken) |
 | **What you use it for** | Protecting **your own API** (hand the JWT to API Gateway / ALB to verify) | Letting the front end **call AWS services directly** (S3 upload, DynamoDB read/write) |
 | **Where users come from** | Cognito's own user directory, or federated Google/SAML | Takes an "already-authenticated identity": from a User Pool, Google, Apple, or even allows guests |
 | **Typical pairing** | API Gateway Cognito authorizer, app login screen | Mobile/web front end needing S3, DynamoDB, analytics |
@@ -71,13 +71,13 @@ After a successful login, the User Pool returns three tokens, and DVA loves to t
 | --- | --- | --- | --- |
 | **ID token** | The user's identity info (email, name, and other claims) | Lets **your app front end** know "who logged in" and display user data | Short (1 hour by default) |
 | **Access token** | The user's permission scope (scopes, groups) | Lets the **back-end API / resource server** verify "is this request allowed" | Short (1 hour by default) |
-| **Refresh token** | Used to obtain new ID/Access tokens | When the ID/Access tokens expire, get a fresh set **without logging in again** | Long (configurable from days to months) |
+| **Refresh token** | Used to obtain new ID/Access tokens | When the ID/Access tokens expire, get a fresh set **without logging in again** | Long (30 days by default, configurable from 1 hour to 10 years) |
 
 :::tip[💡 Exam focus: which token does what]
 - A question about "authenticate the user, get user attributes" → **ID token**.
 - A question about "authorize API access, check scope / groups" → **Access token**.
 - A question about "the token expired but I do not want to force the user to log in again" → use the **Refresh token** to get a new one.
-- All three are **JWTs** that API Gateway / ALB can verify by signature directly, without calling back to Cognito.
+- The ID and Access tokens are **JWTs** that API Gateway / ALB can verify by signature directly, without calling back to Cognito; the Refresh token is encrypted and only Cognito can read it.
 :::
 
 ## How User Pool and Identity Pool work together: the full login-to-access flow
@@ -87,7 +87,7 @@ The classic flow combining the two (the "Enhanced Flow" for authorization):
 <div className="flow">
   <div className="flow-node">1. User logs in to the app via the User Pool</div>
   <div className="flow-arrow">→</div>
-  <div className="flow-node">2. User Pool returns JWTs (ID/Access/Refresh)</div>
+  <div className="flow-node">2. User Pool returns tokens (ID/Access/Refresh)</div>
   <div className="flow-arrow">→</div>
   <div className="flow-node">3. App hands the ID token to the Identity Pool</div>
   <div className="flow-arrow">→</div>
@@ -99,7 +99,7 @@ The classic flow combining the two (the "Enhanced Flow" for authorization):
 Step by step:
 
 1. **Log in**: the user enters a username and password (or signs in with Google) in the app, and the **User Pool** handles authentication.
-2. **Get tokens**: on success, the User Pool returns three JWTs. At this point you can already protect your own API.
+2. **Get tokens**: on success, the User Pool returns three tokens. At this point you can already protect your own API.
 3. **Exchange the identity**: if the front end also needs to touch AWS services directly, it hands the **ID token** to the **Identity Pool**.
 4. **Exchange for credentials**: behind the scenes the Identity Pool calls <Term en="Security Token Service" desc="AWS service that issues temporary security credentials; they are time-limited and expire automatically.">STS</Term> and issues a set of **temporary AWS credentials** according to the **IAM role** you configured.
 5. **Access**: the app uses these time-limited credentials to call S3, DynamoDB, and so on, with permissions determined by that IAM role.
@@ -118,8 +118,8 @@ Taking a web/mobile app as an example, a developer typically wires it like this:
 4. On successful login you receive **JWTs**. To protect your own API, configure a **Cognito authorizer** on **API Gateway**, and the front end sends the token in the `Authorization` header.
 5. If the front end needs to access AWS services directly, create an **Identity Pool**, set the User Pool as its identity source, and have the front end exchange the ID token for temporary credentials.
 
-:::tip[💡 Developer favorite: the Hosted UI]
-Do not want to build your own login screen? The User Pool has a built-in **Hosted UI** that gives you a ready-made sign-up/sign-in/social-login screen out of the box, following the standard **OAuth 2.0 / OIDC** flow, and hands the tokens back to your app via redirect after login. A huge time saver when you are in a hurry.
+:::tip[💡 Developer favorite: managed login (the older version is called the Hosted UI)]
+Do not want to build your own login screen? The User Pool has a built-in **managed login** page that gives you a ready-made sign-up/sign-in/social-login screen out of the box, following the standard **OAuth 2.0 / OIDC** flow, and hands the tokens back to your app via redirect after login. A huge time saver when you are in a hurry.
 :::
 
 ## Why Cognito instead of building your own authentication? Pros / cons / when not to use it
@@ -133,18 +133,18 @@ Building your own account system means securely handling password storage, token
 - **No storing passwords yourself, no issuing tokens yourself**: most security minefields are handled by AWS.
 - **Built-in MFA, forgot-password, and social/corporate federated login** (Google, Apple, SAML, OIDC), ready to toggle on.
 - **Deep AWS integration**: API Gateway / ALB can verify Cognito tokens directly; an Identity Pool exchanges directly for temporary AWS credentials to access S3/DynamoDB.
-- **Generous free tier**: small to medium apps often pay nothing.
+- **Free tier** (the first 10,000 monthly active users on the Lite and Essentials plans): small apps often pay nothing.
 
 **Cons / limitations**
-- **Customization has limits**: the Hosted UI appearance is adjustable but not fully free; unusual login flows may require Lambda triggers to force into shape.
+- **Customization has limits**: the managed login appearance is adjustable but not fully free; unusual login flows may require Lambda triggers to force into shape.
 - **Learning curve plus easily confused terms**: User Pool vs Identity Pool and the three tokens trip up beginners who wire things wrong.
 - **Ties you to AWS**: once deeply used, it is hard to move to another provider.
-- **Some advanced features (such as advanced security protection) are billed separately**.
+- **Some advanced features (such as threat protection, formerly advanced security) need the more expensive Plus plan**.
 
 **When not to use it**
 - Your team **already has a mature identity system** (such as a self-hosted Keycloak / Auth0 already in production); layering Cognito on top only adds complexity.
 - Requirements are **extremely custom** and Cognito's flow blocks you; a third-party IdP (Auth0, Okta) may be more flexible.
-- It is purely **machine-to-machine** with no "human users" logging in. Then you want IAM roles / service credentials, not Cognito.
+- It is purely **machine-to-machine** with no "human users" logging in. Then IAM roles / service credentials are usually enough; use the User Pool client credentials flow only when you want OAuth scopes to protect your own API.
 
 ## Real-world use: not just for the exam
 
@@ -167,6 +167,7 @@ This way no long-term key is hardcoded anywhere in the app (you must never put I
 # 1) Create a User Pool: allow sign-in by email, password at least 8 characters
 aws cognito-idp create-user-pool \
   --pool-name demo-user-pool \
+  --username-attributes email \
   --auto-verified-attributes email \
   --policies '{"PasswordPolicy":{"MinimumLength":8,"RequireUppercase":true,"RequireNumbers":true}}'
 # Expected result: returns JSON containing "Id": "us-east-1_xxxxxxxxx" (note down this UserPoolId)
@@ -197,14 +198,14 @@ aws cognito-idp initiate-auth \
   --client-id xxxxxxxxxxxxxxxxxx \
   --auth-flow USER_PASSWORD_AUTH \
   --auth-parameters USERNAME=alice@example.com,PASSWORD='Passw0rd123'
-# Expected result: returns "AuthenticationResult" containing the three JWTs: IdToken, AccessToken, RefreshToken
+# Expected result: returns "AuthenticationResult" containing the three tokens: IdToken, AccessToken, RefreshToken
 ```
 
 Paste the returned `IdToken` into [jwt.io](https://jwt.io) to decode it, and you will see claims inside such as `email`, `sub` (the user's unique ID), and `exp` (the expiry time). This is exactly the information your app front end uses to know "who logged in."
 
 <Cost>
 
-**Cognito User Pools have a monthly free tier** (measured by monthly active users, MAU, and the allowance is quite large), so small to medium apps often pay nothing. The **Identity Pool itself is free**; what you pay for is the AWS services you actually consume after exchanging for temporary credentials (such as S3 traffic). Note that **advanced security protection (Advanced Security, such as detecting compromised logins) is billed separately**, so do not turn it on when you do not need it. Remember to delete your test User Pools / Identity Pools when you finish practicing.
+**Cognito User Pools have a monthly free tier** (measured by monthly active users, MAU: the first 10,000 on the Lite and Essentials plans, none on Plus), so small apps often pay nothing. The **Identity Pool itself is free**; what you pay for is the AWS services you actually consume after exchanging for temporary credentials (such as S3 traffic). Note that **threat protection (formerly Advanced Security, such as detecting compromised logins) needs the more expensive Plus plan**, so do not turn it on when you do not need it. Remember to delete your test User Pools / Identity Pools when you finish practicing.
 
 </Cost>
 

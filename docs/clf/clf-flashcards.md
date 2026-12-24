@@ -78,8 +78,8 @@ title: CLF 核心名詞閃卡
   <Flashcard term="Cost and Usage Report">最詳細的費用與用量明細報表（CUR），可匯出做深入分析。</Flashcard>
   <Flashcard term="Organizations">集中管理多個 AWS 帳號，可套用政策與享合併帳單。</Flashcard>
   <Flashcard term="合併帳單（Consolidated Billing）">多帳號的用量合在一起結帳，更容易達到量大折扣、省錢又好管。</Flashcard>
-  <Flashcard term="Trusted Advisor">自動檢查你的帳號，在成本、效能、安全、容錯、服務上限五大面向給優化建議。</Flashcard>
-  <Flashcard term="支援方案（Support Plans）">Basic（免費）、Developer、Business、Enterprise；等級越高回應越快、可用資源越多。</Flashcard>
+  <Flashcard term="Trusted Advisor">自動檢查你的帳號，在成本、效能、安全、容錯、服務上限、卓越營運六大面向給優化建議。</Flashcard>
+  <Flashcard term="支援方案（Support Plans）">Basic（免費）、Business Support+、Enterprise Support、Unified Operations；等級越高回應越快、可用資源越多。舊的 Developer、Business、Enterprise On-Ramp 到 2027-01-01 停止。</Flashcard>
 </Flashcards>
 
 ## 下一步
