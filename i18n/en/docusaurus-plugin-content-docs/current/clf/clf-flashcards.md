@@ -19,6 +19,8 @@ This page turns the most frequently tested core terms of AWS Cloud Practitioner 
   <Flashcard term="Hybrid">Part runs on AWS and part stays in your own data center, with the two connected and used together. Common for gradual migration.</Flashcard>
   <Flashcard term="On-premises / Private Cloud">All resources are hosted in your own data center without public cloud. Also called Private Cloud.</Flashcard>
   <Flashcard term="TCO">Total Cost of Ownership, the full cost counting hardware, power, facilities and staff, used to compare build-it-yourself versus moving to the cloud.</Flashcard>
+  <Flashcard term="AWS CAF (Cloud Adoption Framework)">Guidance that helps a whole organization plan its move to the cloud, in six perspectives: Business, People, Governance, Platform, Security, and Operations. It asks whether the organization is ready; Well-Architected asks whether a system is designed well.</Flashcard>
+  <Flashcard term="Migration Strategies (7 Rs)">Rehost (move as is), Replatform (switch to a managed service), Refactor (rewrite the architecture), Repurchase (switch to SaaS), Relocate (move a virtualized environment in bulk), Retain, and Retire.</Flashcard>
   <Flashcard term="Well-Architected 6 Pillars">The six review lenses for a sound architecture: operational excellence, security, reliability, performance efficiency, cost optimization, and sustainability.</Flashcard>
   <Flashcard term="Benefit of Shared Responsibility">The underlying facilities and hardware are handled by AWS, so you can focus on the business that actually makes money.</Flashcard>
 </Flashcards>

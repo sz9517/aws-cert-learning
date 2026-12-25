@@ -125,6 +125,43 @@ title: 雲端概念（Cloud Concepts）
 自建要**先付一大筆、還得養著整個機房**，而且常常買太多、用不滿。雲端用多少付多少、不用養機房、硬體汰換是 AWS 的事，把這些隱藏成本都算進 TCO 後，長期算下來通常更划算。
 :::
 
+## 搬上雲：AWS CAF 與遷移策略
+
+公司要把既有的系統搬上雲，會先遇到兩個問題：**整個組織準備好了嗎？** 還有，**每一套系統要怎麼搬？** AWS 各有一套方法回答。
+
+### 看組織：AWS CAF
+
+<Term en="AWS Cloud Adoption Framework" desc="AWS 雲端採用框架：協助組織規劃上雲的指引，分成六個觀點。">AWS CAF（雲端採用框架）</Term>是給整個組織用的上雲指引，用來評估準備程度、規劃上雲的步驟。它把要準備的事分成六個**觀點（Perspectives）**：
+
+| 觀點 | 白話 |
+| --- | --- |
+| **業務（Business）** | 上雲的投資有沒有幫到公司的目標 |
+| **人員（People）** | 員工的技能、角色與文化要怎麼調整 |
+| **治理（Governance）** | 專案、風險與費用由誰管、怎麼管 |
+| **平台（Platform）** | 建立可以擴充的雲端環境，並把舊系統現代化 |
+| **安全（Security）** | 保護資料與系統 |
+| **營運（Operations）** | 讓雲端服務穩定運作，符合業務需要 |
+
+考試也會問 CAF 帶來的**好處**：降低業務風險、改善 ESG（環境、社會與治理）表現、增加營收、提高營運效率。
+
+:::tip[💡 CAF 和 Well-Architected 怎麼分？]
+**CAF** 看的是「**組織**準備好上雲了嗎」，下一節的 **Well-Architected** 看的是「**系統**設計得好不好」。題目提到員工訓練、角色調整或上雲藍圖，選 CAF；提到檢查某一套系統的架構，選 Well-Architected。
+:::
+
+### 看系統：七種遷移策略
+
+每一套系統可以用不同的方式搬，這七種合稱「**7 R**」。CLF 只要能從描述認出是哪一種：
+
+| 策略 | 白話 | 例子 |
+| --- | --- | --- |
+| **重新託管（Rehost）** | 照原樣搬過去 | 把地端主機搬到 EC2 |
+| **重新平台化（Replatform）** | 核心不變，搬的時候換成受管服務 | 自己維護的 MySQL 換成 Amazon RDS |
+| **重構（Refactor）** | 改寫架構，採用雲端原生的做法 | 把一整套程式拆成多個 Lambda 函式 |
+| **重新購買（Repurchase）** | 換成另一套產品，通常是 SaaS | 自建的客戶管理系統換成 SaaS 版本 |
+| **重新放置（Relocate）** | 把整批虛擬化環境直接搬過去 | 把地端的 VMware 環境搬到 Amazon EVS |
+| **保留（Retain）** | 先不搬 | 還有相依系統沒處理好，暫時留在地端 |
+| **淘汰（Retire）** | 直接關掉 | 盤點後發現沒有人在用的系統 |
+
 ## Well-Architected 六大支柱
 
 AWS 用「<Term en="Well-Architected Framework" desc="AWS 架構完善的框架：評估雲端系統好壞的六個面向。">架構完善的框架</Term>」來衡量一套雲端系統蓋得好不好，共有**六大支柱**。CLF 層級不用深究細節，只要**知道有這六根、認得名字**即可。
@@ -159,6 +196,9 @@ CLF 這個領域最愛考**概念題**，最常見的是：
 
 - [AWS 官方：雲端運算的六大優勢](https://docs.aws.amazon.com/whitepapers/latest/aws-overview/six-advantages-of-cloud-computing.html)
 - [AWS 架構完善的框架（Well-Architected Framework）](https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html)
+- [AWS 雲端採用框架（AWS CAF）](https://aws.amazon.com/cloud-adoption-framework/)
+- [關於遷移策略（AWS Prescriptive Guidance）](https://docs.aws.amazon.com/prescriptive-guidance/latest/large-migration-guide/migration-strategies.html)
+- [CLF-C02 考試大綱：領域一](https://docs.aws.amazon.com/aws-certification/latest/examguides/cloud-practitioner-02-domain1.html)
 - [AWS 雲端經濟與 TCO](https://aws.amazon.com/economics/)
 
 </Refs>

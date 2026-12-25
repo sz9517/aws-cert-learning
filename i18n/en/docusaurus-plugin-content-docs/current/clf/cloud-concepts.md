@@ -125,6 +125,43 @@ Buying a car doesn't end at the sticker price — there's fuel, servicing, insur
 On-premises means **paying a large sum upfront and keeping a whole data center running**, and you often buy too much and leave it idle. The cloud is pay-as-you-go, needs no data center of your own, and hardware refreshes are AWS's problem. Once you fold all those hidden costs into TCO, it usually works out cheaper over the long run.
 :::
 
+## Moving to the Cloud: AWS CAF and Migration Strategies
+
+A company that wants to move its existing systems to the cloud faces two questions first: **is the whole organization ready?** And **how should each system be moved?** AWS has a method for each.
+
+### The Organization: AWS CAF
+
+<Term en="AWS Cloud Adoption Framework" desc="AWS guidance that helps an organization plan its move to the cloud, in six perspectives.">AWS CAF (Cloud Adoption Framework)</Term> is cloud adoption guidance for a whole organization. It helps you evaluate how ready you are and plan the steps. It sorts what has to be prepared into six **perspectives**:
+
+| Perspective | In plain words |
+| --- | --- |
+| **Business** | Whether the cloud investment supports the company's goals |
+| **People** | How staff skills, roles, and culture have to change |
+| **Governance** | Who manages projects, risks, and costs, and how |
+| **Platform** | Building a scalable cloud environment and modernizing old systems |
+| **Security** | Protecting data and systems |
+| **Operations** | Keeping cloud services running at the level the business needs |
+
+The exam also asks about the **benefits** of CAF: reduced business risk, better ESG (environmental, social, and governance) performance, increased revenue, and higher operational efficiency.
+
+:::tip[💡 How to Tell CAF from Well-Architected]
+**CAF** asks "is the **organization** ready for the cloud?" **Well-Architected**, in the next section, asks "is the **system** designed well?" If a question mentions staff training, changing roles, or a cloud roadmap, choose CAF. If it mentions checking the architecture of one system, choose Well-Architected.
+:::
+
+### The Systems: Seven Migration Strategies
+
+Each system can be moved in a different way. These seven are known as the **"7 Rs"**. For CLF you only need to recognize which one a description means:
+
+| Strategy | In plain words | Example |
+| --- | --- | --- |
+| **Rehost** | Move it as it is | Move an on-premises server to EC2 |
+| **Replatform** | Keep the core, switch to a managed service on the way | Replace a self-managed MySQL with Amazon RDS |
+| **Refactor** | Rewrite the architecture the cloud-native way | Split one large application into several Lambda functions |
+| **Repurchase** | Switch to a different product, usually SaaS | Replace a self-built CRM with a SaaS version |
+| **Relocate** | Move a whole virtualized environment over in bulk | Move an on-premises VMware environment to Amazon EVS |
+| **Retain** | Don't move it yet | It depends on systems that aren't ready, so it stays on premises for now |
+| **Retire** | Switch it off | A system that nobody turned out to be using |
+
 ## The Six Pillars of Well-Architected
 
 AWS uses the <Term en="Well-Architected Framework" desc="AWS's framework for judging how well a cloud system is designed, across six dimensions.">Well-Architected Framework</Term> to judge how well a cloud system is built, and it has **six pillars**. At the CLF level you don't need the details — just **know there are six and recognize their names**.
@@ -159,6 +196,9 @@ These three are the traps beginners (and test-takers) fall into most:
 
 - [AWS Official: Six Advantages of Cloud Computing](https://docs.aws.amazon.com/whitepapers/latest/aws-overview/six-advantages-of-cloud-computing.html)
 - [AWS Well-Architected Framework](https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html)
+- [AWS Cloud Adoption Framework (AWS CAF)](https://aws.amazon.com/cloud-adoption-framework/)
+- [About the migration strategies (AWS Prescriptive Guidance)](https://docs.aws.amazon.com/prescriptive-guidance/latest/large-migration-guide/migration-strategies.html)
+- [CLF-C02 exam guide: Domain 1](https://docs.aws.amazon.com/aws-certification/latest/examguides/cloud-practitioner-02-domain1.html)
 - [AWS Cloud Economics and TCO](https://aws.amazon.com/economics/)
 
 </Refs>

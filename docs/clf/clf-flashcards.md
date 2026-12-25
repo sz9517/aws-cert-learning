@@ -19,6 +19,8 @@ title: CLF 核心名詞閃卡
   <Flashcard term="混合雲（Hybrid）">一部分在 AWS、一部分留在自家機房，兩邊連起來一起用。常用於逐步搬遷。</Flashcard>
   <Flashcard term="地端 / 私有雲（On-premises）">全部資源自己架在自家機房，不用公有雲。又稱 Private Cloud。</Flashcard>
   <Flashcard term="TCO">總持有成本（Total Cost of Ownership），把硬體、電力、機房、人力全算進去的完整成本，用來比較自建 vs. 上雲划不划算。</Flashcard>
+  <Flashcard term="AWS CAF（雲端採用框架）">協助整個組織規劃上雲的指引，分成六個觀點：業務、人員、治理、平台、安全、營運。它看組織準備好了沒，Well-Architected 則看系統設計得好不好。</Flashcard>
+  <Flashcard term="遷移策略（7 R）">重新託管（照原樣搬）、重新平台化（換成受管服務）、重構（改寫架構）、重新購買（換成 SaaS）、重新放置（整批搬虛擬化環境）、保留、淘汰。</Flashcard>
   <Flashcard term="Well-Architected 六支柱">架構良好的六個檢視面向：卓越營運、安全性、可靠性、效能效率、成本最佳化、永續性。</Flashcard>
   <Flashcard term="共享責任的好處">底層機房、硬體維運交給 AWS，你只要專心在真正賺錢的業務上。</Flashcard>
 </Flashcards>
