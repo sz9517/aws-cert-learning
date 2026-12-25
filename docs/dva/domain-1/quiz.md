@@ -10,363 +10,483 @@ title: Domain 1 練習題
 <Quiz
   qnum={1}
   total={20}
-  question="某開發者把一個 Lambda 函式的保留並發（reserved concurrency）設為 0，用來緊急停止它處理事件。設定完成後，新的叫用會發生什麼事？"
+  question="一個 AWS 帳號在東京 Region 的 Lambda 並行上限是 1,000。訂單函式設有 300 個保留並行；付款函式設有 200 個保留並行，其中 100 個再設為佈建並行。報表函式沒有保留並行，只有 50 個佈建並行，用量也不會超過這個數字。其餘函式都沒有並行設定，尖峰時合計最多可以使用多少並行？"
   options={[
-    '函式仍可正常執行，只是變慢',
-    '函式會被節流（throttled），同步叫用收到 429、非同步來源會重試',
-    '函式會自動刪除',
-    '函式改為以佈建並發（provisioned concurrency）執行',
+    '350',
+    '400',
+    '450',
+    '500',
   ]}
-  answer={1}>
+  answer={2}>
 
-**正解：B**
+**正解：C**
 
-保留並發設為 0 等於把該函式的可用並發上限降到 0，所有叫用都會被**節流**：同步叫用（如 API Gateway）回 `429 TooManyRequestsException`，非同步來源（如 S3、SNS）會依重試策略重試。這是常見的「踩煞車」手法。A 錯，0 並發不是變慢而是完全擋下；C、D 與保留並發無關。
+保留並行會先從帳號上限扣除。函式有**保留並行**時，它的**佈建並行**已經包含在裡面；沒有保留並行的函式，佈建並行則直接占用共用額度。所以是 1,000 − 300 − 200 − 50 = 450。
+
+- **350**：這是 1,000 − 300 − 200 − 100 − 50。付款函式的 100 個佈建並行已經算在它的保留並行裡，不能再扣一次。
+- **400**：這是 1,000 − 300 − 200 − 100。它重複扣除付款函式的佈建並行，又漏掉報表函式的 50 個。
+- **500**：這是 1,000 − 300 − 200。它漏掉報表函式的 50 個佈建並行，這些容量一直被占用，其他函式不能使用。
+
+官方文件：[了解 Lambda 函式的擴展](https://docs.aws.amazon.com/lambda/latest/dg/lambda-concurrency.html)、[設定佈建並行](https://docs.aws.amazon.com/lambda/latest/dg/provisioned-concurrency.html)
 
 </Quiz>
 
 <Quiz
   qnum={2}
   total={20}
-  question="某團隊想讓 API Gateway 的正式環境指向 Lambda 的穩定版本，同時方便日後快速切換或做金絲雀發布，且「不想每次發版都改 API Gateway 設定」。最合適的做法是？"
+  question="某保險公司的保費試算服務使用 API Gateway REST API 與一支 Lambda 函式，每次發版都會同時修改請求模型與函式程式碼，並重新部署 API。公司要求：正式環境出問題時，值班人員只要將 prod 階段切回先前的 API 部署，不做其他動作，API 定義與函式程式碼就都要回到當時的狀態。REST API 的整合應該怎麼設定？"
   options={[
-    '每次發版都把 API Gateway 整合指到新的 $LATEST',
-    '讓 API Gateway 整合指向一個 Lambda 別名（alias），發版時只移動別名',
-    '把版本號硬寫進 API Gateway 的整合 ARN',
-    '每次發版重建整個 API Gateway',
+    '指向不含限定詞的函式 ARN，每次發版更新函式程式碼',
+    '指向函式已發布版本的 ARN，每次發版改為新的版本',
+    '指向函式 prod 別名的 ARN，每次發版將別名移到新版本',
+    '以階段變數帶入函式的版本，每次發版更新變數的值',
   ]}
   answer={1}>
 
 **正解：B**
 
-**別名（alias）**是一個指向特定函式版本的可移動指標。讓 API Gateway 整合指向別名後，發版只需把別名移到新版本（或設定加權在兩版本間分流做金絲雀），API Gateway 完全不用改。A 用 `$LATEST` 無法保證穩定且不能加權分流；C 硬寫版本號每次都要改整合；D 過度操作。
+API 部署是 API 定義的**快照**，整合所指向的 ARN 也在裡面。整合寫的是**已發布版本**的 ARN 時，切回先前的部署就會叫用當時的版本。已發布版本的程式碼不會再改變，所以兩者會一起回到原來的狀態。
+
+- **不含限定詞的 ARN**：這樣會叫用 `$LATEST`，也就是最近一次更新的程式碼；切回先前的部署不會改變它。
+- **prod 別名**：別名指向哪個版本，不會記錄在 API 部署的快照裡。切回先前的部署後，別名仍指向新版本，值班人員還要再移動別名。
+- **階段變數**：變數的值屬於階段，不在部署的快照裡。切回先前的部署後，變數仍是新的版本號。
+
+官方文件：[管理 Lambda 函式版本](https://docs.aws.amazon.com/lambda/latest/dg/configuration-versions.html)
 
 </Quiz>
 
 <Quiz
   qnum={3}
   total={20}
-  question="某 Lambda 函式每次冷啟動都要花數秒建立資料庫連線池與載入設定，導致第一次請求延遲偏高。開發者希望用「最少的程式碼改動」降低冷啟動對延遲的影響。下列哪個做法最合適？"
+  question="一支以 Node.js 24 撰寫的 Lambda 函式一天只被叫用幾十次，冷啟動約 4 秒。它在處理常式外依序連接四個外部服務，但一個請求通常只用到其中一個；部署套件解壓縮後有 180 MB，大部分是程式沒有引用的套件。團隊不接受閒置時也要付費的做法。哪些做法能縮短冷啟動時的回應時間？（選兩項）"
   options={[
-    '把連線池與設定載入的程式碼放在處理常式（handler）函式內部，每次叫用都重建',
-    '把連線池與設定載入放在處理常式外層（初始化階段），並對別名啟用佈建並發',
-    '把記憶體調到最低以加速啟動',
-    '改用同步叫用避免冷啟動',
+    '第一次用到某個服務時才建立連線，並保存在全域變數中',
+    '以打包工具重新打包，只保留程式實際引用的模組',
+    '發布版本並建立別名，再為別名設定佈建並行',
+    '啟用 SnapStart，再透過別名叫用已發布的版本',
+    '將所有相依套件移到 Lambda 層，再由函式引用',
   ]}
-  answer={1}>
+  answer={[0, 1]}>
 
-**正解：B**
+**正解：A、B**
 
-放在**處理常式外層的初始化程式碼**只在執行環境建立時跑一次，之後的熱叫用可重用連線；再對別名啟用**佈建並發（provisioned concurrency）**，可事先初始化好一批執行環境，幾乎消除冷啟動延遲。A 把初始化放進 handler 反而每次都重建；C 降記憶體通常更慢（CPU 隨記憶體等比成長）；D 叫用方式與冷啟動無關。
+冷啟動的時間主要花在下載套件與執行初始化程式碼。**延遲初始化**讓多數請求只等一個連線，同一個執行環境之後的叫用會沿用全域變數裡的連線；**縮小部署套件**則減少下載與解壓縮的時間。兩者都不會產生閒置費用。
+
+- **佈建並行**：它能消除多數冷啟動，但預先備妥的執行環境在閒置時也要付費，違反團隊的條件。
+- **SnapStart**：這項功能支援 Java、Python 與 .NET，不支援 Node.js。
+- **Lambda 層**：層的內容仍要在冷啟動時下載與解壓縮，沒有引用的套件也還在，總大小不變。
+
+官方文件：[使用 Lambda 函式的最佳實務](https://docs.aws.amazon.com/lambda/latest/dg/best-practices.html)、[了解 Lambda 執行環境生命週期](https://docs.aws.amazon.com/lambda/latest/dg/lambda-runtime-environment.html)
 
 </Quiz>
 
 <Quiz
   qnum={4}
   total={20}
-  question="某 Lambda 函式需要一個資料庫連線字串與一個功能開關。連線字串裡含有密碼，團隊要求「機密不可明文出現、且能集中輪替」，但一般設定值希望讀取延遲低。開發者應如何設計？（Choose TWO）"
+  question="團隊向廠商購買了一個 Lambda 程式套件，它只會從環境變數 LICENSE_KEY 讀取授權碼，程式碼不能修改。開發者對這支函式只有唯讀權限，平時要在主控台查看記憶體、逾時與 VPC 設定。資安規定開發者不得看到授權碼的明文。哪個做法最合適？"
   options={[
-    '把資料庫密碼存進 Secrets Manager，由函式在初始化時取用',
-    '把資料庫密碼以明文寫在 Lambda 環境變數',
-    '把功能開關這類非機密設定放在環境變數或 Parameter Store 參數',
-    '把所有值都寫死在程式碼裡並重新部署才能改',
-    '把密碼放在函式的資源政策（resource policy）',
+    '以客戶託管金鑰加密環境變數，並且不授權開發者用它解密',
+    '將授權碼存成 SecureString 參數，並加入參數與機密擴充功能',
+    '將授權碼存入 Secrets Manager，並授權執行角色讀取它',
+    '在開發者的 IAM 政策中，拒絕讀取這支函式的組態設定',
   ]}
-  answer={[0, 2]}>
+  answer={0}>
 
-**正解：A、C**
+**正解：A**
 
-機密（密碼）應放進 **Secrets Manager**（支援集中輪替、不明文外露），由函式初始化時以 SDK 取用。非機密設定（功能開關）放**環境變數或 Parameter Store** 即可，讀取簡單延遲低。B 明文密碼違反要求；D 寫死無法動態調整且仍會外露；E 資源政策是權限用途，不是放機密的地方。
+以**客戶託管金鑰**加密環境變數後，沒有這把金鑰 **`kms:Decrypt`** 權限的人仍能查看函式的其他設定，但看不到變數的值。Lambda 會在執行環境中提供解密後的變數，廠商的程式不必修改。
+
+- **SecureString 與擴充功能**：程式要向擴充功能的本機 HTTP 端點取值，而這份程式碼只讀環境變數，又不能修改。
+- **Secrets Manager**：廠商的程式不會呼叫 Secrets Manager，程式碼又不能修改，函式因此拿不到授權碼。
+- **拒絕讀取函式設定**：開發者會連記憶體、逾時與 VPC 設定都看不到，但這些是他們平時要查看的內容。
+
+官方文件：[使用 Lambda 環境變數](https://docs.aws.amazon.com/lambda/latest/dg/configuration-envvars.html)
 
 </Quiz>
 
 <Quiz
   qnum={5}
   total={20}
-  question="某非同步叫用的 Lambda 偶爾因暫時性錯誤失敗。開發者希望失敗的事件在重試用盡後「不要遺失」，以便事後排查或重新處理。最符合最佳實務的做法是？"
+  question="發票系統的 Lambda 函式由 S3 事件非同步叫用，失敗目的地設為一個 SQS 佇列。函式以 try/catch 包住整段處理，遇到錯誤就記錄一行日誌，然後正常結束。上週日誌中有 40 筆資料庫寫入錯誤，佇列中卻只有幾筆函式逾時的事件。怎麼讓寫入失敗的事件也進入佇列？"
   options={[
-    '把重試次數設到非常大，期待最終成功',
-    '為函式設定非同步叫用的失敗目的地（on-failure destination）或死信佇列（DLQ）指向 SQS/SNS',
-    '在程式碼裡 catch 所有例外然後忽略',
-    '關閉重試，失敗就算了',
+    '在 catch 區塊記錄日誌後，重新擲出原本的例外',
+    '在執行角色加上對該佇列的 sqs:SendMessage 權限',
+    '將函式的死信佇列（DLQ）也設為同一個 SQS 佇列',
+    '將非同步叫用失敗後的重試次數設為最大值 2',
   ]}
-  answer={1}>
+  answer={0}>
 
-**正解：B**
+**正解：A**
 
-對非同步叫用，Lambda 支援設定**失敗目的地（destination）或死信佇列（DLQ）**，重試用盡後把事件連同中繼資料送到 SQS 佇列或 SNS 主題，確保不遺失、可事後重新處理。A 無限放大重試治標不治本；C 吞掉例外會讓事件靜默消失；D 直接丟失事件違反要求。
+Lambda 依**叫用結果**判斷成敗。例外被攔下後正常結束，對 Lambda 來說就是成功，所以不會重試，也不會送到**失敗目的地**。重新擲出例外後，這次叫用就算失敗，重試用盡時，事件會進入佇列。
+
+- **sqs:SendMessage 權限**：逾時的事件已經出現在佇列，表示執行角色有權限寫入。
+- **死信佇列**：它只接收叫用失敗的事件；這些叫用正常結束，不會有事件送出。
+- **提高重試次數**：函式正常結束，Lambda 沒有看到失敗，因此一次也不會重試。
+
+官方文件：[保留非同步叫用的紀錄](https://docs.aws.amazon.com/lambda/latest/dg/invocation-async-retain-records.html)
 
 </Quiz>
 
 <Quiz
   qnum={6}
   total={20}
-  question="某 REST API 的某個端點需要用公司既有的 JWT 權杖做授權，且希望授權結果能被快取以減少重複驗證的開銷。在 API Gateway 上最合適的做法是？"
+  question="某物流公司以 API Gateway HTTP API 提供運單服務。員工從公司自己的 OIDC 身分系統登入，前端只會取得一個 JWT 存取權杖；權杖含有 API 所需的 scope，效期固定為 8 小時，團隊無法變更。員工離職時，人資系統會立即將帳號寫入 DynamoDB 的停用名單。公司要求，帳號寫入名單後最慢 10 分鐘，這位員工手上的權杖就不能再呼叫 API。哪個授權方式最合適？"
   options={[
-    '在每個後端 Lambda 裡自己解析並驗證 JWT',
-    '使用 Lambda authorizer（授權方），回傳 IAM 政策並設定授權快取 TTL',
-    '把 JWT 直接當成 API key 使用',
-    '開放端點不做授權，靠前端隱藏',
+    'Cognito 使用者池授權方，並在方法上設定 scope',
+    'Lambda 授權方，並將授權結果快取 300 秒',
+    'IAM 授權，並在角色的政策中限制可呼叫的路由',
+    'JWT 授權方，並在路由上設定所需的 scope',
   ]}
   answer={1}>
 
 **正解：B**
 
-**Lambda authorizer** 可在請求進入後端前集中驗證 JWT 並回傳允許/拒絕的 IAM 政策，且支援以權杖為鍵的**授權快取（TTL）**，相同權杖在 TTL 內不必重複驗證。A 在每個後端各自驗證造成重複邏輯；C API key 是用量識別不是身分驗證；D 前端隱藏不是安全控制。
+要依公司自己的資料決定是否放行時，可以用 **Lambda 授權方**執行自訂的檢查：先驗證 JWT 的簽章、發行者與到期時間，再查詢 DynamoDB 的**停用名單**。授權結果快取 300 秒，也就是 5 分鐘，所以帳號寫入名單後，權杖最慢約 5 分鐘就會被拒絕，在 10 分鐘的要求之內。
+
+- **Cognito 使用者池授權方**：這種授權方用於 REST API，而且只接受使用者池簽發的權杖；這裡是 HTTP API，權杖來自公司自己的身分系統。
+- **IAM 授權**：請求要以 AWS 憑證簽署，而前端只有身分系統的權杖。
+- **JWT 授權方**：它只檢查權杖本身，例如簽章、發行者、到期時間與 scope，不會查詢停用名單。離職員工的權杖在到期前仍可使用，最長 8 小時。
+
+官方文件：[HTTP API 的 Lambda 授權方](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-lambda-authorizer.html)、[以 JWT 授權方控制 HTTP API 的存取](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-jwt-authorizer.html)
 
 </Quiz>
 
 <Quiz
   qnum={7}
   total={20}
-  question="某瀏覽器前端（網域 app.example.com）呼叫 API Gateway 的 REST API 時，瀏覽器對非簡單請求先送出 OPTIONS 預檢，但失敗了。開發者應如何正確啟用跨來源存取？"
+  question="前端網站（https://app.example.com）從瀏覽器以 POST 呼叫另一個網域的 API Gateway REST API。POST 方法使用非代理的 Lambda 整合，函式只傳回訂單資料，由對應範本轉成回應內容。開發者自行建立 OPTIONS 方法後，預檢已經通過，函式也正常執行，瀏覽器卻回報 POST 的回應缺少 Access-Control-Allow-Origin。這個標頭應該加在哪裡？"
   options={[
-    '在前端關閉瀏覽器的同源政策',
-    '在 API Gateway 設定 CORS，讓 OPTIONS 方法回傳正確的 Access-Control-Allow-* 標頭',
-    '把 API 改成只接受 GET',
-    '在後端資料庫開放所有 IP',
+    '函式傳回物件中的 headers 欄位',
+    'OPTIONS 的方法回應與整合回應',
+    'POST 的方法回應與整合回應',
+    'DEFAULT_4XX 與 DEFAULT_5XX 閘道回應',
   ]}
-  answer={1}>
+  answer={2}>
 
-**正解：B**
+**正解：C**
 
-跨來源問題要在 **API Gateway 啟用 CORS**：為資源加上 OPTIONS 方法並在回應中帶 `Access-Control-Allow-Origin`、`Access-Control-Allow-Methods`、`Access-Control-Allow-Headers` 等標頭，瀏覽器預檢才會通過。A 無法要求使用者改瀏覽器；C 不解決預檢問題；D 與 CORS 無關且危險。
+在**非代理整合**中，HTTP 回應由 API Gateway 組成：方法回應先宣告標頭，**整合回應**再設定它的值。缺少標頭的是 POST 的實際回應，所以要在 POST 上設定。
+
+- **函式傳回的 headers**：非代理整合會把函式傳回的物件當成資料，headers 欄位不會變成 HTTP 標頭。使用 Lambda 代理整合時，這就是正確的位置。
+- **OPTIONS 的回應**：預檢已經通過，缺少標頭的是 POST 的實際回應。
+- **閘道回應**：這裡設定的是 API Gateway 自己產生的錯誤回應，例如授權失敗；這個請求正常執行了函式，不會用到它。
+
+官方文件：[為 REST API 啟用 CORS](https://docs.aws.amazon.com/apigateway/latest/developerguide/how-to-cors.html)
 
 </Quiz>
 
 <Quiz
   qnum={8}
   total={20}
-  question="某 DynamoDB 資料表的主鍵是 UserId（分割鍵）。應用程式常需要「查某使用者在某時間範圍內的訂單」，而目前查詢只能靠掃描整表過濾。開發者希望用「可用不同分割鍵／排序鍵高效查詢」的方式。最合適的做法是？"
+  question="某電商的 Orders 資料表以 userId 為分區鍵、orderId 為排序鍵；orderId 以建立時間開頭，例如 20261224T093015-7F3A，每個項目另有 createdAt 屬性。資料表已經上線，每秒寫入數千筆訂單，有些企業客戶累積了數十萬筆。團隊要新增一頁，列出某位使用者在指定日期範圍內的訂單。哪個做法的讀取與寫入成本最低？"
   options={[
-    '建立區域二級索引（LSI），使用與表相同的分割鍵但不同排序鍵',
-    '建立全域二級索引（GSI），使用新的分割鍵與排序鍵',
-    '每次都用 Scan 加 FilterExpression',
-    '把整表讀進應用程式記憶體再過濾',
+    '建立 userId 與 createdAt 的 LSI，對它執行 Query',
+    '對資料表執行 Query，以 FilterExpression 限定 createdAt',
+    '建立 userId 與 createdAt 的 GSI，對它執行 Query',
+    '對資料表執行 Query，以 BETWEEN 條件限定排序鍵',
   ]}
-  answer={1}>
+  answer={3}>
 
-**正解：B**
+**正解：D**
 
-要用**不同的分割鍵**查詢需建立**全域二級索引（GSI）**，GSI 可自訂與主表不同的分割鍵與排序鍵。LSI（A）必須沿用與主表**相同的分割鍵**、只能換排序鍵，不符「不同分割鍵」需求，且 LSI 只能在建表時建立。C 的 Scan 成本高、效率差；D 把資料全撈回來更糟。
+orderId 以時間開頭，依字串排序就等於依時間排序。對**排序鍵**使用 **`BETWEEN`** 鍵條件時，Query 只讀取範圍內的項目，也不必為索引付出額外的寫入與儲存成本。
+
+- **新的 LSI**：這種索引只能和資料表一起建立，而這個資料表已經上線；它也會增加寫入成本。
+- **FilterExpression**：篩選發生在讀取之後，這位使用者的所有訂單都會計入讀取容量，企業客戶可能有數十萬筆。
+- **新的 GSI**：它查得到結果，但每筆新訂單都要多寫一次索引，寫入成本增加。
+
+官方文件：[查詢 DynamoDB 資料表](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Query.html)、[Query 的篩選條件表達式](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Query.FilterExpression.html)
 
 </Quiz>
 
 <Quiz
   qnum={9}
   total={20}
-  question="某開發者對 DynamoDB 用 Query 讀取剛剛寫入的項目，偶爾讀不到最新值。他需要「保證讀到最新寫入結果」，可以接受較高的讀取成本。應該怎麼做？"
+  question="訂票網站在付款前，要從 DynamoDB 讀取購物車中 20 個座位的價格。各座位的項目互不相關，分區鍵都不同，每個項目小於 4 KB，後台隨時可能調整價格。付款前讀到的價格必須反映所有已經成功的更新，請求次數與消耗的讀取容量也要最少。哪個做法最合適？"
   options={[
-    '使用最終一致性讀取（預設）',
-    '在 Query/GetItem 設定 ConsistentRead=true 使用強一致性讀取',
-    '改用 Scan 就會自動變強一致',
-    '在用戶端睡眠幾秒再讀',
+    '以一個 ConsistentRead 為 true 的 BatchGetItem 讀取',
+    '以多個 ConsistentRead 為 true 的 GetItem 平行讀取',
+    '以一個 ConsistentRead 維持預設值的 BatchGetItem 讀取',
+    '以一個包含所有座位項目的 TransactGetItems 讀取',
   ]}
-  answer={1}>
+  answer={0}>
 
-**正解：B**
+**正解：A**
 
-DynamoDB 預設是**最終一致性讀取**（較便宜但可能讀到舊值）。要保證讀到最新寫入，需在 Query/GetItem 設定 **`ConsistentRead=true`** 使用**強一致性讀取**（消耗較多讀取容量，且不支援 GSI）。A 正是造成讀不到的原因；C Scan 的一致性由 ConsistentRead 決定、不會自動強一致；D 睡眠是不可靠的 hack。
+**強一致性讀取**會反映讀取前所有成功的寫入，每 4 KB 使用 1 個讀取容量單位。BatchGetItem 設定 **`ConsistentRead`** 後，一個請求就能讀完 20 個座位，共 20 個單位。
+
+- **平行的 GetItem**：消耗的讀取容量與正確做法相同，但要送出 20 個請求。
+- **預設的一致性**：預設是最終一致性讀取，只用 10 個單位，但可能讀到調整前的價格。
+- **TransactGetItems**：交易讀取每 4 KB 要用 2 個單位，共 40 個；各座位互不相關，不需要同一時間點的快照。
+
+官方文件：[DynamoDB 讀取一致性](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.ReadConsistency.html)
 
 </Quiz>
 
 <Quiz
   qnum={10}
   total={20}
-  question="某新上線的應用程式流量難以預測，時常出現尖峰與離峰。團隊不想花時間規劃與調整 DynamoDB 的讀寫容量，希望「依實際用量自動擴縮並按用量付費」。最合適的容量模式是？"
+  question="某疫苗倉儲公司的溫度感測器將讀數寫入一個 DynamoDB 資料表。感測器數量固定，未來一年也不會增加，所以資料表的流量日夜幾乎不變：每秒寫入 1,450 到 1,500 次，每次不到 1 KB，平均分散在各分區鍵。團隊要求寫入不能被節流，輸送量的費用則越低越好。哪種容量設定最合適？"
   options={[
-    '佈建容量（provisioned）且不開自動擴縮',
-    '按需容量（on-demand）模式',
-    '佈建容量並手動設一個很大的固定值',
-    '把資料表改放到 S3',
+    '隨需容量模式，並保留預設輸送量設定',
+    '佈建容量模式，並以自動擴展調整容量',
+    '佈建容量模式，並以排程動作調整容量',
+    '佈建容量模式，並固定為尖峰時的容量',
   ]}
-  answer={1}>
+  answer={3}>
 
-**正解：B**
+**正解：D**
 
-流量不可預測、又不想管容量，選**按需容量（on-demand）**最合適：自動依瞬時流量擴縮、按實際讀寫請求數計費，無須規劃 RCU/WCU。A 不開擴縮易被節流；C 固定大值造成浪費且仍可能被尖峰超過；D 改用 S3 失去 DynamoDB 的鍵值查詢能力。
+每次寫入不到 1 KB，會耗用 1 個 WCU，所以每秒最多 1,500 次寫入需要 **1,500 WCU**。流量日夜幾乎不變，固定佈建這個容量時，使用率一直在 96% 以上，幾乎沒有閒置；使用率這麼高時，**佈建容量**的每次寫入費用低於隨需模式。
+
+- **隨需容量模式**：它依請求計費，適合難以預測或經常閒置的流量。這裡的容量全天幾乎都用滿，改用隨需模式會付出更多費用。
+- **自動擴展**：它會保留緩衝：目標使用率最高只能設為 90%，每秒寫入 1,500 次時，就要佈建約 1,667 WCU。流量固定時，多出來的容量只會增加費用。
+- **排程動作**：它適合每天在固定時段升降的流量。這裡的流量日夜幾乎不變，任何時段調低容量，都可能讓寫入被節流。
+
+官方文件：[DynamoDB 佈建容量模式](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/provisioned-capacity-mode.html)、[DynamoDB 隨需容量模式](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/on-demand-capacity-mode.html)
 
 </Quiz>
 
 <Quiz
   qnum={11}
   total={20}
-  question="某應用程式對 DynamoDB 批次寫入時，偶爾收到 ProvisionedThroughputExceededException 或 throttling 錯誤。開發者應如何在用戶端正確處理這類暫時性限流？"
+  question="開發者以自訂迴圈包住 DynamoDB 的寫入呼叫，迴圈最多執行 5 次，每次固定等待 100 毫秒；SDK 的最大嘗試次數是 3（含第一次），並使用內建的指數退避與抖動。資料表被節流時，同一筆寫入最多會送出 15 次，讓節流更嚴重。團隊要求每筆寫入最多送出 5 次，重試的等待時間要逐次拉長並隨機錯開。哪個做法最合適？"
   options={[
-    '立即以相同速率無間隔重試',
-    '實作指數退避（exponential backoff）加抖動（jitter）後重試；多數 AWS SDK 已內建',
-    '收到錯誤就讓程式整個結束',
-    '把所有寫入改成一次超大批次送出',
+    '將自訂迴圈減為 2 次，並保留 SDK 目前的設定',
+    '移除自訂迴圈，並將 SDK 的最大嘗試次數設為 5',
+    '保留自訂迴圈，並將 SDK 的重試模式改為 adaptive',
+    '保留自訂迴圈，並將 SDK 的最大嘗試次數設為 1',
   ]}
   answer={1}>
 
 **正解：B**
 
-對限流這類暫時性錯誤，正確做法是**指數退避加抖動後重試**，讓重試逐漸拉開間隔並錯開併發，避免雪崩；多數 AWS SDK 已內建此重試邏輯，也可自行調整。A 無間隔重試會加重限流；C 直接結束失去可恢復機會；D 更大批次只會更快觸發限流。
+兩層都重試時，次數會**相乘**，5 × 3 = 15。只在 SDK 這一層重試時，最大嘗試次數 5 就是總次數；SDK 內建的**指數退避加抖動**也符合等待方式的要求。
+
+- **迴圈減為 2 次**：總次數是 2 × 3 = 6，超過 5 次的上限。
+- **adaptive 模式**：這個模式會在被節流時降低送出請求的速率，但迴圈與 SDK 的次數仍然相乘，最多還是 15 次。
+- **SDK 只嘗試 1 次**：總次數是 5 × 1 = 5，但迴圈每次固定等待 100 毫秒，不會逐次拉長，也不會錯開。
+
+官方文件：[AWS SDK 的重試行為](https://docs.aws.amazon.com/sdkref/latest/guide/feature-retry-behavior.html)
 
 </Quiz>
 
 <Quiz
   qnum={12}
   total={20}
-  question="某網站要讓已登入使用者「直接把大檔案上傳到特定 S3 貯體」，但不希望把 AWS 憑證下發到瀏覽器，也不想讓檔案流經自家伺服器。最合適的做法是？"
+  question="某影像後製平台讓合作片商的員工從瀏覽器上傳字幕檔，並存放在 S3，每個檔案都不到 2 MB。片商的防火牆只放行平台 API 的網域，其他網域一律封鎖。瀏覽器中不能出現 AWS 憑證，平台也不想撰寫或維護接收檔案的程式。哪個做法最合適？"
   options={[
-    '把 IAM 使用者的 Access Key 嵌進前端 JavaScript',
-    '後端用 SDK 產生有時效的 S3 presigned URL（預簽章網址）給前端直接 PUT 上傳',
-    '把貯體設為公開可寫',
-    '讓檔案先上傳到 EC2 再轉存 S3',
+    '由後端以 AssumeRole 取得臨時憑證，並交給前端的 SDK',
+    '由後端為 PutObject 產生預簽章 URL，並交給前端上傳',
+    '由 API Gateway 以 S3 服務整合接收檔案，並寫入貯體',
+    '由後端建立 S3 分段上傳，並為每個分段產生一個預簽章 URL',
   ]}
-  answer={1}>
+  answer={2}>
 
-**正解：B**
+**正解：C**
 
-後端（持有憑證）用 SDK 產生**有時效的 presigned URL**，前端拿著這個網址直接向 S3 做 PUT 上傳，既不外露長期憑證、也不必讓檔案經過自家伺服器。A 把金鑰放前端極度危險；C 公開可寫是重大風險；D 經 EC2 轉存增加成本與延遲。
+以 API Gateway REST API 的 **S3 服務整合**接收檔案，並將上傳路徑設在平台 API 的網域下，瀏覽器就只會連到這個網域。API Gateway 會以 IAM 角色將物件寫入貯體，平台不必撰寫接收檔案的程式。每個檔案不到 2 MB，也低於 API Gateway **10 MB** 的請求內容上限。
+
+- **臨時憑證**：它們仍是 AWS 憑證，會出現在瀏覽器中；前端的 SDK 也會直接連到 S3 的網域，被防火牆擋下。
+- **PutObject 的預簽章 URL**：瀏覽器會用這個 URL 直接連到 S3 的網域，而片商的防火牆只放行平台 API 的網域。沒有這項限制時，它是常見的做法。
+- **分段上傳的預簽章 URL**：這些 URL 指向 S3 的網域，片商的防火牆會擋下連線。分段上傳適合超過 5 GB，或需要逐段重傳的大型檔案。
+
+官方文件：[Amazon API Gateway 的配額](https://docs.aws.amazon.com/apigateway/latest/developerguide/limits.html)、[使用預簽章 URL](https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-presigned-url.html)
 
 </Quiz>
 
 <Quiz
   qnum={13}
   total={20}
-  question="某行動 App 要上傳數 GB 的大檔到 S3，網路偶爾中斷，重傳整個檔案很浪費。開發者希望「能分段、單段失敗可只重傳該段、並能平行上傳」。應使用哪個 S3 功能？"
+  question="旅遊 App 以 SDK 的傳輸管理工具將數 GB 的影片上傳到 S3，使用者常在傳到一半時關閉 App，之後就不再續傳。貯體從未啟用版本控制；帳單顯示儲存了 5 TB，但列出所有物件後，加總只有 3 TB。團隊要自動減少多出來的費用，已完成的影片則要永久保留。哪個生命週期規則最合適？"
   options={[
-    '單次 PutObject 一口氣上傳',
-    'Multipart Upload（分段上傳）',
-    'S3 Select',
-    'S3 版本控制（versioning）',
+    '在物件建立 90 天後，讓目前版本到期刪除',
+    '在上傳開始 7 天後，中止未完成的分段上傳',
+    '在物件建立 30 天後，轉換到 S3 Standard-IA',
+    '在版本變成非目前版本 7 天後，刪除該版本',
   ]}
   answer={1}>
 
 **正解：B**
 
-**Multipart Upload（分段上傳）**把大物件切成多個 part 可**平行上傳**，單一 part 失敗只需重傳該 part，適合大檔與不穩定網路（一般建議超過 100 MB 使用）。A 單次上傳失敗要整檔重來；C S3 Select 是查詢物件內容；D 版本控制是保留歷史版本，與分段上傳無關。
+傳輸管理工具會以**分段上傳**傳送大檔。上傳中斷時，已傳完的分段仍留在貯體並計費，但列出物件時看不到，這就是多出來的 2 TB。生命週期的 **`AbortIncompleteMultipartUpload`** 動作會中止這些上傳，並刪除留下的分段。
+
+- **物件到期**：它會刪除已完成的影片，而這些影片要永久保留。
+- **轉換到 Standard-IA**：它只降低已完成影片的儲存單價，多出來的 2 TB 仍會留在貯體。
+- **刪除非目前版本**：貯體從未啟用版本控制，沒有非目前版本可以刪除。
+
+官方文件：[以分段上傳上傳與複製物件](https://docs.aws.amazon.com/AmazonS3/latest/userguide/mpuoverview.html)、[生命週期組態元素](https://docs.aws.amazon.com/AmazonS3/latest/userguide/intro-lifecycle-rules.html)
 
 </Quiz>
 
 <Quiz
   qnum={14}
   total={20}
-  question="開發者在本機以 AWS SDK 開發，程式沒有在程式碼裡硬寫任何金鑰，卻能存取 AWS。關於 SDK 的預設憑證提供者鏈（credential provider chain），下列敘述何者正確？"
+  question="報表程式從地端搬到一台 EC2 執行個體，執行個體附加了 IAM 角色 report-role。啟動腳本沿用舊設定，仍在環境變數中放入 IAM 使用者 batch-user 的存取金鑰；~/.aws/credentials 的 default 設定檔則存有 IAM 使用者 dev-user 的金鑰。維運人員以 IAM 角色 ops-role 透過 Session Manager 登入後執行啟動腳本，程式以 SDK 的預設憑證提供者鏈建立用戶端，並呼叫 ListBuckets。CloudTrail 會記錄哪一個身分？"
   options={[
-    'SDK 只會從程式碼裡的字串讀取金鑰，否則無法運作',
-    'SDK 會依序嘗試多個來源，例如環境變數、共用設定檔（~/.aws/credentials）、以及執行環境的角色（如 EC2/ECS/Lambda），找到就用',
-    'SDK 一定要連到 IAM 主控台才能取得金鑰',
-    'SDK 只能使用 Root 使用者憑證',
+    'IAM 角色 ops-role',
+    'IAM 角色 report-role',
+    'IAM 使用者 dev-user',
+    'IAM 使用者 batch-user',
   ]}
-  answer={1}>
+  answer={3}>
 
-**正解：B**
+**正解：D**
 
-AWS SDK 的**預設憑證提供者鏈**會依序檢查多個來源：環境變數、共用憑證/設定檔（`~/.aws/credentials`）、容器或執行個體的角色憑證（EC2/ECS/Lambda 的 IAM Role）等，找到第一個可用的就使用。這讓同一份程式在本機與雲端都能免硬寫金鑰。A、C、D 都錯誤描述了這條鏈。
+預設鏈依固定的順序尋找憑證，**找到第一組就停止**。**環境變數**排在共用憑證檔與執行個體角色之前，所以程式使用 batch-user 的金鑰。要讓程式改用 report-role，就要移除環境變數與憑證檔中的金鑰。
+
+- **ops-role**：這是登入執行個體的人的身分，Session Manager 不會把它的憑證交給執行個體上的程式。
+- **report-role**：執行個體角色排在鏈的最後面，前面已經找到金鑰，SDK 不會再查詢它。
+- **dev-user**：共用憑證檔排在環境變數之後，SDK 在環境變數找到金鑰後就不會再讀取它。
+
+官方文件：[AWS SDK 的標準化憑證提供者](https://docs.aws.amazon.com/sdkref/latest/guide/standardized-credentials.html)
 
 </Quiz>
 
 <Quiz
   qnum={15}
   total={20}
-  question="某 SQS 標準佇列的訊息由 Lambda 消費者處理。開發者發現同一則訊息偶爾被處理兩次，造成重複副作用。關於可見性逾時（visibility timeout）與重複，下列哪兩項設計最正確？（Choose TWO）"
+  question="沖印網站以 ECS 任務處理 SQS 佇列中的排版工作，佇列的可見性逾時為 5 分鐘。一個任務在 10:00 收到訊息，10:04 發現來不及完成，於是呼叫 ChangeMessageVisibility，將 VisibilityTimeout 設為 600 秒。10:06 這個任務當機，訊息還沒有刪除。依可見性逾時計算，其他任務最早在什麼時間可以收到這則訊息？"
   options={[
-    '把可見性逾時設得比處理時間短，讓訊息快點重新出現',
-    '讓可見性逾時長於實際處理時間，避免訊息在處理完成前重新可見',
-    '把消費端設計成冪等（idempotent），讓重複處理不產生副作用',
-    '標準佇列保證剛好一次傳遞，不必處理重複',
-    '處理完才不要刪除訊息，讓它自然消失',
+    '10:05',
+    '10:14',
+    '10:15',
+    '10:16',
   ]}
-  answer={[1, 2]}>
+  answer={1}>
 
-**正解：B、C**
+**正解：B**
 
-標準佇列是**至少一次（at-least-once）**傳遞，可能出現重複。因此一方面**可見性逾時要長於實際處理時間**（否則訊息在還沒處理完就重新可見，被另一消費者重複取走），另一方面消費端要設計成**冪等**，讓偶發的重複不造成副作用。A 把逾時設太短正是造成重複的原因；D 標準佇列不保證恰好一次；E 處理完必須主動刪除訊息。
+新的逾時**從呼叫 ChangeMessageVisibility 的當下起算**，並取代原本的逾時：10:04 加上 600 秒（10 分鐘）是 10:14。需要較長時間的工作，可以在處理期間定期呼叫它來延長逾時，避免兩個任務同時處理同一則訊息。
+
+- **10:05**：這是收到訊息的時間加上佇列設定的 5 分鐘；10:04 的呼叫已經用新的逾時取代它。
+- **10:15**：這是把 10 分鐘接在原本的到期時間 10:05 之後；新的逾時不會累加，而是從 10:04 起算。
+- **10:16**：這是把 10 分鐘加在當機的時間上；SQS 不知道消費端當機，逾時從 10:04 就開始倒數。
+
+官方文件：[Amazon SQS 可見性逾時](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html)
 
 </Quiz>
 
 <Quiz
   qnum={16}
   total={20}
-  question="某付款系統要求「訊息嚴格依序處理、且同一筆交易不重複」。團隊要在 SQS 上達成此需求，應如何設定？"
+  question="某銀行以 SQS FIFO 佇列接收轉帳指令，MessageGroupId 設為分行代碼，由 Lambda 函式處理，批次大小為 1。佇列設有死信佇列，maxReceiveCount 為 3。甲、乙兩位客戶屬於同一家分行：甲先送出一筆格式錯誤的指令，函式每次處理它都會擲出例外；接著甲和乙各送出一筆正常的指令。這兩筆正常的指令會如何處理？"
   options={[
-    '使用標準佇列並盡量寫得快一點',
-    '使用 FIFO 佇列，設定 MessageGroupId 維持群組內順序、並用內容去重或 MessageDeduplicationId 去重',
-    '使用 FIFO 佇列但不設任何群組或去重 ID',
-    '改用 SNS 標準主題廣播',
+    '兩筆都跟著錯誤的訊息一起移到死信佇列',
+    '乙的指令立即處理，甲的指令等錯誤的訊息移走',
+    '兩筆都立即處理，錯誤的訊息由佇列另外重試',
+    '兩筆都等到錯誤的訊息移到死信佇列後才處理',
   ]}
-  answer={1}>
+  answer={3}>
 
-**正解：B**
+**正解：D**
 
-嚴格順序與不重複要用 **FIFO 佇列**：以 **MessageGroupId** 保證同一群組內**先進先出**的順序，並以**內容去重或 MessageDeduplicationId** 在去重視窗內避免重複。A 標準佇列不保證順序與唯一；C FIFO 若不設群組與去重 ID 無法達成需求；D SNS 標準主題不保證順序。
+FIFO 佇列在同一個**訊息群組（MessageGroupId）** 內依序處理：前面的訊息完成或移到死信佇列之前，後面的訊息不會交給函式。甲和乙的訊息都在同一個分行群組，所以兩筆都要等錯誤的訊息被接收 3 次、移到死信佇列。如果只想讓同一位客戶的指令互相等待，群組要改用客戶編號。
+
+- **一起移到死信佇列**：批次大小為 1，接收次數由每則訊息各自計算；正常的指令處理成功後就會從佇列刪除。
+- **只有甲等待**：群組是以分行劃分，不是以客戶劃分；甲和乙在同一家分行，乙的訊息也排在錯誤的訊息後面。
+- **兩筆立即處理**：這是標準佇列的行為；FIFO 佇列中，同一群組前面的訊息還沒處理完，後面的訊息就不會交給函式。
+
+官方文件：[使用 MessageGroupId 屬性](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/using-messagegroupid-property.html)、[FIFO 佇列的傳遞邏輯](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/FIFO-queues-understanding-logic.html)
 
 </Quiz>
 
 <Quiz
   qnum={17}
   total={20}
-  question="某事件要同時觸發多個下游動作：寫入稽核佇列、通知使用者、以及啟動一個處理流程。開發者希望「一次發布、多方各自接收」，且各下游互不影響。最合適的架構是？"
+  question="某外送平台把訂單事件發布到一個 SNS 標準主題，事件種類寫在訊息屬性 eventType，訊息本文則是壓縮後再以 Base64 編碼的內容。新的退款程式有自己的 SQS 佇列，取出訊息後會直接解碼本文，而且只能處理 refund 事件。發布端與退款程式都無法修改。這個佇列的 SNS 訂閱應該加上哪兩項設定？（選兩項）"
   options={[
-    '讓來源程式依序直接呼叫每個下游服務',
-    '用 SNS 主題做扇出（fan-out），讓多個 SQS 佇列/端點各自訂閱',
-    '把所有下游邏輯塞進同一個 Lambda',
-    '用 DynamoDB 當訊息匯流排讓大家輪詢',
+    '設定重新導向政策，指定死信佇列（RedrivePolicy）',
+    '啟用原始訊息傳遞（RawMessageDelivery）',
+    '設定篩選政策，範圍為訊息本文（MessageBody）',
+    '設定傳遞政策，調整重試方式（DeliveryPolicy）',
+    '設定篩選政策，範圍為訊息屬性（MessageAttributes）',
   ]}
-  answer={1}>
+  answer={[1, 4]}>
 
-**正解：B**
+**正解：B、E**
 
-一次發布、多方接收是典型的 **SNS 扇出（fan-out）**：發布到一個 SNS 主題，多個 SQS 佇列或端點各自訂閱並獨立處理，彼此解耦、互不影響。A 來源直接串接造成緊耦合；C 單一 Lambda 失去隔離與獨立擴縮；D 用 DynamoDB 輪詢不是事件通知的好模式。
+**篩選政策**讓這個訂閱只收到 refund 事件；事件種類寫在訊息屬性，所以範圍是 `MessageAttributes`，這也是預設值。SNS 預設會把訊息包成含有中繼資料的 JSON 再送到 SQS，啟用**原始訊息傳遞**後，佇列收到的本文就是發布時的內容，退款程式可以直接解碼。
+
+- **死信佇列**：它保存 SNS 無法送達的訊息，不會篩選事件，也不會改變送到佇列的格式。
+- **以訊息本文篩選**：它比對的是 JSON 格式的本文；這裡的本文是壓縮編碼後的內容，無法從中比對事件種類。
+- **傳遞政策**：它調整的是送到 HTTP/S 端點失敗時的重試；這裡的端點是 SQS，要解決的是事件種類與訊息格式。
+
+官方文件：[Amazon SNS 訊息篩選](https://docs.aws.amazon.com/sns/latest/dg/sns-message-filtering.html)、[Amazon SNS 原始訊息傳遞](https://docs.aws.amazon.com/sns/latest/dg/sns-large-payload-raw-message-delivery.html)
 
 </Quiz>
 
 <Quiz
   qnum={18}
   total={20}
-  question="某資料處理流程有多個步驟、含分支與重試，還要能可視化追蹤每一步的狀態與錯誤。開發者希望用「服務本身管理狀態與流程控制」而不是自己在 Lambda 裡寫一堆協調邏輯。最合適的服務是？"
+  question="旅行社以 Step Functions 為旅行團開票。狀態機的 Map 狀態（MaxConcurrency 為 1）逐一處理約 40 位團員，每次迭代由 Lambda 函式開立一張機票。航空公司規定全團必須一起成立：任何一位團員因資料錯誤而開票失敗，後面的機票就不能再開，並要執行取消函式，依團號取消已開立的機票。目前任何一張失敗，整個執行就直接以失敗結束。哪個做法最合適？"
   options={[
-    '把整個流程寫在單一超大 Lambda 用 if/else 控制',
-    'AWS Step Functions 狀態機，用狀態、重試與 Catch 定義流程',
-    '用 cron 排程逐步手動觸發',
-    '把每步結果存在環境變數裡傳遞',
+    '在 Map 狀態之後加上 Choice 狀態，有失敗時轉到取消函式',
+    '在迭代內的 Task 狀態加上 Catch，轉到記錄失敗的 Pass 狀態',
+    '在 Map 狀態加上 Catch，轉到呼叫取消函式的狀態',
+    '在迭代內的 Task 狀態加上 Retry，並提高 MaxAttempts',
   ]}
-  answer={1}>
+  answer={2}>
 
-**正解：B**
+**正解：C**
 
-**Step Functions** 是託管的工作流程協調服務，用狀態機定義步驟、分支（Choice）、重試（Retry）與錯誤處理（Catch），並提供可視化執行追蹤，省去自己在程式裡寫協調與狀態管理。A 單一巨大 Lambda 難維護、受逾時限制；C cron 手動不適合複雜分支；D 環境變數無法在叫用間傳遞狀態。
+Map 的任何一次迭代出現未處理的錯誤時，整個 Map 狀態就會失敗，其餘的迭代也會停止，這正好符合「一張失敗，後面就不再開」的規定。缺少的是後續處理：在 **Map 狀態加上 Catch**，把失敗導向取消函式，執行就不會直接結束。Catch 的 `ResultPath` 可以保留原本的輸入，取消函式就能取得團號。
+
+- **後接 Choice 狀態**：Map 狀態因未處理的錯誤而失敗後，整個執行就結束了，不會走到後面的狀態。
+- **迭代內的 Catch**：錯誤在迭代內就處理掉了，Map 會繼續為後面的團員開票，違反航空公司的規定。如果其他人可以照常成行，這就是合適的做法。
+- **迭代內的 Retry**：團員資料錯誤時，重試幾次都會失敗；最後執行仍會直接結束，已開立的機票沒有取消。
+
+官方文件：[處理 Step Functions 工作流程中的錯誤](https://docs.aws.amazon.com/step-functions/latest/dg/concepts-error-handling.html)、[Map 狀態](https://docs.aws.amazon.com/step-functions/latest/dg/amazon-states-language-map-state.html)
 
 </Quiz>
 
 <Quiz
   qnum={19}
   total={20}
-  question="某開發者要讓一個 API 後端的 Lambda 在不同部署階段（dev/staging/prod）讀到不同的設定值，且希望「同一份部署套件、靠設定切換行為」。下列哪兩個做法符合此目標？（Choose TWO）"
+  question="一個 REST API 使用 Lambda 代理整合，dev 與 prod 階段分別叫用同一個函式的 dev 與 prod 別名。公司規定：在 dev 測試通過的函式版本，必須原封不動供 prod 使用，上線時只能變更 prod 別名指向的版本。兩個階段要呼叫不同的庫存服務網址。哪兩個做法符合規定？（選兩項）"
   options={[
-    '為每個階段的別名設定不同的環境變數',
-    '把不同階段的設定硬寫在程式碼裡並各編譯一份',
-    '用 Parameter Store 以路徑區分階段（如 /app/prod/、/app/dev/）在執行時讀取',
-    '把 prod 密碼直接貼在原始碼註解裡',
-    '每個階段都用完全不同的程式邏輯',
+    '測試通過後更新函式的環境變數，再發布新版本供 prod 別名使用',
+    '為兩個階段各部署一個函式，在各自的環境變數中存放網址',
+    '在兩個 API 階段各設定階段變數，函式從事件中讀取網址',
+    '函式依叫用時的別名，從 Parameter Store 讀取對應的網址',
+    '在兩個別名各設定環境變數，函式從環境變數中讀取網址',
   ]}
-  answer={[0, 2]}>
+  answer={[2, 3]}>
 
-**正解：A、C**
+**正解：C、D**
 
-要「同一份套件、靠設定切換」，可對**不同別名設定不同的環境變數**（版本發佈時別名各帶各的設定），也可用 **Parameter Store 以路徑分階段**在執行時讀取對應設定。B、E 各階段各一份程式碼違反「同一份套件」；D 把密碼貼在原始碼是嚴重安全問題。
+**已發布的版本**包含程式碼與設定，發布後不能修改，環境變數也固定在其中。所以隨階段改變的值要放在版本之外：API Gateway 會把**階段變數**放在事件的 `stageVariables` 傳給函式；函式也可以從 `invokedFunctionArn` 得知別名，再讀取 Parameter Store 中對應路徑的參數。
+
+- **更新後再發布**：更新環境變數後再發布，會產生另一個版本，prod 使用的就不是在 dev 測試過的版本。
+- **每個階段一個函式**：prod 執行的會是另一個函式的部署結果，不是在 dev 測試過的那個版本。沒有這項規定時，這是常見的做法。
+- **別名的環境變數**：別名沒有自己的環境變數。環境變數屬於函式版本，兩個別名指向同一個版本時，讀到的值相同。
+
+官方文件：[使用 Lambda 環境變數](https://docs.aws.amazon.com/lambda/latest/dg/configuration-envvars.html)、[API Gateway 的 Lambda 代理整合](https://docs.aws.amazon.com/apigateway/latest/developerguide/set-up-lambda-proxy-integrations.html)
 
 </Quiz>
 
 <Quiz
   qnum={20}
   total={20}
-  question="某 API Gateway 後方的服務容量有限，團隊想「保護後端不被突發流量打垮」，並對不同用戶端套用不同的請求上限。最合適的做法是？"
+  question="展覽館的驗票閘門透過 API Gateway HTTP API 上傳入場紀錄。平時每秒約 20 筆，開場時會連續 10 分鐘達到每秒 1,000 筆。紀錄要寫入地端的票務系統，它每秒最多接受 400 筆，短期內無法擴充。閘門只需要收到「已接收」的回應，被拒絕的請求不會重送。紀錄可以晚一小時寫入，但不能遺失。哪個做法最合適？"
   options={[
-    '完全不設限，讓後端自己扛',
-    '使用 API Gateway 的節流（throttling）設定速率與突發上限，並以使用方案（usage plan）＋API key 對不同用戶端分級限流',
-    '把後端多複製幾份就不用限流',
-    '要求用戶端自律不要送太多請求',
+    '以服務整合將請求寫入 SQS 佇列，由限制速率的工作程式寫入票務系統',
+    '由 Lambda 函式寫入票務系統，被拒絕時在函式中以指數退避重試',
+    '在 API 階段設定節流上限，由 Lambda 函式將請求寫入票務系統',
+    '以服務整合將請求送到 EventBridge，由規則觸發 Lambda 函式寫入票務系統',
   ]}
-  answer={1}>
+  answer={0}>
 
-**正解：B**
+**正解：A**
 
-API Gateway 支援**節流（throttling）**設定每秒速率（rate）與突發（burst）上限，超出即回 `429`；再搭配**使用方案（usage plan）＋API key** 對不同用戶端套用不同配額與速率，達成分級限流保護後端。A 不設限等於不保護；C 擴充後端成本高且仍可能被打垮；D 靠用戶端自律不可靠。
+開場時共有 1,000 × 600 = 600,000 筆紀錄，不能拒絕，也無法立即寫完，所以要先存起來。API Gateway 的**服務整合**可以把請求直接放進 **SQS** 並立即回應閘門；工作程式以每秒 400 筆寫入，約 1,500 秒（25 分鐘）處理完，在一小時之內。
+
+- **函式內重試**：開場時每秒有 600 筆寫不進去，等待重試的函式很快就占滿帳號的並行額度；後到的請求被拒絕，紀錄因此遺失。
+- **階段節流**：超過上限的請求會收到 429，閘門不會重送，這些入場紀錄就遺失了。
+- **EventBridge 規則**：事件一到就會觸發函式，開場時仍以每秒約 1,000 筆的速度寫入，超過票務系統每秒 400 筆的上限；重試用完的紀錄就會遺失。
+
+官方文件：[HTTP API 的 AWS 服務整合](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-develop-integrations-aws-services.html)
 
 </Quiz>
 

@@ -10,363 +10,483 @@ title: Domain 4 練習題
 <Quiz
   qnum={1}
   total={20}
-  question="某開發者想追蹤應用程式自己定義的業務量（例如每分鐘成功下單數），這個數字不是任何 AWS 服務原生就會吐出的指標。最適合的做法是？"
+  question="外送平台的下單函式以嵌入式指標格式（EMF）輸出成功下單數，日誌寫入 CloudWatch Logs。團隊只要為全平台的總下單數設一個警報；客服偶爾會查某位會員當天以哪種付款方式下了幾筆訂單。平台有 4 種付款方式，每天約有 50,000 名會員下單，團隊希望自訂指標的費用越低越好。付款方式與會員編號這兩個欄位應該怎麼寫入？"
   options={[
-    '把下單數寫進應用程式日誌，再用人工翻日誌統計',
-    '發佈自訂指標（custom metric）到 CloudWatch（例如用 PutMetricData 或嵌入式指標格式 EMF），再據以建圖表與告警',
-    'CloudWatch 不支援自訂指標，只能看 AWS 服務內建指標',
-    '改用 CloudTrail 記錄每一筆下單事件當作指標',
+    '付款方式與會員編號都只寫成日誌欄位',
+    '付款方式與會員編號都設為維度',
+    '會員編號設為維度，付款方式只寫成日誌欄位',
+    '付款方式設為維度，會員編號只寫成日誌欄位',
   ]}
-  answer={1}>
+  answer={0}>
 
-**正解：B**
+**正解：A**
 
-應用程式自己的業務量要用 **CloudWatch 自訂指標（custom metric）**：可直接呼叫 `PutMetricData`，或在 Lambda 等環境用**嵌入式指標格式（EMF）**把指標寫進日誌、由 CloudWatch 自動萃取成指標，之後就能畫圖、設告警。A 人工翻日誌無法即時監控也無法設告警；C 錯，CloudWatch 本來就支援自訂指標；D 錯，CloudTrail 記的是 API 呼叫稽核軌跡，不是拿來當業務指標的工具。
+每一種**維度**值的組合都是一個獨立的自訂指標。警報只看總下單數，指標不需要依這兩個欄位區分；兩者都只寫成日誌欄位時，指標維持 1 個，費用最低。客服要查會員與付款方式時，可以用 **Logs Insights** 篩選日誌。
+
+- **兩者都為維度**：組合數最多可達 4 × 50,000 = 200,000 個指標，費用遠高於只需要的 1 個。
+- **會員編號為維度**：這會產生約 50,000 個指標，費用很高，而且每個指標只計算一位會員的訂單，不是全平台的總數。
+- **付款方式為維度**：這會產生 4 個指標，比需要的多，而且其中沒有全平台的總數。它適合要為各種付款方式分別設警報的情況。
+
+官方文件：[以嵌入式指標格式（EMF）發布指標](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch_Embedded_Metric_Format.html)、[CloudWatch 的概念：維度](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/cloudwatch_concepts.html)
 
 </Quiz>
 
 <Quiz
   qnum={2}
   total={20}
-  question="團隊希望「當某 API 的 5 分鐘平均延遲連續超過 500 毫秒時，自動通知值班人員」。在 CloudWatch 裡最適合的機制是？"
+  question="停車場的繳費機透過 API Gateway 查詢費用，任何一次回應超過 10 秒，繳費機就會當機，必須派人到現場重新啟動。這個 API 在尖峰時段每 5 分鐘約有 2,000 個請求，正常的回應時間都在 300 毫秒以內。團隊要以 5 分鐘為期間監看 Latency 指標，發生一次當機就要通知維修人員。警報應該使用哪個統計值？"
   options={[
-    '手動每隔幾分鐘去主控台看一次指標',
-    '建立 CloudWatch 告警（alarm）針對該延遲指標設定門檻與評估週期，觸發時透過 SNS 通知值班人員',
-    '把延遲寫進 S3，再寫排程程式自己判斷',
-    'CloudWatch 只能顯示指標，無法主動通知',
+    '平均值（Average）',
+    '最大值（Maximum）',
+    '第 99.9 百分位數（p99.9）',
+    '第 99 百分位數（p99）',
   ]}
   answer={1}>
 
 **正解：B**
 
-要「超過門檻就自動通知」正是 **CloudWatch 告警（alarm）**的用途：針對延遲指標設定門檻（500 毫秒）與評估週期（連續幾個資料點），進入 ALARM 狀態時觸發動作，常見是送到 **SNS** 主題再轉給值班人員（Email／簡訊／呼叫系統）。A 人工盯盤不即時也不可靠；C 自己造輪子徒增維運負擔；D 錯，告警正是 CloudWatch 的主動通知能力。
+單獨一次慢回應只占 2,000 個請求的 0.05%。**Maximum** 直接取期間內最慢的一個請求，所以發生一次就會超過 10 秒的門檻。**百分位數**適合觀察大多數使用者的體驗，會略過最慢的一小部分。
+
+- **平均值**：一個 10 秒的回應分攤到 2,000 個請求，平均只增加約 5 毫秒，離門檻很遠。
+- **p99.9**：它略過最慢的 0.1%，也就是 2 個請求；只有一次慢回應時，數值仍在 300 毫秒以內。
+- **p99**：它略過最慢的 1%，也就是 20 個請求，單獨一次慢回應不會反映在數值上。
+
+官方文件：[CloudWatch 統計值的定義](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Statistics-definitions.html)、[API Gateway 的指標與維度](https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-metrics-and-dimensions.html)
 
 </Quiz>
 
 <Quiz
   qnum={3}
   total={20}
-  question="某服務的日誌全進了 CloudWatch Logs。開發者想「用類 SQL 的查詢，從大量日誌中找出所有含特定錯誤碼的紀錄並統計各時段數量」。最適合的工具是？"
+  question="訂票 API 的 12 個路徑都由同一個 Lambda 函式處理，日誌以 JSON 格式寫入 CloudWatch Logs，欄位包含 level、route 與 durationMs。警報顯示過去 30 分鐘的錯誤數升高，值班的開發者想先知道哪些路徑的錯誤最多，再決定往哪裡查。在 Logs Insights 應該先執行哪個查詢？"
   options={[
-    '把整包日誌下載到本機用文字編輯器搜尋',
-    'CloudWatch Logs Insights，用查詢語言對日誌群組做篩選、聚合與統計',
-    'CloudTrail Insights',
-    '只能逐筆展開日誌串流（log stream）人工看',
+    'filter level = \'ERROR\' | stats max(durationMs) by bin(5m)',
+    'filter level = \'ERROR\' | sort @timestamp desc | limit 50',
+    'filter level = \'ERROR\' | stats count(*) by route',
+    'filter level = \'ERROR\' | stats count(*) by bin(5m)',
   ]}
-  answer={1}>
+  answer={2}>
 
-**正解：B**
+**正解：C**
 
-**CloudWatch Logs Insights** 提供查詢語言，可對一或多個**日誌群組（log group）**做 `filter`、`stats`、`parse` 等操作，快速篩出含特定錯誤碼的紀錄並依時間聚合統計，是在大量日誌中找問題的首選。A 下載本機搜尋難以規模化；C 的 CloudTrail Insights 偵測的是 API 活動的異常，不是查應用日誌；D 人工逐筆看效率太低。
+`filter` 先留下錯誤的日誌，`stats count(*) by route` 再依**路徑**計算筆數，錯誤集中在哪些路徑就一目了然。寫查詢時，**分組的欄位**要對應想回答的問題，這裡問的是路徑，不是時間。
+
+- **依時段取最長時間**：它列出每 5 分鐘內最慢的錯誤請求，適合懷疑逾時的情況，但沒有各路徑的錯誤數。
+- **最新的 50 筆**：它只列出最新的 50 筆錯誤日誌，適合查看細節，但不會統計各路徑的錯誤數。
+- **依時段計數**：它列出每 5 分鐘的錯誤數，適合找出錯誤從何時開始，但看不出是哪些路徑。
+
+官方文件：[Logs Insights 查詢語法](https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/CWL_QuerySyntax.html)、[以 Logs Insights 分析日誌資料](https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/AnalyzingLogData.html)
 
 </Quiz>
 
 <Quiz
   qnum={4}
   total={20}
-  question="公司的 CloudWatch Logs 帳單越來越高，調查發現很多日誌群組的保留期是「永不過期」，但其實只需要保留 30 天。最符合成本最佳化的做法是？"
+  question="一個 Node.js 的 Lambda 函式將日誌格式設為 JSON，日誌群組的保留期為 90 天。這個日誌群組的費用中，90% 是日誌擷取，儲存只占 10%。抽查發現大部分內容是程式以 console.info 輸出的訊息，但值班人員只看 WARN 與 ERROR。團隊想在不修改程式碼的情況下降低費用，哪個做法最有效？"
   options={[
-    '把所有日誌手動一筆一筆刪掉',
-    '在各日誌群組設定保留期（retention）為 30 天，超過自動過期刪除；如需長期歸檔可搭配匯出到 S3',
-    '停用 CloudWatch Logs，改完全不收日誌',
-    '日誌保留期無法設定，只能永久保存',
+    '將日誌群組的保留期縮短為 7 天',
+    '將函式的系統日誌等級設為 WARN',
+    '每天將日誌匯出到 S3，並從日誌群組刪除',
+    '將函式的應用程式日誌等級設為 WARN',
   ]}
-  answer={1}>
+  answer={3}>
 
-**正解：B**
+**正解：D**
 
-CloudWatch Logs 預設**永不過期**，長期累積會持續計費。正確做法是依需求在各日誌群組設定**保留期（retention policy）**（如 30 天），超過即自動刪除以控管成本；若有合規需要長期保存，可設定**匯出／訂閱到 S3**（更便宜的長期儲存）再搭配生命週期政策。A 人工刪不切實際；C 完全不收日誌會失去可觀測性，過頭了；D 錯，保留期是可設定的。
+擷取費依寫入 CloudWatch Logs 的**資料量**計算，所以要減少送出的日誌。將**應用程式日誌等級**設為 WARN 後，Lambda 不再送出 DEBUG 與 INFO 訊息，WARN 與 ERROR 照常保留。
+
+- **縮短保留期**：這只影響儲存費，最多省下 10%，占 90% 的擷取費不變。
+- **系統日誌等級**：它只影響 Lambda 平台自己的紀錄，例如每次叫用的開始與結束，程式輸出的 INFO 訊息照樣會送出。
+- **匯出到 S3**：日誌要先寫入日誌群組才能匯出，擷取費照付，減少的只有占 10% 的儲存費。
+
+官方文件：[搭配 CloudWatch Logs 使用 Lambda 日誌](https://docs.aws.amazon.com/lambda/latest/dg/monitoring-cloudwatchlogs.html)
 
 </Quiz>
 
 <Quiz
   qnum={5}
   total={20}
-  question="稽核人員問「上週是誰呼叫了 DeleteBucket 這個 API、從哪個 IP、用什麼身分」。另一個需求是「畫出這個服務過去一小時的錯誤率趨勢圖」。關於 CloudWatch 與 CloudTrail 的分工，下列哪兩項描述正確？（Choose TWO）"
+  question="某帳號的 CloudTrail 只有一個追蹤，一年前建立，只記錄所有 S3 貯體的寫入類資料事件，日誌檔一直保留在 S3。稽核人員只能使用 CloudTrail 的資料。下列哪兩項操作，現在還查得到是誰執行的？（選兩項）"
   options={[
-    'CloudTrail 記錄帳號內的 API 呼叫（誰、何時、從哪、做了什麼），適合回答稽核與操作軌跡的問題',
-    'CloudWatch 收集指標與日誌、畫趨勢圖與設告警，適合回答效能與錯誤率等監控問題',
-    'CloudTrail 是用來畫即時效能趨勢圖的主要工具',
-    'CloudWatch 會記錄每一筆 AWS API 呼叫者的身分與來源 IP 當作稽核軌跡',
-    '兩者是同一個服務的不同名稱，功能完全一樣',
+    '四個月前，刪除 DynamoDB 資料表',
+    '昨天，下載 S3 貯體中的物件',
+    '四個月前，刪除 S3 貯體中的物件',
+    '上週，修改安全群組的輸入規則',
+    '昨天，叫用一個 Lambda 函式',
   ]}
-  answer={[0, 1]}>
+  answer={[2, 3]}>
 
-**正解：A、B**
+**正解：C、D**
 
-兩者定位不同：**CloudTrail** 是**稽核／操作軌跡**，記錄帳號內的 **API 呼叫**（誰、何時、從哪個 IP、做了什麼、成功或失敗），正適合回答「誰刪了貯體」這類問題；**CloudWatch** 是**監控**，收集**指標與日誌**、畫趨勢圖、設**告警**，適合回答「錯誤率趨勢、延遲、CPU」等效能監控問題。C 錯，畫效能趨勢是 CloudWatch 的事；D 錯，記 API 呼叫者身分與來源 IP 是 CloudTrail 的職責；E 錯，兩者是不同服務。
+**管理事件**會自動出現在事件歷史記錄，保留 90 天，不需要追蹤，所以上週修改安全群組查得到。**資料事件**預設不記錄；這個追蹤從一年前開始記錄 S3 的寫入類事件，所以四個月前刪除物件也查得到。
+
+- **刪除 DynamoDB 資料表**：刪除資料表是管理事件，這個追蹤沒有記錄，而事件歷史記錄只保留 90 天。
+- **下載 S3 物件**：下載物件（GetObject）是讀取類的資料事件，而這個追蹤只記錄寫入類。
+- **叫用 Lambda 函式**：叫用函式（Invoke）是 Lambda 的資料事件，預設不記錄，而這個追蹤只涵蓋 S3。
+
+官方文件：[記錄資料事件](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/logging-data-events-with-cloudtrail.html)、[使用 CloudTrail 事件歷史記錄](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/view-cloudtrail-events.html)
 
 </Quiz>
 
 <Quiz
   qnum={6}
   total={20}
-  question="某微服務架構由 API Gateway、多個 Lambda 與 DynamoDB 組成，一筆請求偶爾很慢但不知道慢在哪一段。開發者想「看到整條請求經過哪些服務、各段各花多少時間」。最適合的工具是？"
+  question="旅遊網站的報價 API 平均要 1.3 秒才回應。X-Ray 追蹤的時間軸顯示，Lambda 函式沒有 Initialization 子區段，並依序呼叫三個外部 API：先以城市名稱取得地區代碼（700 毫秒），再以代碼查詢航班（250 毫秒），最後以航班查詢票價（250 毫秒），其餘處理約 100 毫秒。使用者查詢的城市約有 50 個，地區代碼很少變動，航班與票價則隨時更新。哪一項調整最能縮短回應時間？"
   options={[
-    '只看 Lambda 的 CloudWatch 指標平均值',
-    '啟用 AWS X-Ray 做分散式追蹤，用 service map 與 trace 時間軸看出請求在各段的耗時，定位最慢的環節',
-    '在每個函式自己寫 print 計時再人工比對',
-    'X-Ray 只能追蹤單一函式，無法跨服務',
+    '為函式設定佈建並行',
+    '快取最慢的外部 API 的回應',
+    '將函式的記憶體加倍',
+    '在函式中同時發出各個外部呼叫',
   ]}
   answer={1}>
 
 **正解：B**
 
-跨多個服務的請求要靠**分散式追蹤**：啟用 **AWS X-Ray** 後，它會把同一筆請求在各服務的處理串成一條 **trace**，用 **service map** 呈現服務拓撲與各段延遲，點進 trace 的時間軸即可看出是哪一段（某個 Lambda？DynamoDB 查詢？下游 API？）最慢，快速定位瓶頸。A 平均指標看不出單筆請求的分段耗時；C 人工計時零散又難跨服務拼接；D 錯，X-Ray 正是為跨服務追蹤而設計。
+取得地區代碼是**最慢的一步**，結果很少變動，查詢的城市也只有約 50 個，適合**快取**。命中快取時可以省下約 700 毫秒，回應時間約為 250 + 250 + 100 = 600 毫秒。
+
+- **佈建並行**：它解決的是冷啟動，而追蹤中沒有 Initialization 子區段，表示這些請求沒有花時間初始化。
+- **記憶體加倍**：更多記憶體會帶來更多 CPU，但函式大部分時間在等待外部 API，受影響的只有約 100 毫秒的處理。
+- **同時發出呼叫**：查詢航班要用取得的地區代碼，查詢票價又要用查到的航班，所以這些呼叫必須依序發出。三個呼叫互不相依時，它的效果很好。
+
+官方文件：[X-Ray 的概念](https://docs.aws.amazon.com/xray/latest/devguide/xray-concepts.html)、[AWS Lambda 最佳實務](https://docs.aws.amazon.com/lambda/latest/dg/best-practices.html)
 
 </Quiz>
 
 <Quiz
   qnum={7}
   total={20}
-  question="開發者在 X-Ray 裡想「依『顧客等級』和『訂單金額』來篩選與分組 trace，找出特定條件下才會慢的請求」。關於 X-Ray 的 annotation 與 metadata，下列敘述何者最正確？"
+  question="某保險試算服務以 X-Ray SDK 記錄追蹤。開發者依服務名稱與回應時間，已經能找到慢的追蹤，但打開後看不到當時送給定價引擎的條件。這些條件是一份約 10 KB、多層巢狀的 JSON，每次試算都不同。團隊希望在追蹤的細節中就能看到完整內容。哪個做法最合適？"
   options={[
-    'annotation 與 metadata 完全一樣，用哪個都可以被索引搜尋',
-    'annotation 會被索引、可用於過濾與分組 trace；metadata 不被索引、只是附帶的詳細資料供查看',
-    'metadata 會被索引可用來過濾，annotation 不行',
-    'annotation 與 metadata 都無法在 X-Ray 主控台搜尋',
+    '在程式的子區段加入 metadata',
+    '在程式的子區段加入 annotation',
+    '建立 X-Ray 群組並設定篩選運算式',
+    '新增取樣規則並提高固定比率',
   ]}
-  answer={1}>
+  answer={0}>
 
-**正解：B**
+**正解：A**
 
-在 X-Ray 裡，**annotation（註解）**是 key-value、會被**索引**，可用在**過濾運算式**裡搜尋、分組 trace（所以「顧客等級」「訂單金額」這種想拿來篩選的維度要放 annotation）；**metadata（中繼資料）**則**不被索引**，只是附加的詳細資訊，能在 trace 裡查看但**不能**用來過濾搜尋。A、C、D 都把兩者的「可否索引搜尋」搞反或搞混。
+**metadata** 可以存放任何型別的資料，包括巢狀的 JSON 物件，在追蹤的細節中看得到，但不會被**索引**。開發者已經能用其他條件找到追蹤，不需要依這份內容篩選，所以 metadata 就足夠。
+
+- **annotation**：它的值只能是簡短的字串、數字或布林值，放不下約 10 KB 的巢狀 JSON。要依顧客等級這類簡單的值篩選追蹤時，適合用它。
+- **X-Ray 群組**：群組依篩選運算式歸類已有的追蹤，不會把試算條件加進追蹤。
+- **取樣規則**：這會留下更多追蹤，但每筆追蹤裡仍然沒有試算條件。
+
+官方文件：[以 X-Ray SDK 加入 annotation 與 metadata](https://docs.aws.amazon.com/xray/latest/devguide/xray-sdk-nodejs-segment.html)、[X-Ray 的概念](https://docs.aws.amazon.com/xray/latest/devguide/xray-concepts.html)
 
 </Quiz>
 
 <Quiz
   qnum={8}
   total={20}
-  question="開發者想為一個 Lambda 函式啟用 X-Ray 追蹤，並讓它對下游 AWS SDK 呼叫（如 DynamoDB）自動產生子區段（subsegment）。最正確的做法組合是？"
+  question="一支以 Python 撰寫的 Lambda 函式已開啟 X-Ray 主動追蹤，追蹤中看得到函式本身的執行時間，卻看不到它對 DynamoDB 與 Amazon S3 的每次呼叫花了多久。程式碼由外部廠商交付，團隊不能修改，但可以調整函式的設定。團隊想在追蹤中看到這些下游呼叫的時間，哪個做法最合適？"
   options={[
-    '什麼都不用做，Lambda 預設就會完整追蹤所有下游呼叫',
-    '在函式設定開啟 Active tracing（主動追蹤），並在程式用 X-Ray SDK 包裝 AWS SDK 用戶端以自動產生下游子區段，同時確保執行角色有寫入 X-Ray 的權限',
-    '只要在程式碼 import X-Ray SDK 就會自動啟用追蹤，不需任何設定或權限',
-    '必須把函式改成容器映像才支援 X-Ray',
+    '加入 ADOT 的 Lambda 層，並設定 AWS_LAMBDA_EXEC_WRAPPER 環境變數',
+    '啟用 CloudWatch Lambda Insights，並加入它的擴充功能層',
+    '新增 X-Ray 取樣規則，並將這支函式的固定比率設為 100%',
+    '將 X-Ray SDK 加入部署套件，並在程式中包裝 AWS SDK 用戶端',
   ]}
-  answer={1}>
+  answer={0}>
 
-**正解：B**
+**正解：A**
 
-為 Lambda 啟用追蹤要兩件事配合：在函式設定開啟 **Active tracing（主動追蹤）**讓服務層產生 trace；並在程式用 **X-Ray SDK** 包裝（instrument）AWS SDK 用戶端，才會對 DynamoDB 等下游呼叫自動產生**子區段（subsegment）**。別忘了執行角色要有寫入 X-Ray 的權限（通常用受管政策 `AWSXRayDaemonWriteAccess`）。A 錯，不開啟與不 instrument 不會自動有完整下游追蹤；C 錯，光 import 不開 Active tracing／沒權限不會動；D 錯，與是否容器映像無關。
+主動追蹤只記錄函式本身的執行，下游呼叫要經過**檢測（instrumentation）** 才會成為追蹤中的子區段。**ADOT 層**透過包裝指令碼，在函式啟動時自動檢測 AWS SDK，只需要更改函式的設定。
+
+- **Lambda Insights**：它收集每次叫用的 CPU、記憶體與網路等系統指標，不會在追蹤中加入個別的下游呼叫。
+- **取樣規則**：它會讓更多請求被追蹤，但每筆追蹤的內容不變，仍然沒有下游呼叫的時間。
+- **X-Ray SDK**：這要修改程式碼並重新封裝，而團隊不能更動廠商交付的程式。X-Ray SDK 也已進入維護階段。
+
+官方文件：[在 Lambda 使用 AWS X-Ray](https://docs.aws.amazon.com/lambda/latest/dg/services-xray.html)、[CloudWatch 與 OpenTelemetry](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch-OpenTelemetry-Sections.html)
 
 </Quiz>
 
 <Quiz
   qnum={9}
   total={20}
-  question="某函式呼叫下游 API 時偶爾收到暫時性錯誤。團隊想重試，但擔心「大家同時失敗、又同時在固定間隔一起重試，造成尖峰把下游壓垮（retry storm）」。最符合最佳實務的重試策略是？"
+  question="運費查詢 API 以 API Gateway REST API 同步叫用 Lambda 函式，整合逾時為預設的 29 秒，函式逾時為 60 秒。函式每次呼叫物流商的 API 最多等 5 秒；失敗後以指數退避加抖動重試，第一次重試前最多等 1 秒，之後每次的等待上限加倍，最長 8 秒。其他處理共需 1 秒。若物流商一直沒有回應，函式必須在整合逾時前自行傳回錯誤，總嘗試次數（含第一次）最多可以設為幾次？"
   options={[
-    '固定每 1 秒重試一次，重試到成功為止',
-    '指數退避（exponential backoff）加抖動（jitter）：每次重試的等待時間指數成長並加入隨機抖動，分散重試時間點、設定重試上限',
-    '完全不重試，一失敗就讓請求直接失敗',
-    '立刻無間隔地連續重試上百次',
+    '3 次',
+    '4 次',
+    '5 次',
+    '6 次',
   ]}
   answer={1}>
 
 **正解：B**
 
-對暫時性錯誤重試的最佳實務是**指數退避（exponential backoff）加抖動（jitter）**：等待時間隨重試次數指數成長（如 1、2、4 秒…）避免密集重試，再加入**隨機抖動**打散各用戶端的重試時間點，避免大家同時重試形成尖峰（retry storm），並設**重試次數上限**。A 固定間隔仍會同步尖峰；C 完全不重試會把本可自癒的暫時性錯誤變成失敗；D 無間隔猛重試會直接把下游打垮。
+最壞的情況是每次呼叫都等滿 5 秒，每次等待也都用到上限。4 次嘗試需要 4 × 5 + (1 + 2 + 4) + 1 = 28 秒，還在 29 秒內；5 次需要 5 × 5 + (1 + 2 + 4 + 8) + 1 = 41 秒。**抖動**會錯開各用戶端的重試時間，但估算**最長時間**時要用等待的上限。
+
+- **3 次**：這是在最後一次嘗試之後多算了一次等待：4 次會變成 20 + 15 + 1 = 36 秒，於是少設了一次。
+- **5 次**：這只算了呼叫與其他處理的 5 × 5 + 1 = 26 秒，漏掉各次嘗試之間最多 15 秒的等待。
+- **6 次**：這只算了等待與其他處理的 (1 + 2 + 4 + 8 + 8) + 1 = 24 秒，漏掉每次呼叫最多 5 秒的時間。
+
+官方文件：[Amazon API Gateway 的配額](https://docs.aws.amazon.com/apigateway/latest/developerguide/limits.html)、[AWS 的錯誤重試與指數退避](https://docs.aws.amazon.com/general/latest/gr/api-retries.html)
 
 </Quiz>
 
 <Quiz
   qnum={10}
   total={20}
-  question="某函式呼叫 DynamoDB 或 API 時，收到 HTTP 429（Too Many Requests／ThrottlingException）。最適當的處理方式是？"
+  question="某氣象 API 以 API Gateway REST API 對外提供。一家合作夥伴的 API 金鑰屬於一個使用方案，設定為每秒 50 個請求、突增 100 個、每月 300,000 個請求。這家夥伴每天約送出 15,000 個請求，本月前 20 天都正常；從第 21 天起，每個請求都收到 HTTP 429，連半夜每分鐘只送 1 個請求時也一樣。哪個做法能讓這家夥伴在本月恢復呼叫？"
   options={[
-    '把這視為程式永久性 bug，直接讓請求失敗不再呼叫',
-    '這是節流（throttling）訊號，屬可重試錯誤：以指數退避加抖動重試；若持續發生則檢討是否要提高容量或平滑流量',
-    '立刻把呼叫頻率再調高，想辦法擠過去',
-    '忽略 429，當作成功回應繼續往下走',
+    '提高使用方案的每月請求配額',
+    '提高使用方案的每秒速率與突增上限',
+    '提高 API 階段的預設節流上限',
+    '在夥伴的用戶端加入指數退避與抖動',
   ]}
-  answer={1}>
+  answer={0}>
 
-**正解：B**
+**正解：A**
 
-**429 / ThrottlingException** 代表你送太快被**節流（throttling）**，是典型的**可重試（retryable）**錯誤：正確做法是以**指數退避加抖動**稍後重試；若長期頻繁出現，代表實際需求超過目前容量，應從源頭解決——提高佈建容量（或改用隨需容量）、使用快取、或平滑／排隊流量。A 把它當永久 bug 是誤判；C 調更高只會被節流得更兇；D 忽略 429 會造成資料遺失或邏輯錯誤。
+夥伴前 20 天送出約 15,000 × 20 = 300,000 個請求，用完了使用方案的**每月配額**。API Gateway 在**節流**與**配額用完**時都回應 429；前者稍後再送就能成功，後者要等下個月重新計算，或由 API 的擁有者提高配額。
+
+- **速率與突增上限**：每分鐘 1 個請求遠低於每秒 50 個，卻仍被拒絕，所以擋下請求的不是速率。
+- **階段節流上限**：它限制的是這個階段每秒的請求數與突增，而夥伴在流量極低時仍被拒絕。
+- **指數退避與抖動**：退避重試能度過短暫的節流；但每月配額已經用完，本月再送的請求仍會收到 429。
+
+官方文件：[REST API 的使用方案與 API 金鑰](https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-api-usage-plans.html)、[API Gateway 的閘道回應類型](https://docs.aws.amazon.com/apigateway/latest/developerguide/supported-gateway-response-types.html)
 
 </Quiz>
 
 <Quiz
   qnum={11}
   total={20}
-  question="某付款函式可能被同一筆請求重試多次（網路重送、SQS at-least-once 等）。為避免「重試導致同一筆款項被扣兩次」，開發上最該落實的是？"
+  question="付款單經由 SQS 標準佇列送到一個 Lambda 函式。函式呼叫金流商的 API 扣款，再把傳回的交易序號寫入資料庫。偶爾扣款已經成功，函式卻在寫入資料庫前逾時；訊息重新出現後，客戶又被扣了一次。金流商的 API 接受冪等鍵：以同一個鍵再次送出請求時不會重複扣款，並傳回第一次的結果。團隊希望重試時不會重複扣款，交易序號最後也會寫入資料庫。哪個做法最合適？"
   options={[
-    '假設訊息永遠只會送達一次，不做任何防護',
-    '設計成冪等（idempotent）：用唯一的冪等鍵（如請求 ID）記錄已處理過的請求，重複收到同一鍵時不重複執行副作用',
-    '把重試整個關掉就不會重複',
-    '每次都新增一筆扣款，之後再人工對帳刪除重複',
+    '扣款前以條件式寫入記錄付款單號，已存在就略過',
+    '以 Lambda 請求 ID 作為冪等鍵，附在每次扣款請求中',
+    '以付款單號作為冪等鍵，附在每次扣款請求中',
+    '扣款後在資料表記錄付款單號，每次扣款前先查詢',
   ]}
-  answer={1}>
+  answer={2}>
 
-**正解：B**
+**正解：C**
 
-分散式系統常是 **at-least-once** 傳遞，同一請求可能被重送，因此付款這類有副作用的操作必須做成**冪等（idempotent）**：用**唯一冪等鍵**（如用戶端產生的請求 ID）在資料庫（如 DynamoDB 條件寫入）記錄「這筆已處理」，重複收到同鍵時直接回既有結果、不重複扣款。A 假設 exactly-once 不切實際；C 關掉重試會犧牲可靠性、且重送來源不只重試；D 事後人工對帳既慢又易錯。
+扣款發生在外部系統，無法和自己的資料庫寫入包在同一個交易裡。把每次重試都相同的業務編號當成**冪等鍵**傳給金流商，重試就會得到第一次的扣款結果，函式可以接著寫入交易序號。
+
+- **扣款前先記錄**：扣款成功後逾時的付款單已經有記錄，重試時會被略過，交易序號就不會寫入資料庫。
+- **Lambda 請求 ID**：訊息重新出現時是一次新的叫用，請求 ID 已經不同，金流商會當成另一筆付款。
+- **扣款後再記錄**：函式若在扣款成功與寫入記錄之間逾時，重試時查不到記錄，仍會再扣一次。
+
+官方文件：[Lambda 的錯誤處理與自動重試](https://docs.aws.amazon.com/lambda/latest/dg/invocation-retries.html)、[以 Lambda 處理 SQS 訊息](https://docs.aws.amazon.com/lambda/latest/dg/with-sqs.html)
 
 </Quiz>
 
 <Quiz
   qnum={12}
   total={20}
-  question="一個由 SQS 觸發的 Lambda，每批處理多筆訊息。目前只要批次中有一筆失敗，整批訊息都會被重投、連已成功的也重跑。團隊想「只讓真正失敗的那幾筆重試」。最適合的做法是？"
+  question="開發者改寫了一個以 SQS 標準佇列為事件來源的 Lambda 函式：逐則處理訊息並攔下例外，最後在回應的 batchItemFailures 中列出失敗訊息的 ID。每批最多 10 則訊息，佇列設有死信佇列。部署之後，整批都成功時一切正常；只要有一則失敗，同一批的所有訊息就會再次出現，重複處理好幾次，有些已經處理成功的訊息最後也進了死信佇列。函式每次都在數秒內正常結束。最可能的原因是什麼？"
   options={[
-    '把批次大小設成 1，犧牲吞吐量',
-    '啟用部分批次回應（ReportBatchItemFailures），函式回傳 batchItemFailures 清單只標出失敗的訊息，讓那幾筆重投、成功的不重跑',
-    '在程式裡自己 catch 後吞掉錯誤，假裝全部成功',
-    'SQS 不支援只重試部分訊息，只能整批重投',
+    '佇列重新驅動政策的 maxReceiveCount 設為 1',
+    '佇列的可見性逾時設得比函式的逾時短',
+    '回應中 itemIdentifier 的欄位名稱拼寫錯誤',
+    '事件來源映射沒有啟用 ReportBatchItemFailures',
   ]}
-  answer={1}>
+  answer={2}>
 
-**正解：B**
+**正解：C**
 
-對 SQS 觸發的 Lambda 啟用**部分批次回應（partial batch response / ReportBatchItemFailures）**：在事件來源對應開啟此功能，函式回傳一個 `batchItemFailures` 清單只列出**失敗訊息的 ID**，於是只有那幾筆會被重投（或進 DLQ），**已成功的不會重跑**，兼顧吞吐量與正確性。A 批次設 1 大幅降低吞吐量；C 吞掉錯誤會造成資料遺失；D 錯，正是靠 ReportBatchItemFailures 支援部分重試。
+函式正常結束，訊息卻再次出現，表示 Lambda 讀取了回應中的失敗清單，也就是 **ReportBatchItemFailures** 已經啟用。清單中的 `itemIdentifier` 欄位名稱拼錯時，Lambda 無法判斷是哪一則失敗，會把**整批視為失敗**，已經成功的訊息也會一起重來。整批成功時清單是空的，所以一切正常。
+
+- **maxReceiveCount 為 1**：這樣訊息失敗一次之後就會移到死信佇列，不會重複處理好幾次。
+- **可見性逾時太短**：這會讓還在處理的訊息提早重新出現，與批次中有沒有失敗的訊息無關；這裡的函式數秒就結束，整批成功時也一切正常。
+- **沒有啟用 ReportBatchItemFailures**：沒有啟用時，Lambda 會忽略回應中的清單；函式正常結束，整批訊息都會從佇列刪除，不會再次出現。
+
+官方文件：[處理 SQS 事件來源的錯誤](https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-errorhandling.html)
 
 </Quiz>
 
 <Quiz
   qnum={13}
   total={20}
-  question="一個非同步叫用的 Lambda（例如由 S3 事件觸發），有少數訊息反覆處理失敗、重試耗盡後就消失，團隊完全不知道丟了什麼。最適合的做法是？"
+  question="某發票函式由 EventBridge 規則以非同步方式叫用。少數事件在重試兩次後仍然失敗，就此消失。團隊希望失敗的事件送到 SQS 佇列，而且同一則訊息裡要有原始事件、錯誤類型與堆疊追蹤，方便分析後重送；處理成功的事件不能出現在佇列中。哪個設定最合適？"
   options={[
-    '不管它，失敗就讓它自然消失',
-    '設定死信佇列（DLQ）或失敗目的地（on-failure destination），把重試耗盡仍失敗的事件送去保存，之後可檢視、分析、修復後重放',
-    '把重試次數調到無限大，直到成功為止',
-    '把函式逾時設到最大，就不會有失敗',
+    '在規則的目標設定死信佇列，指向 SQS 佇列',
+    '在函式設定死信佇列，指向 SQS 佇列',
+    '在事件匯流排建立封存，重播到 SQS 佇列',
+    '在函式設定失敗目的地，指向 SQS 佇列',
   ]}
-  answer={1}>
+  answer={3}>
 
-**正解：B**
+**正解：D**
 
-對非同步叫用或佇列觸發，應設定**死信佇列（DLQ）**或 Lambda 的**失敗目的地（on-failure destination）**：當事件重試耗盡仍失敗，就把它送到 SQS／SNS 保存，團隊便能**檢視失敗內容、分析原因、修復後重放**，而不是靜悄悄遺失。A 讓失敗消失等於丟資料且無從追查；C 無限重試會卡住後續訊息且浪費資源；D 調逾時與這種處理失敗無關，解決不了問題。
+非同步叫用的**失敗目的地**會收到一份 JSON 記錄，包含原始事件（`requestPayload`）與函式傳回的錯誤（`responsePayload`），例如錯誤類型、訊息與堆疊追蹤。處理成功的事件不會送到這裡。
+
+- **規則目標的死信佇列**：它收集的是 EventBridge 無法送達的事件；這裡的事件已經送到函式，是函式執行失敗。
+- **函式的死信佇列**：訊息內容是原始事件，屬性中只有請求 ID、錯誤代碼與部分錯誤訊息，沒有堆疊追蹤。
+- **封存與重播**：重播會送出該時段的所有事件，包含處理成功的，訊息中也沒有錯誤資訊。
+
+官方文件：[保留 Lambda 非同步叫用的記錄](https://docs.aws.amazon.com/lambda/latest/dg/invocation-async-retain-records.html)
 
 </Quiz>
 
 <Quiz
   qnum={14}
   total={20}
-  question="開發者在寫重試邏輯時想「只對該重試的錯誤重試，對不該重試的直接放棄」。關於可重試與不可重試錯誤的判斷，下列哪兩項描述正確？（Choose TWO）"
+  question="某 Step Functions 工作流程以 Task 狀態叫用 Lambda 函式，為訂單建立託運單。地址格式錯誤時，函式擲出 InvalidAddress；物流商暫時忙碌時，函式擲出 CarrierBusy。地址錯誤不可重試，要直接轉到人工處理狀態；物流商忙碌時最多重試 4 次，間隔逐次拉長，仍然失敗也要轉到人工處理狀態。這個 Task 狀態應該加入哪些設定？（選兩項）"
   options={[
-    '節流（429 / ThrottlingException）、5xx 伺服器端暫時性錯誤通常屬於可重試，適合搭配指數退避重試',
-    '400 參數錯誤、403 權限不足這類用戶端錯誤通常不可重試，重試同樣會再失敗，應修正請求或權限',
-    '所有錯誤都應該無限重試，反正遲早會成功',
-    '404 Not Found 應該用更高頻率一直重試直到資源出現',
-    '不管什麼錯誤都不該重試，一律直接失敗',
+    '在 Retry 比對 CarrierBusy，MaxAttempts 為 4，BackoffRate 為 2',
+    '在 Retry 比對 States.Timeout，MaxAttempts 為 4，BackoffRate 為 2',
+    '在 Retry 比對 States.ALL，MaxAttempts 為 4，BackoffRate 為 2',
+    '在 Catch 比對 InvalidAddress，並將 Next 指向人工處理狀態',
+    '在 Catch 比對 States.ALL，並將 Next 指向人工處理狀態',
   ]}
-  answer={[0, 1]}>
+  answer={[0, 4]}>
 
-**正解：A、B**
+**正解：A、E**
 
-判斷能不能重試要看錯誤性質：**節流（429）與 5xx 暫時性伺服器錯誤**多半是**可重試**的，適合搭配指數退避加抖動；而 **400（參數錯誤）、403（權限不足）**這類**用戶端錯誤**通常**不可重試**——原封不動再送還是會失敗，應該去修正請求內容或補足權限。C 無限重試會放大故障、浪費資源；D 404 多半代表資源確實不在，狂重試無意義；E 一律不重試會把本可自癒的暫時性錯誤變成失敗。
+Retry 只列出**暫時性錯誤**：CarrierBusy 最多重試 4 次，退避倍率讓間隔逐次拉長。**Catch** 比對 `States.ALL`，可以接住兩種情況：不重試的 InvalidAddress，以及重試用盡的 CarrierBusy。Step Functions 會先套用 Retry，再套用 Catch。
+
+- **Retry 比對 States.Timeout**：它比對的是狀態執行逾時，函式擲出 CarrierBusy 時不會重試。
+- **Retry 比對 States.ALL**：States.ALL 也包含 InvalidAddress，地址錯誤會先重試 4 次，違反不可重試的要求。
+- **Catch 比對 InvalidAddress**：重試用盡後的錯誤名稱是 CarrierBusy，這條規則比對不到，整個執行會失敗。
+
+官方文件：[Step Functions 工作流程的錯誤處理](https://docs.aws.amazon.com/step-functions/latest/dg/concepts-error-handling.html)
 
 </Quiz>
 
 <Quiz
   qnum={15}
   total={20}
-  question="某運算密集的 Lambda 跑得很慢，成本也高。團隊發現它只配了最低記憶體。關於調整 Lambda 記憶體設定，下列敘述何者最正確？"
+  question="維運人員檢查一個記憶體設為 512 MB 的 Lambda 函式，它每次叫用都會處理一個約 80 MB 的檔案。在同一個日誌串流中，連續五次叫用的 REPORT 記錄顯示 Max Memory Used 為 160、245、330、415、500 MB，下一次叫用就因記憶體不足而中止。換成新的執行環境後，數字又從 160 MB 開始，以相同的幅度增加。哪個做法能解決根本原因？"
   options={[
-    '記憶體越低一定越省錢，所以應該一律調到最低',
-    'Lambda 的 CPU 等運算資源與記憶體成正比；適度調高記憶體可能讓函式跑更快，執行時間縮短後總成本反而可能下降，應實測找甜蜜點（可用 Lambda Power Tuning）',
-    '記憶體設定不影響效能，只影響能用多少記憶體',
-    '想變快只能改寫成多個函式，調記憶體沒用',
+    '將存放檔案內容的變數，從全域範圍移到 handler 內',
+    '將建立 SDK 用戶端的程式，從 handler 內移到全域範圍',
+    '將函式的記憶體設定，從 512 MB 提高到 1,024 MB',
+    '將函式的暫存空間設定，從 512 MB 提高到 1,024 MB',
   ]}
-  answer={1}>
+  answer={0}>
 
-**正解：B**
+**正解：A**
 
-Lambda 的 **CPU 與其他運算資源是隨配置的記憶體等比例增加**的。對運算密集型函式，**調高記憶體**往往讓它跑得更快，執行時間大幅縮短後，「記憶體 × 執行時間」算出來的**總成本反而可能下降**，同時延遲更低。最佳實務是**實測**不同記憶體設定的時間與成本，找出甜蜜點（可用開源工具 **Lambda Power Tuning**）。A 最低記憶體不等於最省（可能因跑太久而更貴更慢）；C 錯，記憶體直接牽動 CPU 與效能；D 錯，先調記憶體是最省事的第一步。
+同一個**執行環境**會重複使用，全域變數的內容在叫用之間會保留。用量每次增加約 85 MB，接近一個檔案的大小，換了環境又從頭開始，代表程式把每次讀入的檔案內容留在**全域變數**裡。改在 handler 內宣告後，叫用結束時就能釋放。
+
+- **在全域建立用戶端**：這能省下重複建立用戶端的時間，但累積的檔案內容仍留在記憶體中。
+- **提高記憶體**：用量每次增加約 85 MB，1,024 MB 只能多撐幾次：第 11 次約 1,010 MB，第 12 次又會不足。
+- **提高暫存空間**：這是 `/tmp` 的容量，與記憶體分開設定；記錄顯示用盡的是記憶體。
+
+官方文件：[Lambda 執行環境](https://docs.aws.amazon.com/lambda/latest/dg/runtimes-context.html)、[設定 Lambda 函式的記憶體](https://docs.aws.amazon.com/lambda/latest/dg/configuration-memory.html)
 
 </Quiz>
 
 <Quiz
   qnum={16}
   total={20}
-  question="某 Lambda 每次叫用都在 handler 函式「裡面」new 一個資料庫連線或 SDK 用戶端，結果每次都付建立連線的開銷、連線數也爆增。效能最佳化上最該做的是？"
+  question="安裝在 EC2 上的 PostgreSQL 最多接受 500 條連線，尖峰時開始拒絕新的連線。連線都來自一個 Lambda 函式：它在 handler 外建立連線池，固定開啟 10 條連線，每次叫用依序執行三個查詢，尖峰時有 80 個執行環境同時運作。尖峰的請求都必須處理，資料庫主機也無法升級。哪個做法最合適？"
   options={[
-    '維持原樣，每次請求都重建連線最安全',
-    '把資料庫連線／SDK 用戶端等重量級資源初始化放到 handler 之外（模組載入階段），利用執行環境重用（warm start）跨叫用共用，避免每次重建',
-    '把連線寫死在環境變數字串裡',
-    '每次叫用都多開幾條連線備用',
+    '將這支函式的保留並行設定為 50 個',
+    '將每個連線池的連線數調整為 1 條',
+    '在函式與資料庫之間加入 RDS Proxy',
+    '將建立連線池的程式移到 handler 內',
   ]}
   answer={1}>
 
 **正解：B**
 
-Lambda 執行環境在**暖啟動（warm start）**時會被重用，`handler` 之外（模組初始化階段）建立的物件可**跨叫用共用**。因此應把**資料庫連線、SDK 用戶端、設定讀取**等重量級初始化放在 handler **外面**，只在冷啟動時建一次，後續叫用直接重用——減少每次的建立開銷與連線數暴增。A 每次重建浪費時間又耗盡連線池；C 把連線字串當設定可以，但「連線物件」要重用才是重點；D 多開連線只會更快把下游連線數打爆。
+在預設的並行模式下，一個 Lambda **執行環境**一次只處理一個請求，查詢又是依序執行，所以 1 條連線就夠用。連線總數會從 80 × 10 = 800 條降到 80 × 1 = 80 條，低於 500 條的上限，也保留**連線重用**的好處。
+
+- **保留並行 50**：連線會降到 50 × 10 = 500 條，但超過 50 個並行的請求會被節流，而尖峰的請求都必須處理。
+- **RDS Proxy**：它支援的是 Amazon RDS 與 Aurora 資料庫，不能代理安裝在 EC2 上的 PostgreSQL。
+- **在 handler 內建立連線池**：每次叫用仍會開啟 10 條連線，80 個同時執行還是 800 條，而且每次都要花時間重新建立。
+
+官方文件：[了解 Lambda 函式的擴展](https://docs.aws.amazon.com/lambda/latest/dg/lambda-concurrency.html)、[Amazon RDS Proxy](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy.html)
 
 </Quiz>
 
 <Quiz
   qnum={17}
   total={20}
-  question="某對延遲敏感的 Lambda 偶發第一次呼叫特別慢（冷啟動），影響使用者體驗。團隊想降低冷啟動的影響。下列哪兩項是合理有效的做法？（Choose TWO）"
+  question="一支以 Java 撰寫的 Lambda 函式掛載 Amazon EFS 讀取字典檔，API Gateway 的整合目前直接叫用 $LATEST。新的執行環境要花 7 秒初始化，上班時段約有 30 個並行請求，每天早上都有使用者抱怨很慢。團隊可以接受上班時段有固定費用，希望這段時間的請求不必等待初始化，並繼續使用 EFS。應該採取哪些做法？（選兩項）"
   options={[
-    '設定佈建並行（provisioned concurrency）讓一定數量的執行環境保持預熱，消除這些環境的冷啟動',
-    '精簡部署套件與相依、把連線等初始化放 handler 外，縮短初始化時間',
-    '把記憶體調到最低以加快冷啟動',
-    '把函式邏輯全部塞進一個超大相依套件裡，冷啟動會更快',
-    '冷啟動完全無法改善，只能接受',
+    '為函式設定高於平常用量的保留並行',
+    '讓 API Gateway 的整合指向函式的別名',
+    '為函式建立別名，並在別名上設定佈建並行',
+    '為函式啟用 SnapStart，並發布新的版本',
+    '以排程規則每 5 分鐘叫用這支函式一次',
   ]}
-  answer={[0, 1]}>
+  answer={[1, 2]}>
 
-**正解：A、B**
+**正解：B、C**
 
-降低冷啟動影響的合理做法：一是為對延遲敏感的函式設定**佈建並行（provisioned concurrency）**，預先保持一定數量的執行環境處於預熱狀態，請求進來不必冷啟動；二是**縮短初始化時間**——精簡部署套件與相依、避免過重的框架、把連線等初始化放 handler 外以善用重用。C 錯，記憶體太低反而讓初始化與執行更慢；D 錯，更大的套件讓載入更久、冷啟動更慢；E 錯，冷啟動是可以被顯著緩解的。
+**佈建並行**會預先完成執行環境的初始化。它要設定在函式的**版本或別名**上，不能設定在 `$LATEST`；API Gateway 的整合也要指向同一個別名，請求才會用到這些環境。
+
+- **保留並行**：它為函式保留一部分並行額度，執行環境仍在請求到達時才開始初始化。
+- **SnapStart**：它不支援掛載 EFS 的函式，而這支函式要繼續使用 EFS。
+- **定期叫用**：一次叫用通常只讓一個執行環境保持可用，其他並行的請求仍要等待初始化。
+
+官方文件：[設定佈建並行](https://docs.aws.amazon.com/lambda/latest/dg/provisioned-concurrency.html)、[Lambda SnapStart](https://docs.aws.amazon.com/lambda/latest/dg/snapstart.html)
 
 </Quiz>
 
 <Quiz
   qnum={18}
   total={20}
-  question="某讀多寫少、且常重複查同一批熱門資料的服務，想「降低資料庫讀取延遲與負載」。關於加入快取層，下列敘述何者最正確？"
+  question="某購物網站把商品資料快取在 ElastiCache for Valkey。排程每天 08:00 一次載入 20,000 個商品，每個鍵的 TTL 都是 1 小時；鍵過期後，下一個讀取該商品的請求會從資料庫重新載入。從 09:00 起，大約每隔一小時，資料庫的 CPU 就從 20% 衝到 95%，幾分鐘後恢復正常。商品資料最多只能落後 1 小時，團隊也不想增加資源。哪個做法最合適？"
   options={[
-    '加快取一定會讓系統變複雜且毫無好處，絕不該用',
-    '在資料庫前加入快取（如 ElastiCache for Redis，或 DynamoDB 可用 DAX），把熱門讀取命中快取以降低延遲與後端負載；需留意快取一致性與失效策略',
-    '快取只能存圖片，不能存查詢結果',
-    '只要快取永不過期就不會有任何問題',
+    '更新資料庫時同步寫入快取，TTL 維持 1 小時',
+    '為 Valkey 叢集的每個分片各增加一個讀取用的複本節點',
+    '將每個鍵的 TTL 改為 30 到 60 分鐘之間的隨機值',
+    '將每個鍵的 TTL 從 1 小時統一延長為 4 小時',
   ]}
-  answer={1}>
+  answer={2}>
 
-**正解：B**
+**正解：C**
 
-對**讀多、且常重複讀相同熱門資料**的情境，在資料庫前加**快取層**能大幅降低讀取延遲與後端負載：通用情境用 **ElastiCache（Redis／Memcached）**，若後端是 DynamoDB 可用其內建快取 **DAX**。但要設計好**失效與一致性策略**（TTL、寫入時更新或清除快取），避免讀到過期資料。A 讀多情境下快取效益明顯，說法過度；C 錯，快取可存任意查詢結果等資料；D 錯，永不過期會讀到過期資料，一致性反而出問題。
+20,000 個鍵在同一時間寫入，TTL 又相同，所以會同時過期，大量請求一起回到資料庫。為 TTL 加上**隨機差異（jitter）**，過期時間就會分散；上限仍是 60 分鐘，符合資料最多落後 1 小時的要求。
+
+- **同步寫入快取**：只有被更新的商品會重新計算 TTL，其餘的鍵仍會同時過期，尖峰不會消失。
+- **增加複本節點**：過期的鍵在複本上也讀不到，請求還是會回到資料庫，而且這會增加資源。
+- **延長 TTL**：商品資料可能落後 4 小時，超過 1 小時的限制；所有鍵仍會一起過期。
+
+官方文件：[ElastiCache 的快取策略](https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/Strategies.html)
 
 </Quiz>
 
 <Quiz
   qnum={19}
   total={20}
-  question="某 DynamoDB 查詢頁面越來越慢、消耗大量讀取容量。排查發現程式是用 Scan 掃全表再在程式裡過濾出要的項目。效能最佳化上最該改成？"
+  question="某連鎖店的 DynamoDB 資料表存放 400 家門市的設定，每個項目約 500 bytes，分區鍵是 storeId，沒有排序鍵。排程函式每小時讀取一次所有門市的設定，可以接受最終一致性讀取。團隊不想更改資料表的設計，希望消耗的讀取容量最少。哪個做法最合適？"
   options={[
-    '繼續用 Scan，但把讀取容量一直往上加',
-    '改用 Query 直接依分割索引鍵（必要時加排序鍵條件）精準取資料；若常以非索引鍵欄位查詢，建立全域次要索引（GSI）再 Query，避免整表 Scan',
-    '把整張表載進 Lambda 記憶體再查',
-    'DynamoDB 只能用 Scan，沒有其他查法',
+    '建立 GSI，再以 Query 讀取所有項目',
+    '以平行的 GetItem 讀取每個項目',
+    '以多次 BatchGetItem 讀取所有項目',
+    '以 Scan 操作讀取整張資料表的項目',
   ]}
-  answer={1}>
+  answer={3}>
 
-**正解：B**
+**正解：D**
 
-**Scan 會讀取整張表**再丟棄不符合的項目，資料一大就又慢又耗讀取容量，應盡量避免。正解是用 **Query**：依**分割索引鍵（partition key）**（必要時加**排序鍵**條件）直接命中目標項目；若常用的查詢條件不是現有鍵，則建立**全域次要索引（GSI）**，讓那種查詢也能用 Query 精準取用，而非 Scan 全表。A 一直加容量治標不治本、更花錢；C 把整表載進記憶體不可行也沒解決根因；D 錯，Query 與索引正是為此而存在。
+Scan 把讀到的資料**加總後**再以 4 KB 為單位進位：400 × 500 bytes 約 195 KB，進位後是 49 個單位，最終一致性讀取只用 49 × 0.5 = 24.5 RCU，也在單次請求 1 MB 的上限內。每次都需要**整張小表**的資料時，Scan 不會讀到多餘的項目。
+
+- **GSI 與 Query**：所有項目要先加上相同值的屬性，一次 Query 才讀得完；這會更改資料表的設計，也增加索引的寫入與儲存成本。
+- **平行的 GetItem**：平行讀取能縮短時間，但每個項目仍各用 0.5 RCU，總共需要 200 RCU。
+- **BatchGetItem**：每個項目分別進位到 4 KB，各用 0.5 RCU，400 個項目共需 200 RCU。
+
+官方文件：[讀取操作的容量單位用量](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/read-write-operations.html)、[掃描 DynamoDB 資料表](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Scan.html)
 
 </Quiz>
 
 <Quiz
   qnum={20}
   total={20}
-  question="某 Lambda 呼叫 S3 時固定收到 AccessDenied，但同樣的程式邏輯在本機用開發者自己的憑證卻跑得通。最可能的原因與最有效的排查工具是？"
+  question="報表函式部署在 VPC 的私有子網路，經由 S3 Gateway 端點讀取同帳號貯體中的物件，每次都收到 AccessDenied。開發者在自己的電腦上承擔同一個執行角色，用相同的程式讀取同一個物件，卻能成功。最可能是哪個設定造成的？"
   options={[
-    '一定是程式邏輯 bug，與權限無關，應該重寫整段程式',
-    '很可能是執行角色（execution role）缺少對該 S3 動作或資源的權限（權限問題而非程式 bug）；可用 IAM policy simulator 或檢視 CloudTrail 的 AccessDenied 來確認並補上最小權限',
-    'S3 服務當機了，等它恢復即可',
-    '把執行角色直接給 AdministratorAccess 就是最佳解',
+    '組織的服務控制政策，沒有允許這個帳號讀取 S3',
+    '執行角色的身分政策，沒有允許讀取這個貯體',
+    '貯體的 KMS 金鑰政策，沒有允許執行角色解密',
+    'Gateway 端點的端點政策，沒有允許存取這個貯體',
   ]}
-  answer={1}>
+  answer={3}>
 
-**正解：B**
+**正解：D**
 
-本機用開發者憑證可行、但 Lambda 跑時 **AccessDenied**，是典型的**權限問題而非程式 bug**：Lambda 用的是它的**執行角色（execution role）**，很可能該角色缺少對應的 S3 動作或資源權限。排查可用 **IAM policy simulator** 模擬該角色對該動作的評估結果，或看 **CloudTrail** 的 AccessDenied 事件找出被拒的動作，然後依**最小權限**補上所需權限。A 先懷疑程式會找錯方向（403 多半是權限）；C 把它當服務當機是誤判；D 直接給 Administrator 違反最小權限、是重大安全風險。
+兩次請求的角色、物件與程式都相同，差別只在**網路路徑**。函式的請求會經過 Gateway 端點，要另外通過**端點政策**的檢查；開發者的電腦不經過這個端點，所以不受它限制。
+
+- **服務控制政策（SCP）**：它限制這個帳號中的角色，從電腦以同一個角色讀取時也會被拒絕。
+- **執行角色的身分政策**：開發者承擔的是同一個角色，而且讀取成功，代表角色本身有讀取權限。
+- **KMS 金鑰政策**：如果角色不能解密，從電腦讀取同一個物件時也會失敗。
+
+官方文件：[Amazon S3 的 Gateway 端點](https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html)、[Gateway 端點](https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html)
 
 </Quiz>
 

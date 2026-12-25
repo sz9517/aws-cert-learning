@@ -10,363 +10,483 @@ title: Domain 3 練習題
 <Quiz
   qnum={1}
   total={20}
-  question="某團隊要用 CodePipeline 打造「程式一推上 CodeCommit 就自動建置、再自動部署到正式環境」的流水線。關於 CodePipeline 的核心概念，下列敘述何者正確？"
+  question="某外送平台的 CodePipeline 管線（V2）在每次合併到 main 後執行。驗收階段先以 CodeDeploy 部署到測試環境，成功後再以 CodeBuild 執行整合測試，整個階段約需 20 分鐘。合併頻繁時，有些執行還在等待進入驗收階段，就被較新的執行越過而不再繼續，那幾次合併因此沒有單獨測試過。公司要求每次合併都依先後順序完成驗收，並接受等待時間變長。哪個做法最合適？"
   options={[
-    'CodePipeline 本身負責編譯程式碼，不需要 CodeBuild',
-    'CodePipeline 把發布過程切成多個階段（stage），每個階段內有動作（action），可串接來源、建置、部署等不同服務',
-    'CodePipeline 只能部署到 EC2，不支援 Lambda 或 ECS',
-    'CodePipeline 一定要人工在每個階段按核准才會往下走',
+    '將整合測試動作的 runOrder 設得比部署動作大',
+    '將管線的執行模式從 SUPERSEDED 改為 QUEUED',
+    '在整合測試的 buildspec 開頭加入固定的等待時間',
+    '為驗收階段設定失敗時的自動重試，並重試所有動作',
   ]}
   answer={1}>
 
 **正解：B**
 
-CodePipeline 是**編排（orchestration）**工具，把發布流程切成一連串**階段（stage）**，每個階段裡放**動作（action）**，分別串接來源（CodeCommit／S3／GitHub）、建置（CodeBuild）、測試、部署（CodeDeploy／ECS／Lambda／CloudFormation）等服務。A 錯，編譯是 CodeBuild 做的，CodePipeline 只負責串接；C 錯，它支援 EC2、Lambda、ECS、S3 等多種部署目標；D 錯，人工核准（manual approval）是可選的動作，不是必要。
+預設的 **SUPERSEDED** 模式會讓較新的執行越過還在等待的執行，適合只在意最新版本的管線。改為 **QUEUED** 後，各次執行會依開始的先後排隊，逐一通過驗收階段，每次合併都會單獨測試。
+
+- **調整 runOrder**：它決定同一階段中各動作的先後，而這裡的測試本來就在部署成功後開始；等待中的執行還是會被越過。
+- **固定等待時間**：驗收階段會被占用更久，更多執行要在階段外等待，也就更容易被較新的執行越過。
+- **階段自動重試**：被越過的執行沒有進入驗收階段，階段也沒有失敗，所以不會觸發重試。
+
+官方文件：[設定或變更管線的執行模式](https://docs.aws.amazon.com/codepipeline/latest/userguide/execution-modes.html)、[管線執行的運作方式](https://docs.aws.amazon.com/codepipeline/latest/userguide/concepts-how-it-works.html)
 
 </Quiz>
 
 <Quiz
   qnum={2}
   total={20}
-  question="開發者要用 CodeBuild 建置一個 Node.js 專案：先安裝相依套件、再跑測試、最後打包產物。這些步驟與指令應該寫在哪裡？"
+  question="某管線先以 CodeBuild 執行單元測試，再由 CodeDeploy 將 PHP 網站部署到一組 EC2 執行個體；網站不需要編譯。測試通過，但部署在每台執行個體上都失敗，錯誤訊息指出代理程式在修訂版中找不到 AppSpec 檔案。儲存庫的根目錄有 appspec.yml、scripts 目錄，以及存放所有網頁程式的 site 目錄。CodeDeploy 動作使用 CodeBuild 輸出的成品，而 buildspec 的 artifacts 只列出測試報告 report.xml。哪個做法可以修正這個問題？"
   options={[
-    '寫在 CodePipeline 的設定裡，CodeBuild 會自動讀取',
-    '寫在專案根目錄的 buildspec.yml，用 phases（install／pre_build／build／post_build）與 artifacts 定義指令與產物',
-    '寫在 appspec.yml 裡',
-    '不用寫，CodeBuild 會自動偵測並建置任何語言',
+    '將 CodeDeploy 動作的輸入成品，改為來源階段輸出的 SourceArtifact',
+    '在 buildspec 的 post_build 階段以 aws deploy push 上傳修訂版',
+    '將 appspec.yml 與 scripts 目錄放到每台執行個體的應用程式目錄',
+    '在 buildspec 的 artifacts 加入 appspec.yml 與 scripts 目錄',
   ]}
-  answer={1}>
+  answer={0}>
 
-**正解：B**
+**正解：A**
 
-CodeBuild 的建置指令定義在 **buildspec.yml**（預設放專案根目錄）：用 `phases` 分成 `install`、`pre_build`、`build`、`post_build` 等階段寫指令，用 `artifacts` 指定要輸出的建置產物。A 錯，建置細節屬於 buildspec 而非 pipeline 設定；C 錯，`appspec.yml` 是 **CodeDeploy** 用的部署規格，不是 CodeBuild；D 錯，CodeBuild 需要你明確指定建置步驟。
+CodeDeploy 動作的**輸入成品**就是代理程式使用的修訂版。這裡的建置成品只有測試報告，而 AppSpec 檔案、腳本與網頁程式都在儲存庫中，所以要改用來源階段的 **SourceArtifact**。各階段的順序不變，測試失敗時仍然不會部署。
+
+- **aws deploy push**：這會另外上傳一份修訂版，但管線的部署動作使用的仍是 CodeBuild 輸出的成品，裡面還是沒有 appspec.yml。
+- **放到執行個體上**：代理程式讀的是修訂版裡的 AppSpec 檔案，不會使用應用程式目錄中的檔案。
+- **在 artifacts 加入檔案**：代理程式會找到 AppSpec 檔案，但成品中仍然沒有 site 目錄的網頁程式，部署時會找不到要安裝的檔案。
+
+官方文件：[CodePipeline 管線結構參考](https://docs.aws.amazon.com/codepipeline/latest/userguide/reference-pipeline-structure.html)、[CodeDeploy AppSpec 檔案參考](https://docs.aws.amazon.com/codedeploy/latest/userguide/reference-appspec-file.html)
 
 </Quiz>
 
 <Quiz
   qnum={3}
   total={20}
-  question="某 CodeBuild 專案在建置時要連線資料庫做整合測試，需要一組資料庫密碼。團隊想「密碼絕不出現在 buildspec.yml 或程式碼裡」。最符合最佳實務的做法是？"
+  question="某團隊把經常更新的內部 npm 套件放在 CodeArtifact。一位開發者在自己的筆電取得授權權杖，貼進 CodeBuild 專案的環境變數，當天的建置都正常；隔天早上，建置卻在執行 npm ci 時收到 401 錯誤。團隊希望建置持續運作，不必有人定期更新憑證。哪個做法最合適？"
   options={[
-    '直接把密碼明文寫在 buildspec.yml 的環境變數',
-    '把密碼存進 Secrets Manager（或 SSM Parameter Store 的 SecureString），在 buildspec 用 secrets-manager／parameter-store 參照取用，並給建置的服務角色對應讀取權限',
-    '把密碼硬寫在測試程式碼裡再 commit',
-    '把密碼放在 CodeBuild 專案描述欄位',
+    '將權杖存入 Secrets Manager，由 buildspec 的 env 引用',
+    '安裝套件前先執行 aws codeartifact login 取得權杖',
+    '為 CodeBuild 專案啟用 S3 快取，保留下載過的 npm 套件',
+    '在 CodeArtifact 儲存庫的資源政策中，允許服務角色讀取套件',
   ]}
   answer={1}>
 
 **正解：B**
 
-機密應存在 **Secrets Manager** 或 **SSM Parameter Store 的 SecureString**，在 buildspec 的 `env` 區塊用 `secrets-manager` 或 `parameter-store` 參照，建置時才動態注入，且要給 CodeBuild 的**服務角色**讀取該機密的權限。A、C、D 都把密碼明文暴露在 buildspec／程式碼／設定欄位，等於外洩，違反機密保護原則。
+CodeArtifact 的授權權杖**最長只有 12 小時**有效，所以每次建置都要重新取得。在 buildspec 執行 **`aws codeartifact login`**，會以 CodeBuild 的服務角色換取新的權杖並寫入 npm 的設定，團隊不需要保管任何長期憑證。
+
+- **存入 Secrets Manager**：存進去的仍是同一個短期權杖，過期後建置還是會收到 401；這種做法適合第三方儲存庫核發的長期權杖。
+- **S3 快取**：這些套件經常更新，快取裡沒有的新版本仍要以有效的權杖向 CodeArtifact 下載。
+- **儲存庫資源政策**：資源政策決定誰有權限讀取套件，npm 仍要帶著有效的權杖才能通過驗證。
+
+官方文件：[CodeArtifact 身分驗證與權杖](https://docs.aws.amazon.com/codeartifact/latest/ug/tokens-authentication.html)
 
 </Quiz>
 
 <Quiz
   qnum={4}
   total={20}
-  question="團隊要用 CodeDeploy 把應用程式部署到一組 EC2 執行個體，需要定義「部署的生命週期各階段要跑什麼腳本（例如停服務、裝檔案、起服務、驗證）」。這份規格檔是什麼？"
+  question="某製造商以 CodeDeploy 將應用程式部署到 12 台地端伺服器。每台伺服器上都有維運人員手動放入的 conf/site.ini，內容依廠區而不同。新的修訂版第一次附上 conf/site.ini 範例檔，部署因為該檔案已經存在而失敗。團隊希望其他檔案正常更新，部署後各廠區仍以現有的設定運作。哪個做法最合適？"
   options={[
-    'buildspec.yml',
-    'appspec.yml（指定檔案對應與各生命週期掛鉤要執行的腳本）',
-    'template.yaml',
-    'Dockerfile',
+    '在 appspec.yml 將 file_exists_behavior 設為 OVERWRITE',
+    '在 CodeDeploy 部署群組的 autoRollbackConfiguration 開啟自動回復',
+    '在 BeforeInstall 掛鉤的腳本中，刪除目標目錄已存在的檔案',
+    '在 appspec.yml 將 file_exists_behavior 設為 RETAIN',
   ]}
-  answer={1}>
+  answer={3}>
 
-**正解：B**
+**正解：D**
 
-CodeDeploy 讀 **appspec.yml（或 appspec.json）**：對 EC2／On-premises 部署，它定義檔案要複製到哪、以及各**生命週期事件掛鉤（hooks）**（如 `BeforeInstall`、`AfterInstall`、`ApplicationStart`、`ValidateService`）要執行哪些腳本。A 的 buildspec 是 CodeBuild 用的；C 的 template.yaml 是 CloudFormation／SAM 用的；D 的 Dockerfile 是建置容器映像用的。
+**file_exists_behavior** 決定目標位置已有檔案、而且該檔案不是由上一次部署放入時要怎麼處理。設為 **RETAIN** 會保留伺服器上的版本並繼續部署，其他檔案照常更新。預設值 DISALLOW 會讓部署失敗，也就是團隊目前遇到的情況。
+
+- **OVERWRITE**：它會用修訂版的範例檔取代伺服器上的檔案，每個廠區原本的設定都會遺失。
+- **自動回復**：它會在失敗後重新部署上一個成功的修訂版，檔案衝突沒有解決，其他檔案也得不到更新。
+- **安裝前刪除檔案**：刪除後，安裝階段會放入範例檔，各廠區原本的設定就不見了。
+
+官方文件：[CodeDeploy AppSpec 檔案參考](https://docs.aws.amazon.com/codedeploy/latest/userguide/reference-appspec-file.html)、[以 CodeDeploy 重新部署與回復](https://docs.aws.amazon.com/codedeploy/latest/userguide/deployments-rollback-and-redeploy.html)
 
 </Quiz>
 
 <Quiz
   qnum={5}
   total={20}
-  question="關於 CodeDeploy 針對 EC2／On-premises 部署的 appspec.yml 生命週期掛鉤，下列哪兩項描述正確？（Choose TWO）"
+  question="某線上課程平台以 CodeDeploy 就地部署到 ALB 後方的 EC2 執行個體，要加入兩支腳本。第一支把目前版本的報表樣板複製到備份目錄，因為新的修訂版會覆蓋這些樣板。第二支對執行個體本機的應用程式送出測試請求，沒有通過的執行個體不能重新接收流量。哪兩項設定最合適？（選兩項）"
   options={[
-    'hooks 可以指定在 BeforeInstall、AfterInstall、ApplicationStart、ValidateService 等事件執行自訂腳本',
-    'appspec.yml 的 files 區塊用來指定來源檔案複製到執行個體的哪個目的路徑',
-    'appspec.yml 只能用來部署到 Lambda，不能用在 EC2',
-    'hooks 裡的腳本一定要用 Python 撰寫，其他語言無效',
-    'appspec.yml 會自動編譯你的原始碼',
+    '將第一支腳本放在 AfterInstall 掛鉤',
+    '將第一支腳本放在 BeforeInstall 掛鉤',
+    '將第二支腳本放在 ValidateService 掛鉤',
+    '將第二支腳本放在 AfterAllowTraffic 掛鉤',
+    '將第二支腳本放在 AfterInstall 掛鉤',
   ]}
-  answer={[0, 1]}>
+  answer={[1, 2]}>
 
-**正解：A、B**
+**正解：B、C**
 
-對 EC2／On-premises，appspec.yml 的 **`hooks`** 可在部署生命週期的各事件（`BeforeInstall`、`AfterInstall`、`ApplicationStart`、`ValidateService` 等）掛上自訂腳本；**`files`** 區塊則指定來源與目的路徑，決定檔案複製到執行個體何處。C 錯，EC2／On-premises 正是 appspec 的主要用途之一（Lambda／ECS 部署的 appspec 格式不同但同樣支援）；D 錯，腳本語言不限 Python；E 錯，編譯是建置階段（CodeBuild）的事，appspec 不做編譯。
+執行個體停止接收流量後，會依序經過 ApplicationStop、BeforeInstall、複製檔案、AfterInstall、ApplicationStart、ValidateService，最後恢復流量。**BeforeInstall** 在新檔案覆蓋之前執行，來得及備份；**ValidateService** 在應用程式啟動後、恢復流量之前執行，腳本失敗時，該執行個體的部署就會停止。
+
+- **在 AfterInstall 備份**：它在新檔案複製完成後執行，這時原本的報表樣板已經被覆蓋。
+- **在 AfterAllowTraffic 測試**：它在執行個體恢復接收流量之後執行，測試沒有通過時，使用者已經連到這台執行個體。
+- **在 AfterInstall 測試**：這時新版還沒有啟動，測試請求無法驗證它是否正常。
+
+官方文件：[AppSpec 的 hooks 區段](https://docs.aws.amazon.com/codedeploy/latest/userguide/reference-appspec-file-structure-hooks.html)
 
 </Quiz>
 
 <Quiz
   qnum={6}
   total={20}
-  question="某開發者要更新一個正式環境的 CloudFormation 堆疊，但擔心「某些修改會導致資源被取代或中斷」，希望「先看到這次更新會對哪些資源做什麼改動，確認後再執行」。最適合的做法是？"
+  question="開發者整理 CloudFormation 範本時，把一個 DynamoDB 資料表的邏輯 ID 從 Table1 改為 OrdersTable，其他內容都沒有變動。這個資料表在範本中以 TableName 固定命名為 orders，沒有設定 DeletionPolicy，正式環境的堆疊也沒有堆疊政策。開發者直接以新範本更新堆疊，結果是什麼？"
   options={[
-    '直接 update-stack，有問題再回復',
-    '先建立變更集（change set）預覽這次更新會新增／修改／刪除哪些資源與是否會取代，確認後再執行變更集',
-    '刪掉整個堆疊再重建',
-    '手動到主控台一個一個改資源',
+    '更新成功，原本的資料表改用新的邏輯 ID',
+    '更新失敗，原本的資料表與資料維持不變',
+    '建立空的資料表，並刪除原本的資料表',
+    '建立空的資料表，原本的資料表留在帳號中',
   ]}
   answer={1}>
 
 **正解：B**
 
-**變更集（change set）**讓你在真正套用前，先**預覽**這次更新會對哪些資源做新增／修改／刪除，以及是否會造成**資源取代（replacement）**；確認無虞後再執行該變更集。A 直接更新少了預覽、風險高；C 刪掉重建會造成不必要的中斷與資料遺失風險；D 手動改資源會讓堆疊與實際狀態漂移（drift）。
+CloudFormation 以**邏輯 ID** 辨識資源，更改邏輯 ID 等於移除一個資源，再新增另一個資源。更新時會先建立新的資源，但 orders 這個名稱仍由原本的資料表使用，建立因此失敗，原本的資料表不受影響。先建立**變更集**，就能在更新前看到這一筆新增與一筆移除。
+
+- **只更改邏輯 ID**：直接更新堆疊時，CloudFormation 會把兩個邏輯 ID 視為兩個不同的資源，不會沿用原本的資料表。
+- **刪除原本的資料表**：這是沒有指定 TableName 時的結果：新資料表會得到自動產生的名稱，原本的資料表隨後被刪除。
+- **兩個資料表並存**：這需要資料表沒有固定名稱，並設定 DeletionPolicy: Retain；這個範本兩項都不符合。
+
+官方文件：[堆疊資源的更新行為](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-cfn-updating-stacks-update-behaviors.html)、[資源名稱類型](https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-properties-name.html)
 
 </Quiz>
 
 <Quiz
   qnum={7}
   total={20}
-  question="某 CloudFormation 堆疊裡有一個存放重要資料的 S3 貯體與一個 RDS 資料庫。團隊擔心「有人不小心刪掉堆疊時，這些資料也跟著沒了」。要讓這些資源在堆疊被刪除時仍保留，應該設定什麼？"
+  question="某團隊要淘汰一個舊的 CloudFormation 堆疊，其中的 RDS for PostgreSQL 執行個體仍有三個應用程式在使用，之後會匯入另一個堆疊管理；它的子網路群組與安全群組原本就屬於網路堆疊。刪除舊堆疊時，資料庫必須以原本的端點持續服務，其餘資源要一併清除。刪除之前應該先完成哪一項變更？"
   options={[
-    '把資源移出堆疊手動管理',
-    '在這些資源上設定 DeletionPolicy: Retain，堆疊刪除時保留該資源',
-    '把堆疊設成唯讀',
-    '什麼都不用做，CloudFormation 預設不會刪資源',
+    '將資料庫資源的 DeletionProtection 設為 true，並更新堆疊',
+    '在堆疊設定中啟用終止保護（termination protection）',
+    '在資料庫資源加上 DeletionPolicy: Snapshot，並更新堆疊',
+    '在資料庫資源加上 DeletionPolicy: Retain，並更新堆疊',
   ]}
-  answer={1}>
+  answer={3}>
 
-**正解：B**
+**正解：D**
 
-在資源上設定 **`DeletionPolicy: Retain`**，當堆疊被刪除時 CloudFormation 會**保留**該資源而不刪除（也可用 `Snapshot` 在刪除前先做快照，適用 RDS 等支援的資源）。A 把資源移出失去了 IaC 管理的好處；C CloudFormation 沒有「唯讀堆疊」這種設定；D 錯，預設行為是刪除堆疊時一併刪除其建立的資源，所以才需要 DeletionPolicy 來改變。
+**DeletionPolicy: Retain** 讓 CloudFormation 在刪除堆疊時留下這個資源，執行個體、端點與資料都維持原狀，其餘資源照常刪除。留下來的資料庫之後可以**匯入**另一個堆疊。
+
+- **RDS 刪除保護**：RDS 會拒絕刪除執行個體，堆疊的刪除因此失敗，舊堆疊無法淘汰。
+- **堆疊終止保護**：它會擋下整個堆疊的刪除，其餘資源也無法清除。
+- **DeletionPolicy: Snapshot**：它會在建立快照後刪除執行個體，三個應用程式在還原完成之前都沒有資料庫可用。
+
+官方文件：[DeletionPolicy 屬性](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/aws-attribute-deletionpolicy.html)、[防止堆疊遭到刪除](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-cfn-protect-stacks.html)
 
 </Quiz>
 
 <Quiz
   qnum={8}
   total={20}
-  question="某開發者專案是 Serverless 架構（Lambda + API Gateway + DynamoDB），想用「比原生 CloudFormation 更精簡的語法」來定義這些資源並方便本機測試。最適合的工具是？"
+  question="開發者在 Mac（Apple 晶片）上以 sam build 與 sam deploy 部署一支 Node.js 24.x 的縮圖函式，函式架構為 x86_64，相依套件 sharp 含有原生二進位檔。本機單元測試全部通過，部署後每次叫用卻都失敗，日誌顯示無法在 linux-x64 環境載入 sharp。哪個做法最合適？"
   options={[
-    'AWS SAM（Serverless Application Model），用精簡語法定義 Serverless 資源，可用 sam local 在本機測試',
-    '直接手刻完整的原生 CloudFormation，不用任何輔助',
-    'Terraform Enterprise',
-    '只能用主控台手動建立',
+    '改以 sam build --use-container 建置，再重新部署',
+    '將函式的架構改為 arm64，再重新建置與部署',
+    '將 sharp 移到範本中的 Lambda 層，再重新建置與部署',
+    '在範本設定以 esbuild 打包函式，再重新建置與部署',
   ]}
   answer={0}>
 
 **正解：A**
 
-**AWS SAM** 是 CloudFormation 的擴充，提供 `AWS::Serverless::*` 等**精簡語法**專門描述 Lambda、API Gateway、DynamoDB 等 Serverless 資源，部署時會展開成標準 CloudFormation；還能用 `sam local` 在本機叫用函式或模擬 API 做測試。B 原生 CloudFormation 寫 Serverless 冗長；C Terraform 是第三方工具、題目要的是 AWS 原生 Serverless 方案；D 手動建立無法重現與版本控管。
+原生二進位檔必須符合函式執行的作業系統與架構。在 Mac 上直接執行 `sam build`，安裝到的是 macOS 版本的 sharp；加上 **`--use-container`** 後，建置會在類似 Lambda 執行環境的 **Linux 容器**中進行，打包進去的就是函式可以載入的版本。
+
+- **改用 arm64 架構**：這台 Mac 雖然是 arm64，安裝到的卻是 macOS 的二進位檔，在 Lambda 的 Linux 環境還是無法載入。
+- **Lambda 層**：層的內容也是在這台 Mac 上建置，裡面仍是 macOS 版本的 sharp；層適合讓多個函式共用套件。
+- **以 esbuild 打包**：這只會把 JavaScript 程式碼打包在一起，sharp 的原生二進位檔不會換成 Linux 版本。
+
+官方文件：[AWS SAM 建置映像儲存庫](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/serverless-image-repositories.html)
 
 </Quiz>
 
 <Quiz
   qnum={9}
   total={20}
-  question="某團隊成員熟悉 TypeScript，想「用一般程式語言（而非 YAML/JSON）來描述基礎設施、享有型別檢查與迴圈條件等程式能力」。最適合的工具是？"
+  question="某團隊以 TypeScript 撰寫 CDK 應用程式，程式在環境變數 STAGE 為 prod 時才會建立 CloudWatch 警報。管線在建置階段設定 STAGE=dev，執行一次 cdk synth；接著以 cdk deploy --app cdk.out 把同一份輸出先後部署到開發帳號與正式帳號，其中部署正式帳號的步驟設定 STAGE=prod。堆疊沒有綁定帳號或 Region，兩次部署都成功。哪些環境會有警報？"
   options={[
-    '只用 YAML 手寫 CloudFormation 範本',
-    'AWS CDK（Cloud Development Kit），用 TypeScript/Python 等程式語言定義基礎設施，合成（synth）成 CloudFormation',
-    '把基礎設施寫在 Word 文件裡',
-    '用 CodeBuild 的 buildspec 當作基礎設施定義',
+    '兩個環境都有警報',
+    '只有開發環境有警報',
+    '只有正式環境有警報',
+    '兩個環境都沒有警報',
   ]}
-  answer={1}>
+  answer={3}>
 
-**正解：B**
+**正解：D**
 
-**AWS CDK** 讓你用 **TypeScript、Python、Java** 等**一般程式語言**定義基礎設施，享有型別檢查、迴圈、條件、重用等程式能力，執行 `cdk synth` 會**合成**成標準 CloudFormation 範本再部署。A 純 YAML 缺少程式語言的抽象與重用能力（這正是 CDK 的賣點）；C、D 都不是 IaC 工具。何時用 CDK：團隊偏好用程式語言、需要高度重用與抽象時；偏好宣告式純文字時仍可選 CloudFormation／SAM。
+CDK 程式碼在**合成（synth）** 時執行，條件與迴圈在這時就有結果，產生的是內容固定的 CloudFormation 範本。`cdk.out` 以 STAGE=dev 產生，裡面沒有警報；`cdk deploy --app cdk.out` 直接部署這份輸出，不會重新執行程式碼。團隊可以在同一個應用程式中為兩個環境各定義一個堆疊，或在部署正式帳號前以 STAGE=prod 重新合成。
+
+- **兩個環境都有**：合成時 STAGE 是 dev，條件不成立，這份輸出裡沒有警報可以建立。
+- **只有開發環境**：程式在 STAGE 為 prod 時建立警報，而這份輸出是以 STAGE=dev 合成的，開發帳號不會得到警報。
+- **只有正式環境**：如果在部署正式帳號時重新合成，就會是這個結果；這裡部署的是既有的 `cdk.out`，STAGE=prod 不會改變範本。
+
+官方文件：[AWS CDK 開發人員指南](https://docs.aws.amazon.com/cdk/v2/guide/home.html)
 
 </Quiz>
 
 <Quiz
   qnum={10}
   total={20}
-  question="某正式環境服務要發布新版本，公司要求「如果新版有問題，必須能在數秒內切回舊版、把影響降到最低」，可接受短時間同時維護兩套環境的成本。最符合「可快速回復」需求的部署策略是？"
+  question="某保險公司以 CodeDeploy 對 ALB 後方的 EC2 執行個體進行藍綠部署。上次部署成功，但在流量切換 50 分鐘後，團隊發現保費計算錯誤；原有的執行個體當時已經終止，啟動新的執行個體並安裝舊版花了 25 分鐘。公司要求在切換後的 3 小時內，都能在數分鐘內回到舊版，並接受額外的執行個體費用。哪個做法最合適？"
   options={[
-    '就地部署（in-place），直接在現有執行個體上覆蓋新版',
-    '藍綠部署（blue/green）：另建一套綠色環境部署新版，驗證後把流量切過去；出問題只要把流量切回藍色環境即可快速回復',
-    '直接刪掉舊版再裝新版',
-    '手動一台一台登入更新',
+    '延長 ALB 目標群組中取消註冊延遲的秒數',
+    '延長 CodeDeploy 重新路由流量前的等待時間',
+    '開啟 CodeDeploy 部署失敗時的自動回復',
+    '延長 CodeDeploy 終止原有執行個體前的等待時間',
   ]}
-  answer={1}>
+  answer={3}>
 
-**正解：B**
+**正解：D**
 
-**藍綠部署**另建一套完整的「綠色」環境部署新版，驗證通過後再把流量從「藍色」切到「綠色」；一旦新版有問題，只要**把流量切回藍色環境**即可在極短時間內**快速回復**，因為舊版仍完整存在。代價是部署期間同時維護兩套環境、成本較高。A 就地部署直接覆蓋，回復得重新部署舊版、較慢；C 刪舊裝新沒有退路；D 手動更新慢且易錯。
+藍綠部署能快速回復，是因為**原有的執行個體仍在執行舊版**。將 CodeDeploy 終止原有執行個體前的**等待時間**延長為 3 小時，這段期間發現問題時，把流量切回這些執行個體就能回到舊版，不必重新啟動與安裝。
+
+- **取消註冊延遲**：它讓進行中的請求有更多時間完成，不會阻止 CodeDeploy 終止原有的執行個體。
+- **延後重新路由流量**：它延後的是切換流量的時間點；切換之後，原有的執行個體還是很快就會終止。
+- **失敗時自動回復**：這次部署的狀態是成功，計算錯誤不會觸發部署失敗時的回復。
+
+官方文件：[以 CodeDeploy 重新部署與回復](https://docs.aws.amazon.com/codedeploy/latest/userguide/deployments-rollback-and-redeploy.html)、[CodeDeploy 藍綠部署概觀](https://docs.aws.amazon.com/codedeploy/latest/userguide/welcome.html)
 
 </Quiz>
 
 <Quiz
   qnum={11}
   total={20}
-  question="某團隊想在正式環境「先把新版只放給一小部分流量（例如 10%），觀察指標沒問題後再逐步放大到 100%」，以降低全面出包的風險。關於這種金絲雀／線性（canary / linear）部署策略，下列哪兩項描述正確？（Choose TWO）"
+  question="某影音平台的推薦服務在 Amazon ECS 上執行，前面是 ALB。上次發布時，新版先接 10% 的流量，15 分鐘後一次接手其餘的 90%；新任務的本機快取還沒暖好，大量請求湧向資料庫，CPU 使用率升到 100%，維運人員 20 分鐘後才手動切回舊版。團隊要求新版的流量平緩增加，不能再一次大幅增加，並在資料庫 CPU 過高時自動回到舊版。哪兩項設定最合適？（選兩項）"
   options={[
-    '金絲雀先把一小比例流量導向新版，觀察指標正常後再把剩餘流量切過去',
-    '線性部署每隔固定時間放大固定比例的流量（例如每 10 分鐘 +10%）',
-    '這種策略一次就把 100% 流量切到新版，不分比例',
-    '導入新版後就無法再回復到舊版',
-    '這種策略只適用於實體機房，雲端完全不支援',
+    '將服務的部署策略設為 LINEAR，並設定觀察時間',
+    '在部署組態指定 CloudWatch 警報，並開啟回復',
+    '將服務的部署策略設為 CANARY，並設定觀察時間',
+    '在部署組態開啟部署斷路器，並開啟回復',
+    '將服務的部署策略設為 BLUE_GREEN，並設定觀察時間',
   ]}
   answer={[0, 1]}>
 
 **正解：A、B**
 
-**金絲雀（canary）**先把一小比例流量導向新版，觀察一段時間指標正常後，再一次把剩餘流量切過去；**線性（linear）**則是每隔固定時間放大固定比例（如每 10 分鐘 +10%）。兩者都用「先小量驗證再擴大」來降低風險。C 描述的是全量一次性（all-at-once）切換，風險最高、與金絲雀相反；D 錯，觀察到問題時可停止擴大並把流量切回舊版；E 錯，AWS（如 CodeDeploy 的 Lambda/ECS 金絲雀）原生支援這種策略。
+**LINEAR** 把流量分成多個相同的小步驟移轉，步驟之間都有觀察時間，快取可以逐漸暖起來。在部署組態指定 **CloudWatch 警報**並開啟回復，資料庫 CPU 的警報一觸發，ECS 就會將部署視為失敗，並回到上一個成功的部署。
+
+- **CANARY 策略**：觀察時間結束後，它會一次移轉其餘的全部流量，又會出現上次那樣的大幅增加。
+- **部署斷路器**：它判斷的是任務能否啟動並達到穩定狀態，不會參考資料庫的 CPU，而且只適用於滾動更新。
+- **BLUE_GREEN 策略**：它會一次把全部正式流量切到新版，正是團隊要避免的大幅增加。
+
+官方文件：[Amazon ECS 部署類型](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-types.html)、[以 CloudWatch 警報偵測 ECS 部署失敗](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-alarm-failure.html)
 
 </Quiz>
 
 <Quiz
   qnum={12}
   total={20}
-  question="某 Lambda 函式要發布新版本，開發者希望「用別名（alias）把 95% 流量導到舊版本、5% 導到新版本做驗證，確認後再調整比例」。這會用到 Lambda 的什麼機制？"
+  question="某金融科技公司的客戶端應用程式透過 prod 別名叫用一支利率試算函式。新版的程式碼寫好後，內部稽核人員要以另一個應用程式驗證一週，這段期間客戶只能使用舊版。開發者會繼續修改這支函式，但稽核人員驗證的內容在這一週內不能變動。哪個做法最合適？"
   options={[
-    '直接改 $LATEST 的程式碼，沒有版本概念',
-    '發布版本（version）並用別名（alias）指向版本，透過別名的加權路由（weighted alias / routing config）把流量按比例分到兩個版本',
-    '為每個比例各建一個獨立函式',
-    'Lambda 不支援流量分流',
+    '發布新版本，並在 prod 別名設定加權路由',
+    '將新的程式碼保留在 $LATEST，暫不發布版本',
+    '發布新版本，並建立第二個別名指向它',
+    '發布新版本，並以 CodeDeploy 移轉 prod 別名',
   ]}
-  answer={1}>
+  answer={2}>
 
-**正解：B**
+**正解：C**
 
-Lambda 可**發布不可變的版本（version）**，並用**別名（alias）**指向版本；別名支援**加權路由（routing configuration）**，讓你把流量按比例（例如 95% 給版本 1、5% 給版本 2）分到**兩個版本**，正是金絲雀驗證的做法，驗證後再調整權重或指向新版。A 直接改 `$LATEST` 無法做分流與回復；C 建多個函式徒增管理；D 錯，Lambda 別名的加權路由就是為此設計。
+已發布的**版本**內容不會再變動，**別名**則是指向某個版本的名稱。為新版本另外建立一個別名，由稽核人員的應用程式叫用，客戶仍透過 prod 使用舊版。驗證通過後，再讓 prod 指向同一個版本。
+
+- **加權路由**：它依比例隨機分配叫用，部分客戶的請求會由新版處理。
+- **使用 $LATEST**：開發者每次更新程式碼都會改變 $LATEST，稽核人員驗證的內容就無法固定。
+- **以 CodeDeploy 移轉**：它移轉的是客戶使用的 prod 別名，流量開始移轉後，客戶就會用到新版。
+
+官方文件：[Lambda 函式別名](https://docs.aws.amazon.com/lambda/latest/dg/configuration-aliases.html)、[Lambda 函式版本](https://docs.aws.amazon.com/lambda/latest/dg/configuration-versions.html)
 
 </Quiz>
 
 <Quiz
   qnum={13}
   total={20}
-  question="某團隊在一組 EC2 Auto Scaling 的執行個體上部署，希望「每次只更新一部分執行個體、更新完再換下一批，讓服務全程維持可用，且不額外開一整套新環境」。最符合描述的策略是？"
+  question="某票務網站在 Elastic Beanstalk 上執行，環境有 6 個執行個體與一個 ALB，整天都有人下單。新版改變了訂單在資料庫中的儲存格式，只要新舊兩版同時處理請求，就會有訂單寫壞。公司可以接受部署時網站中斷幾分鐘。哪個部署政策最合適？"
   options={[
-    '滾動部署（rolling）：分批逐步更新執行個體，更新一批再換下一批，期間服務持續可用',
-    '藍綠部署，必須另開一整套新環境',
-    '全部同時停機更新',
-    '金絲雀部署，一定要加權到個別函式版本',
+    'All at once',
+    'Rolling with additional batch',
+    'Rolling',
+    'Immutable',
   ]}
   answer={0}>
 
 **正解：A**
 
-**滾動部署（rolling）**把更新分成數批，**每次只更新一部分執行個體**，該批完成並通過健康檢查後再換下一批，整個過程服務維持可用，且**不需要另開一整套環境**（成本較藍綠低）。代價是部署期間同時存在新舊版本、回復較藍綠慢。B 藍綠需另開整套環境，與「不額外開」矛盾；C 全部停機不符「全程可用」；D 金絲雀的加權路由主要用在 Lambda/ECS 流量比例，與此 EC2 分批情境不同。
+**All at once** 會同時更新所有執行個體，網站短暫中斷，但不會像分批部署那樣，有一段時間由新舊兩版一起服務。公司接受幾分鐘的中斷，所以這個政策的缺點在這裡不是問題。
+
+- **Rolling with additional batch**：它先增加一批執行個體來維持容量，再分批更新，部署途中會有兩個版本在處理請求。
+- **Rolling**：它分批更新，部署途中有些執行個體是新版，有些仍是舊版，兩版會同時處理請求。
+- **Immutable**：它會另外啟動一組新版執行個體，在部署完成之前與舊版一起接收流量。
+
+官方文件：[部署應用程式到 Elastic Beanstalk 環境](https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/using-features.deploy-existing-version.html)
 
 </Quiz>
 
 <Quiz
   qnum={14}
   total={20}
-  question="某開發者把容器映像推上 ECR，流程是建置映像、標記版本、推送。關於 ECR 映像標籤（tag）的最佳實務，下列敘述何者最正確？"
+  question="某團隊每天以 staging 標籤推送數次新映像到 ECR，ECS 測試環境隨即自動更新，這個流程不能改變。週三上午的映像通過了完整驗收，預定下週二部署到正式環境，內容必須與驗收時完全相同。Dockerfile 的基底映像每週都會更新。哪個做法最合適？"
   options={[
-    '永遠只用 latest 標籤，方便省事',
-    '用明確、不可變的版本標籤（如 git commit SHA 或語意化版本）以確保部署的是特定映像，便於追溯與回復；可另外搭配 latest 但不要只靠它',
-    '映像不需要標籤',
-    '每次都覆蓋同一個標籤，過去版本不用保留',
+    '將 ECR 儲存庫的標籤設為不可變，再以標籤指定映像',
+    '在正式環境的管線中，以相同的 Git 提交重新建置映像',
+    '在正式環境的任務定義中，以摘要（digest）指定映像',
+    '在正式環境的任務定義中，以 staging 標籤指定映像',
   ]}
-  answer={1}>
+  answer={2}>
 
-**正解：B**
+**正解：C**
 
-最佳實務是用**明確、不可變的標籤**（如 git commit SHA 或語意化版本號）標記映像，確保每次部署拉到的是**特定、可追溯的映像**，需要時能**精準回復**到某一版。只靠 `latest` 會因為它會被覆蓋而無法確定實際跑的是哪一版、也難回復。A、D 只用／覆蓋 latest 失去可追溯性與回復能力；C 無標籤無法引用特定映像。
+標籤可以移到別的映像，**摘要（digest）** 則由映像內容算出，永遠對應同一個映像。正式環境的任務定義以摘要指定週三的映像，下週二執行的內容就與驗收時完全相同。staging 標籤移走後，這個映像不再有標籤，所以也要確認 ECR 的生命週期政策不會把它刪除。
+
+- **標籤不可變**：設定後，再以 staging 標籤推送新映像會被 ECR 拒絕，測試環境每天的更新流程就會中斷。
+- **以相同提交重新建置**：基底映像每週都會更新，用相同的提交重新建置，仍可能得到內容不同的映像。
+- **使用 staging 標籤**：到了下週二，staging 標籤已經移到更新的映像，部署的就不是驗收過的內容。
+
+官方文件：[從 Amazon ECR 提取映像](https://docs.aws.amazon.com/AmazonECR/latest/userguide/docker-pull-ecr-image.html)、[ECR 映像標籤可變性](https://docs.aws.amazon.com/AmazonECR/latest/userguide/image-tag-mutability.html)
 
 </Quiz>
 
 <Quiz
   qnum={15}
   total={20}
-  question="某團隊在 ECS 上跑容器，不想管理底層的 EC2 執行個體、也不想負責修補作業系統，希望「只要定義容器要多少 CPU/記憶體，AWS 幫忙配置執行環境」。最符合描述的啟動類型是？"
+  question="一家線上家教平台把即時白板服務包成容器，準備部署到 AWS。每堂課最長 3 小時，師生以 WebSocket 連到同一個任務，白板內容只存在這個任務的記憶體中，任務一旦被收回，課程就得重來。團隊只有兩位開發者，不想挑選執行個體類型，也不想修補作業系統。哪種執行方式最合適？"
   options={[
-    'EC2 啟動類型，自行管理叢集中的 EC2 執行個體',
-    'Fargate：無伺服器容器運算，只需定義容器所需資源，無須管理底層執行個體',
-    '一定要自建 Kubernetes 叢集',
-    'Fargate 需要你自己修補作業系統',
+    '以 WebSocket API 搭配 Lambda 容器映像執行',
+    '在 ECS 上以 EC2 Auto Scaling 群組執行',
+    '在 ECS 上以 Fargate 隨需容量執行',
+    '在 ECS 上以 Fargate Spot 容量執行',
   ]}
-  answer={1}>
+  answer={2}>
 
-**正解：B**
+**正解：C**
 
-**Fargate** 是**無伺服器**的容器運算：你只需在任務定義裡宣告容器要多少 CPU／記憶體，AWS 負責配置與維運底層執行環境，**不用管理 EC2、不用修補作業系統**。A 的 EC2 啟動類型由你自行管理叢集中的執行個體（想精細控制主機或用特殊硬體時才選）；C 錯，ECS 本身就是容器編排、不必自建 K8s；D 錯，修補底層正是 Fargate 幫你省掉的。
+**Fargate** 由 AWS 配置與修補底層主機，團隊只需宣告任務的 CPU 與記憶體。**隨需容量**不會因為 AWS 需要容量而被收回，連線可以維持到 3 小時的課程結束。
+
+- **WebSocket API 與 Lambda**：WebSocket API 的單一連線最長 2 小時，比最長的課程短；每則訊息又是獨立的叫用，不保證由同一個執行環境處理，記憶體中的內容會對不上。
+- **EC2 Auto Scaling 群組**：團隊要自己選擇執行個體類型、更新 AMI 與修補作業系統，這正是他們不想做的事。需要自訂主機設定時，可以考慮它。
+- **Fargate Spot**：AWS 需要容量時，會先發出兩分鐘的警告再停止任務，進行中的課程會中斷，記憶體中的白板內容也會遺失。
+
+官方文件：[Amazon ECS 上的 AWS Fargate](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/AWS_Fargate.html)、[Fargate 容量提供者](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/fargate-capacity-providers.html)
 
 </Quiz>
 
 <Quiz
   qnum={16}
   total={20}
-  question="某 ECS 任務裡的容器需要讀取 S3 貯體裡的資料。開發者想知道「該把 S3 讀取權限給哪個角色」。關於 ECS 的任務角色（task role）與執行角色（execution role），下列哪兩項描述正確？（Choose TWO）"
+  question="一個在 Fargate 上執行的 ECS 服務運作正常，容器的標準輸出會送到 CloudWatch Logs。新版有兩項變更：任務定義以 environmentFiles 指定 S3 貯體中的環境變數檔；程式在處理請求時，以 AWS SDK 將稽核紀錄寫入另一個日誌群組。部署新版之前，應該加入哪兩項權限？（選兩項）"
   options={[
-    '任務角色（task role）是容器內應用程式用來呼叫 AWS 服務（如讀取 S3）的身分，S3 讀取權限應給它',
-    '執行角色（task execution role）是給 ECS 代理去拉取 ECR 映像、寫入 CloudWatch Logs 等平台層動作用的',
-    '任務角色與執行角色是同一個東西，隨便給哪個都行',
-    '應該把 S3 讀取權限加到執行角色，因為它權限最大',
-    '容器要用 AWS 服務一定得把 Access Key 寫進環境變數，不能靠角色',
+    '允許部署使用的角色讀取 S3 中的檔案',
+    '允許任務執行角色寫入 CloudWatch Logs',
+    '允許任務執行角色讀取 S3 中的檔案',
+    '允許任務角色寫入 CloudWatch Logs',
+    '允許任務角色讀取 S3 中的檔案',
   ]}
-  answer={[0, 1]}>
+  answer={[2, 3]}>
 
-**正解：A、B**
+**正解：C、D**
 
-兩個角色職責不同：**任務角色（task role）**是**容器內應用程式**的身分，用來呼叫 AWS 服務（讀 S3、寫 DynamoDB 等），所以 S3 讀取權限要給**它**；**執行角色（task execution role）**是給 **ECS 代理／平台**用的，負責**拉取 ECR 映像、寫 CloudWatch Logs、取用 Secrets** 等啟動容器所需的平台動作。C 錯，兩者不同；D 錯，應用程式存取 S3 屬任務角色、不是塞進執行角色；E 錯，正確做法是靠角色取得暫時憑證而非硬寫金鑰。
+關鍵是由誰發出呼叫。環境變數檔由 ECS 在容器啟動前下載，使用的是**任務執行角色**；程式執行時的 SDK 呼叫使用的是**任務角色**，寫入日誌群組也不例外。
+
+- **部署使用的角色**：部署時只會註冊含有檔案 ARN 的任務定義，不會讀取檔案內容。
+- **任務執行角色寫入日誌**：這個角色負責傳送容器的標準輸出，這部分已經正常。稽核紀錄由程式以 SDK 寫入，SDK 取得的是任務角色的憑證。
+- **任務角色讀取 S3**：環境變數檔在程式啟動前就由 ECS 下載，程式本身不會讀取 S3。權限只加在這裡時，任務會在啟動階段失敗。
+
+官方文件：[以檔案將環境變數傳給容器](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/use-environment-file.html)、[ECS 任務的 IAM 角色](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task-iam-roles.html)
 
 </Quiz>
 
 <Quiz
   qnum={17}
   total={20}
-  question="某開發者為一個計算折扣金額的函式寫測試，想「在不連任何外部服務、不碰資料庫的情況下，快速驗證這個函式對各種輸入的回傳是否正確」。這類測試屬於？"
+  question="團隊為一個 Lambda 函式加入新功能，把訂單事件發布到 SNS 主題；函式與執行角色都定義在同一份 SAM 範本。單元測試以 stub 取代 SNS 用戶端，全部通過；開發者在筆電上以 sam local invoke 執行，也收到了通知。上線後，函式呼叫 SNS 時卻收到 AccessDenied。團隊希望管線在正式部署前就抓到這類問題，應該加入哪個步驟？"
   options={[
-    '整合測試（integration test），因為它驗證多個服務協作',
-    '單元測試（unit test），聚焦單一函式／模組的邏輯，不依賴外部系統，執行快、易定位問題',
-    '壓力測試（load test）',
-    '手動測試',
+    '以同一份範本部署到測試環境，再執行整合測試',
+    '在建置環境以 sam validate --lint 檢查範本',
+    '在建置環境以 sam local invoke 執行函式',
+    '在單元測試中，讓 stub 擲出 AccessDenied 例外',
   ]}
-  answer={1}>
+  answer={0}>
 
-**正解：B**
+**正解：A**
 
-**單元測試（unit test）**聚焦**單一函式或模組**的邏輯，隔離外部依賴、執行快、問題好定位——驗證「給定輸入是否回傳正確輸出」正是單元測試的典型。A 的整合測試是要驗證**多個元件／服務實際協作**（如函式真的讀寫資料庫、呼叫 API），範圍更大、較慢；C 壓力測試看的是負載下的效能；D 手動測試靠人操作，不符「快速自動驗證」。
+這類問題出在函式的**執行角色**缺少權限，例如 `sns:Publish`。以同一份範本部署到測試環境後，函式會以相同權限的執行角色在 AWS 上執行，**整合測試**就會遇到和正式環境一樣的錯誤。
+
+- **sam validate**：它檢查範本的語法與結構，不會比對程式呼叫了哪些 API，以及執行角色允許哪些動作。
+- **sam local invoke**：函式會以建置環境的憑證呼叫 SNS，測到的是建置專案的權限，不是函式執行角色的權限。
+- **stub 擲出例外**：這能驗證程式如何處理錯誤，但錯誤是測試自己製造的，看不出執行角色實際上缺少什麼權限。
+
+官方文件：[測試 Lambda 函式](https://docs.aws.amazon.com/lambda/latest/dg/testing-functions.html)、[以 SAM CLI 在本機測試](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/using-sam-cli-local.html)
 
 </Quiz>
 
 <Quiz
   qnum={18}
   total={20}
-  question="開發者在為一個「會呼叫 DynamoDB 的函式」寫單元測試，但不想在測試時真的連 DynamoDB（會慢、會有費用、結果不穩定）。最適合的做法是？"
+  question="庫存函式以 DynamoDB 的條件運算式防止庫存扣成負數。上週有人改錯了條件，單元測試卻照樣通過，因為測試中的 stub 固定傳回成功。團隊希望每次提交時，都能驗證條件運算式對不同庫存量的實際結果。建置環境沒有 AWS 憑證，公司也不允許測試存取任何 AWS 帳號。哪個做法最合適？"
   options={[
-    '測試時一律連真實的正式環境 DynamoDB',
-    '用 mock／stub 模擬 DynamoDB 用戶端的回傳，讓單元測試不實際連線、可控且快速地驗證函式對各種回應的處理',
-    '把 DynamoDB 的程式碼全部刪掉再測',
-    '乾脆不要寫測試',
+    '以 sam local invoke 執行函式，並傳入測試事件',
+    '讓 stub 依測試案例傳回成功或條件檢查失敗',
+    '在建置環境啟動 DynamoDB Local，供測試連線',
+    '在測試帳號建立隨需容量的資料表，供測試連線',
   ]}
-  answer={1}>
+  answer={2}>
 
-**正解：B**
+**正解：C**
 
-單元測試時應用 **mock／stub** 模擬外部依賴（如 DynamoDB 用戶端）的回傳，讓測試**不實際連線**，既快速又可控，還能刻意製造各種回應（成功、空結果、拋錯）來驗證函式的處理邏輯。A 連真實正式環境既慢又有費用與資料汙染風險；C 刪掉程式碼就不是在測原本的邏輯了；D 不寫測試違背題意與品質要求。（若要驗證「真的連得上並正確協作」，那屬整合測試的範疇。）
+條件運算式由資料庫計算，所以測試要讓引擎實際執行它。**DynamoDB Local** 在建置環境中提供 DynamoDB 的 API，會真的計算**條件運算式**，而且不需要 AWS 帳號。
+
+- **sam local invoke**：它在本機執行函式，但不會模擬 DynamoDB；函式仍會呼叫 AWS 上的資料表，在這個環境中會失敗。
+- **stub 依案例回應**：傳回什麼由測試案例決定，條件運算式本身從未被計算，所以條件寫錯時測試仍會通過。
+- **測試帳號的資料表**：真實的資料表能算出正確結果，但建置環境沒有憑證，公司也不允許測試存取 AWS 帳號。
+
+官方文件：[DynamoDB 條件運算式](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Expressions.ConditionExpressions.html)、[測試 Lambda 函式](https://docs.aws.amazon.com/lambda/latest/dg/testing-functions.html)
 
 </Quiz>
 
 <Quiz
   qnum={19}
   total={20}
-  question="團隊導入 AI 輔助工具來協助產生程式碼與測試案例，以加速開發。關於在 CI/CD 與測試流程中使用 AI 產出的最佳實務，下列敘述何者最正確？"
+  question="某電商要重構十年前寫的運費函式。需求文件早已遺失，十幾家通路多年來都依這個函式的計算結果對帳，其中有些金額看起來並不合理，但公司要求重構後的結果必須與現在完全相同。這個函式目前只有幾個一般金額的單元測試，團隊打算在重構之前，請 AI 工具補足測試。哪個做法最合適？"
   options={[
-    'AI 產生的程式碼與測試可以直接部署到正式環境，不需任何人工審查',
-    'AI 產出的程式碼與測試仍需經過人工審查與既有的自動化測試驗證，確認正確性與安全性後才納入流水線',
-    '只要是 AI 產生的就一定正確，可以略過程式碼審查',
-    '導入 AI 後就不再需要單元測試與整合測試',
+    '在管線中加入步驟，每次提交都重新產生測試',
+    '請工具讀取程式碼，補上更多邊界值的測試',
+    '以需求的驗收條件產生測試，再由開發者審查',
+    '以分支覆蓋率取代行覆蓋率，並提高合併門檻',
   ]}
   answer={1}>
 
 **正解：B**
 
-AI 輔助工具能**加速**產生程式碼與測試案例，但其產出**仍需人工審查（code review）與既有的自動化測試驗證**——確認邏輯正確、沒有安全漏洞、符合需求後才納入 CI/CD 流水線。AI 可能產生看似合理但實際有誤或不安全的程式碼，故不可盲信。A、C 直接部署或略過審查風險極高；D 錯，單元與整合測試依然是驗證正確性的根本，不會因導入 AI 而不需要。
+重構不能改變任何結果，所以**現有程式的行為**就是標準。工具讀取程式碼，並以目前的輸出作為預期值，這類測試稱為**特徵測試（characterization test）**。先確認測試在舊程式上全部通過，重構後再執行同一組測試，受測的金額只要改變，測試就會失敗。
+
+- **每次提交重新產生**：重構改變了某個金額時，重新產生的預期值也會跟著改變，測試仍會通過，團隊不會發現差異。
+- **依驗收條件產生測試**：需求文件已經遺失，重新撰寫的驗收條件只會反映開發者認為合理的金額，與現在的結果未必相同。開發新功能時，適合以需求作為預期值的來源。
+- **分支覆蓋率**：它只說明測試執行過哪些分支，無法判斷重構後的金額是否與現在相同。
+
+官方文件：[Kiro 文件](https://kiro.dev/docs/)、[測試 Lambda 函式](https://docs.aws.amazon.com/lambda/latest/dg/testing-functions.html)
 
 </Quiz>
 
 <Quiz
   qnum={20}
   total={20}
-  question="某 CodePipeline 要用 CloudFormation 部署基礎設施，執行部署動作時卻因權限不足失敗。開發者想知道「這個部署動作是用誰的身分去建立資源」。最正確的理解是？"
+  question="管線以 CloudFormation 部署動作建立了一個堆疊，並指定由 cfn-deploy 角色建立資源，這個角色可以管理 Lambda 與 DynamoDB。後來管線故障，一位開發者在筆電上執行 update-stack，新範本多了一個 DynamoDB 資料表，指令中沒有指定角色。這位開發者可以更新這個堆疊，但沒有 DynamoDB 的權限，也沒有 iam:PassRole。這次更新的結果是什麼？"
   options={[
-    '用開發者本機的 Access Key',
-    '用 CloudFormation 部署動作所指定的服務角色（以及 CodePipeline 自身的服務角色），應依最小權限授予它建立所需資源的權限',
-    'CodePipeline 預設擁有帳號內所有權限，不會有權限問題',
-    '必須把 Root 金鑰設定給 pipeline',
+    '成功，以 cfn-deploy 角色建立資料表',
+    '失敗，缺少 iam:PassRole 的權限',
+    '失敗，缺少 DynamoDB 的權限',
+    '成功，以管線的服務角色建立資料表',
   ]}
-  answer={1}>
+  answer={0}>
 
-**正解：B**
+**正解：A**
 
-CodePipeline 的 CloudFormation 部署動作是以**該動作指定的服務角色**（CloudFormation 代入的角色）去建立／更新資源，同時 CodePipeline 本身也有一個**服務角色**負責串接各階段；兩者都應依**最小權限**授予所需權限，權限不足就會在該階段失敗。A 不會用開發者本機金鑰；C 錯，pipeline 預設沒有任意權限、全靠角色授予；D 用 Root 金鑰是嚴重安全風險且違反最小權限。
+CloudFormation 會記住堆疊的**服務角色**，之後的操作都以它執行。這次更新沒有指定角色，所以沿用 cfn-deploy，資料表也由它建立。能更新堆疊的人會間接使用這個角色的權限，因此服務角色應該只授予**最小權限**。
+
+- **缺少 iam:PassRole**：在指令中指定角色時，呼叫者需要這項權限。這次沒有指定角色，CloudFormation 沿用堆疊原有的角色。
+- **缺少 DynamoDB 的權限**：堆疊沒有服務角色時，CloudFormation 會改用呼叫者的權限，結果就會是這樣。這個堆疊已經有 cfn-deploy。
+- **管線的服務角色**：它負責執行管線，並把 cfn-deploy 交給 CloudFormation，不會用來建立堆疊中的資源。這次更新也沒有經過管線。
+
+官方文件：[UpdateStack 的 RoleARN 參數](https://docs.aws.amazon.com/AWSCloudFormation/latest/APIReference/API_UpdateStack.html)、[以 CodePipeline 持續交付 CloudFormation 堆疊](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/continuous-delivery-codepipeline.html)
 
 </Quiz>
 
