@@ -10,474 +10,628 @@ title: 原創練習題
 <Quiz
   qnum={1}
   total={26}
-  question="某公司的 Web 應用程式目前部署在單一可用區（AZ）內的多台 EC2 上，前面有一個 Application Load Balancer。公司希望在「單一 AZ 發生故障時服務仍可用」，且架構變更越少越好。下列哪個做法最合適？"
+  question="某倉儲業者的庫存系統跑在一台 EC2 上，倉管人員透過 ALB 連線，資料存在已啟用 Multi-AZ 的 RDS。依廠商授權，同一時間只能有一台伺服器執行這套系統。公司要求這台執行個體或整個 AZ 故障時，系統都能在 15 分鐘內自動恢復。系統已做成 AMI，開機約 3 分鐘後就能使用。哪個做法最合適？"
   options={[
-    '改用規格更大的 EC2 機型並增加每台資源',
-    '在第二個可用區新增 EC2，並確認 ALB 與 Auto Scaling Group 橫跨兩個 AZ',
-    '把整套應用程式複製到另一個 AWS Region',
-    '為每台 EC2 開啟每小時快照',
+    '建立橫跨兩個 AZ 的 Auto Scaling 群組，最小與最大容量都設為 1',
+    '在另一個 AZ 準備一台停止的執行個體，故障時由值班人員啟動',
+    '建立橫跨兩個 AZ 的 Auto Scaling 群組，最小與最大容量都設為 2',
+    '保留現有的執行個體，以 CloudWatch 警示觸發執行個體復原',
   ]}
-  answer={1}>
+  answer={0}>
 
-**正解：B**
+**正解：A**
 
-高可用的核心是**跨多個 AZ** 消除單點故障。讓 ALB 與 ASG 橫跨兩個 AZ，一個 AZ 整個故障時另一個仍能服務，且改動最小。A 是垂直擴展，單台還是會壞；C 跨 Region 是災難復原層級，成本與複雜度過高、非此題最佳解；D 的快照只是備份，無助於「持續可用」。
+高可用不一定要多台同時運作。**Auto Scaling 群組**會自動替換故障的執行個體，**最小與最大容量都是 1** 時只維持一台，符合授權。群組橫跨兩個 AZ，原本的 AZ 失效時，會在另一個 AZ 用 AMI 啟動新的一台。資料在 RDS，不受替換影響。
+
+- **停止的備用執行個體**：它符合授權，也能換到另一個 AZ，但要靠人發現故障並啟動，不是自動恢復。
+- **兩台同時運作**：兩個 AZ 各有一台時中斷更短，但兩台會同時執行系統，違反廠商授權。
+- **執行個體復原**：它能處理底層硬體故障，但執行個體仍留在原本的 AZ，整個 AZ 失效時無法恢復。
+
+官方文件：[Auto Scaling 群組的健康檢查](https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-health-checks.html)、[EC2 執行個體自動復原](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-instance-recover.html)
 
 </Quiz>
 
 <Quiz
   qnum={2}
   total={26}
-  question="某遊戲公司需要一個負載平衡器處理每秒數百萬筆 TCP 連線、延遲要極低，而且合作廠商的防火牆只允許白名單中的「固定靜態 IP」。最適合的方案是？"
+  question="線上課程平台把成績分析服務放在 ALB 後方，由 Auto Scaling 群組提供執行個體。產生一份完整的分析報告需要 8 到 10 分鐘，期間執行個體不會傳回任何資料，算完才一次送出檔案。老師反映，不論什麼時段，按下按鈕約 1 分鐘後就出現 504 錯誤；30 秒內能算完的小型報告都正常。執行個體的日誌顯示，每份報告後來都有順利算完。應調整哪項設定？"
   options={[
-    'Application Load Balancer（ALB）',
-    'Network Load Balancer（NLB）',
-    'Amazon CloudFront',
-    'Gateway Load Balancer（GWLB）',
+    '將目標群組的取消註冊延遲提高到 900 秒',
+    '將 Auto Scaling 群組的冷卻時間提高到 900 秒',
+    '將 ALB 的連線閒置逾時提高到 900 秒',
+    '將目標群組的黏性工作階段時間提高到 900 秒',
   ]}
-  answer={1}>
+  answer={2}>
 
-**正解：B**
+**正解：C**
 
-**NLB** 運作在第 4 層，具備超高效能、超低延遲，且可指派**靜態／彈性固定 IP**，完全符合「極高 TCP 效能 + 固定 IP 白名單」需求。ALB 是第 7 層、無法提供固定 IP；CloudFront 是內容傳遞網路；GWLB 用於串接第三方網路設備。
+ALB 的**連線閒置逾時（idle timeout）** 預設為 60 秒。連線超過這段時間沒有任何資料往來，ALB 就不再等待，並傳回 504 錯誤。完整報告最長要算 600 秒，期間沒有資料，所以約 1 分鐘就失敗。提高到 900 秒後，ALB 會等到執行個體送出檔案。
+
+- **取消註冊延遲**：它讓正要移出目標群組的執行個體先完成進行中的請求。這裡的錯誤任何時段都會發生，與執行個體移出無關。
+- **冷卻時間**：它決定兩次擴展活動之間要間隔多久，不影響 ALB 等待回應的時間。
+- **黏性工作階段**：它決定同一位使用者的後續請求送到哪一台，不會延長單一請求可以等待的時間。
+
+官方文件：[Application Load Balancer](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/application-load-balancers.html)、[ALB 目標群組的屬性](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/edit-target-group-attributes.html)
 
 </Quiz>
 
 <Quiz
   qnum={3}
   total={26}
-  question="某電商網站白天流量高、深夜幾乎沒人。公司希望依實際流量自動增減 EC2 數量，以「最具成本效益」的方式維持效能，且不需人工介入。最合適的做法是？"
+  question="機票比價網站的查詢服務跑在 ALB 後方的 Auto Scaling 群組，每個請求大部分時間都在等航空公司的 API 回應。壓力測試顯示，每台每分鐘超過 600 個請求時，回應時間會明顯變長，當時 CPU 使用率只有 25%。流量隨促銷與新聞起伏，沒有固定規律。團隊希望在回應時間變長之前就增加執行個體，流量下降後自動縮減。哪個擴展設定最合適？"
   options={[
-    '固定開啟尖峰所需的最大台數',
-    '在 Auto Scaling Group 設定目標追蹤策略，維持平均 CPU 使用率在設定值',
-    '請工程師每天手動在尖峰前開機、離峰後關機',
-    '改用運算能力最大的 EC2 機型',
+    '目標追蹤擴展，群組的平均 CPU 使用率維持在 50%',
+    '目標追蹤擴展，每個目標的 ALB 請求數維持在每分鐘 500 個',
+    '預測性擴展，依過去 14 天的平均 CPU 使用率安排容量',
+    '步進擴展，ALB 的目標回應時間超過 2 秒時增加執行個體',
   ]}
   answer={1}>
 
 **正解：B**
 
-**目標追蹤**策略會依指標（如平均 CPU）自動 scale out／in，流量低時縮減、只為需要的量付費，最符合「最具成本效益且免人工」。A 永遠跑最大量、浪費成本；C 需人工且無法應付突發；D 仍是單點且成本高。
+**目標追蹤**的指標要能反映瓶頸，並隨執行個體數量成比例變化。這個服務先到達上限的是等待外部回應的請求，不是 CPU，所以應追蹤**每個目標的請求數**。目標值 500 低於 600 的臨界點，因此會在回應時間變長之前擴展，流量下降時也會自動縮減。
+
+- **追蹤平均 CPU**：每分鐘 600 個請求時 CPU 才 25%，等到 50% 時每台約有 1,200 個請求，回應時間早已變長。
+- **預測性擴展**：它適合每天或每週重複的流量。這裡的流量沒有固定規律，CPU 也不能反映瓶頸。
+- **依回應時間步進擴展**：它要等回應時間已經變長才觸發，不符合提前增加的要求，也沒有設定縮減。
+
+官方文件：[Auto Scaling 的目標追蹤擴展政策](https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-scaling-target-tracking.html)
 
 </Quiz>
 
 <Quiz
   qnum={4}
   total={26}
-  question="某訂單系統在促銷時瞬間湧入大量請求，常壓垮後端服務。公司希望「解耦前後端、在尖峰時不遺失任何請求」，並讓後端依自身處理能力消化。最合適的做法是？"
+  question="電商的訂單服務把訂單送進 SQS 標準佇列，由倉儲廠商的系統讀取並安排出貨，佇列設定都是預設值。廠商每年有一次 7 天的停機維護，期間不會讀取佇列，恢復後約需 1 天消化積壓。去年維護結束後，最早進入佇列的訂單不見了，廠商也從未收到。今年應如何調整佇列，才不會再發生？"
   options={[
-    '提高資料庫的最大連線數上限',
-    '在前後端之間加入 Amazon SQS 佇列作為緩衝',
-    '用 Amazon SNS 把每筆請求即時推播給後端',
-    '把後端換成運算能力更大的 EC2 機型',
+    '將接收訊息的等待時間設為 20 秒',
+    '將訊息可見性逾時延長到 12 小時',
+    '設定死信佇列，最大接收次數為 5 次',
+    '將訊息保留期限延長到 14 天',
   ]}
-  answer={1}>
+  answer={3}>
 
-**正解：B**
+**正解：D**
 
-**SQS** 佇列是典型的緩衝／解耦方案：請求先進佇列排隊、不會遺失，後端（可搭配 Auto Scaling）**依自己步調拉取**處理，尖峰不會直接壓垮後端。SNS 是即時推播、無法緩衝（C 錯）；A、D 治標不治本。
+訊息在佇列中超過**保留期限**就會被刪除，不論有沒有人讀取。預設是 **4 天**，所以停機 7 天時，最早的訂單在廠商恢復前就已到期。停機加上消化積壓約需 8 天，設為上限 14 天就足夠。
+
+- **長輪詢**：它減少沒有訊息的空回應，可以降低請求次數，但不影響訊息能保留多久。
+- **可見性逾時**：它從訊息被讀取後才開始計時。廠商停機期間沒有讀取訊息，訊息仍會到期並被刪除。
+- **死信佇列**：訊息要被讀取多次仍未處理成功，才會移到死信佇列。這些訂單一次都沒有被讀取。
+
+官方文件：[SQS 訊息相關配額：保留期限](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/quotas-messages.html)
 
 </Quiz>
 
 <Quiz
   qnum={5}
   total={26}
-  question="某公司在兩個 Region 各有一套環境：主要環境與待命環境。公司要求當主要環境的健康檢查失敗時，使用者流量能「自動」導向待命環境，恢復後再切回。應使用 Route 53 的哪種設定？"
+  question="某售票平台的完整網站部署在東京 Region，新加坡 Region 另有一套只能查詢場次的精簡版。東京正常時，不論訪客從哪裡連線，都必須進入完整網站；東京的健康檢查失敗時，訪客要自動改連精簡版，恢復後再自動切回。Route 53 的記錄應如何設定？"
   options={[
-    '加權路由，兩邊各設 50%',
-    '故障轉移（Failover）路由搭配健康檢查',
-    '簡單路由直接指向主要環境',
-    '地理位置路由依使用者所在國家分流',
+    '加權記錄，東京權重 90、新加坡權重 10，並設定健康檢查',
+    '地理位置記錄，新加坡訪客到新加坡、其餘到東京，並設定健康檢查',
+    '容錯移轉記錄，東京為主要、新加坡為次要，並設定健康檢查',
+    '延遲記錄，東京與新加坡各一筆，並設定健康檢查',
   ]}
-  answer={1}>
+  answer={2}>
 
-**正解：B**
+**正解：C**
 
-**故障轉移路由 + 健康檢查**是主備（Active/Passive）自動切換的標準做法：健康檢查發現主站異常即自動把流量導向待命站。加權是按比例分流、不會自動容錯；簡單路由無健康檢查；地理位置路由以使用者位置為依據，皆不符需求。
+**容錯移轉路由**是主備模式：主要記錄健康時，Route 53 只回應東京；健康檢查失敗才改回應新加坡，恢復後自動切回。延遲、加權與地理位置路由也能搭配健康檢查避開故障端點，但兩邊都健康時，流量會依各自的規則分到兩邊。
+
+- **加權路由**：東京正常時，仍有約一成的 DNS 查詢會得到新加坡的位址。
+- **地理位置路由**：東京正常時，位於新加坡的訪客仍會進入精簡版。
+- **延遲路由**：東京正常時，連到新加坡延遲較低的訪客仍會進入精簡版。
+
+官方文件：[Route 53 容錯移轉路由](https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-failover.html)、[雙主動與主備容錯移轉的設定選項](https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/dns-failover-configuring-options.html)
 
 </Quiz>
 
 <Quiz
   qnum={6}
   total={26}
-  question="某內部報表系統可容忍「數小時」的復原時間，資料每日備份一次即可。公司希望災難復原方案的「平時成本最低」。最合適的 DR 策略是？"
+  question="製造商的文件管理系統跑在兩台 EC2 上，檔案存在 EBS，全部部署在同一個 AZ。管理層要求，磁碟區損壞或這個 AZ 失效時，最多遺失 3 小時的資料（RPO），並在 24 小時內恢復（RTO）；重建用的 CloudFormation 範本已經備妥，演練時約 6 小時可以完成還原。公司其他系統的備份都會送到備援 Region，但依客戶合約，這套系統的檔案與任何備份都不得離開原本的 Region。哪個做法最合適？"
   options={[
-    'Multi-Site Active/Active（多站同時運作）',
-    'Warm Standby（縮小版持續運作）',
-    'Pilot Light（核心常開、其餘待命）',
-    'Backup & Restore（平時只備份，需要時再還原）',
+    '以 AWS Backup 每小時備份一次，並存放在原 Region 的保存庫',
+    '以 AWS Backup 每 4 小時備份一次，並複製到備援 Region',
+    '以 AWS Backup 每 12 小時備份一次，並存放在原 Region 的保存庫',
+    '以 AWS Elastic Disaster Recovery 持續複寫到備援 Region',
   ]}
-  answer={3}>
+  answer={0}>
 
-**正解：D**
+**正解：A**
 
-題目強調「可容忍數小時 RTO」且要「平時成本最低」，**Backup & Restore** 正是四大策略中成本最低者（平時只付備份儲存費），代價是復原最慢——完全符合需求。其餘三者越即時、平時成本越高。此題考 **RTO 與成本的取捨**。
+合約規定備份也要留在原本的 Region，所以備份要放在**同一個 Region 的保存庫**。EBS 快照不綁定單一 AZ，原本的 AZ 失效時，仍能在同一個 Region 的其他 AZ 還原。每小時備份一次，遺失的資料不會超過 3 小時的 **RPO**；還原約 6 小時，也在 24 小時的 **RTO** 內。
+
+- **每 4 小時備份並跨 Region**：備份會離開原本的 Region，違反合約；最壞的情況也會遺失約 4 小時的資料，超過 3 小時的上限。
+- **每 12 小時備份**：備份留在原本的 Region，但最壞的情況會遺失約 12 小時的資料，遠超過 3 小時的上限。
+- **Elastic Disaster Recovery**：它的 RPO 以秒計，但磁碟區的內容會持續複寫到備援 Region，違反合約。資料可以離開 Region、又只能遺失幾秒的系統，適合使用它。
+
+官方文件：[Amazon EBS 快照](https://docs.aws.amazon.com/ebs/latest/userguide/ebs-snapshots.html)、[AWS 的災難復原選項](https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html)
 
 </Quiz>
 
 <Quiz
   qnum={7}
   total={26}
-  question="某正式環境的 RDS 資料庫，公司要求「在主執行個體發生故障時能自動容錯移轉」、將停機時間降到最低。應啟用下列何者？"
+  question="某醫院的掛號系統使用 RDS for Oracle，目前為 Single-AZ 部署。院方要求主資料庫或所在 AZ 故障時，資料庫能在幾分鐘內自動恢復服務，已提交的資料不能遺失，應用程式的連線設定也不必修改。備援不需要分擔查詢。哪個做法最合適？"
   options={[
-    '建立一個 Read Replica（唯讀複本）',
-    '啟用 Multi-AZ 部署',
-    '增加資料庫的儲存空間',
-    '改為每 5 分鐘建立一次手動快照',
+    '啟用自動備份，故障時還原到另一個 AZ',
+    '將資料庫改為 Multi-AZ 執行個體部署',
+    '將資料庫改為 Multi-AZ 叢集部署',
+    '在另一個 AZ 建立唯讀複本，故障時升級',
   ]}
   answer={1}>
 
 **正解：B**
 
-**RDS Multi-AZ** 會同步複寫到另一個 AZ 的備援執行個體，主庫故障時**自動容錯移轉**，停機極短——正是高可用需求。Read Replica 是非同步、用於讀取擴展，不會自動接手（A 錯）；C、D 都無法達成自動容錯移轉。
+**Multi-AZ 執行個體部署**把資料**同步**複寫到另一個 AZ 的待命執行個體。主庫故障時，RDS 會自動容錯移轉，通常一兩分鐘內完成。端點名稱不變，所以連線設定不必修改。待命執行個體不能讀取，但這裡也沒有這個需求。
+
+- **由備份還原**：還原會建立端點不同的新執行個體，不會自動進行，也可能少掉最後幾分鐘的資料。
+- **Multi-AZ 叢集部署**：它有兩個可以讀取的待命執行個體，但只支援 MySQL 與 PostgreSQL，不能用於 Oracle。
+- **升級唯讀複本**：唯讀複本採非同步複寫，RDS 也不會自動將它升級，應用程式還要改連新的端點。
+
+官方文件：[RDS Multi-AZ 執行個體部署](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZSingleStandby.html)、[RDS Multi-AZ 叢集部署](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/multi-az-db-clusters-concepts.html)
 
 </Quiz>
 
 <Quiz
   qnum={8}
   total={26}
-  question="某報表系統對 RDS 產生大量「唯讀查詢」，拖慢了主資料庫的寫入效能。公司希望「分攤讀取流量」且盡量不影響主資料庫。最合適的做法是？"
+  question="外送平台的 Aurora MySQL 叢集有一個寫入者與五個複本，App 與財務報表都透過讀取端點查詢。每小時報表一執行，App 的查詢就跟著變慢。公司要讓報表只使用兩個規格較大的複本，App 只使用另外三個。任何一個複本故障時，兩邊都要能繼續查詢，應用程式不必自行切換。連線應如何設定？"
   options={[
-    '啟用 Multi-AZ 部署，讓備援執行個體分攤讀取',
-    '建立一個或多個 Read Replica，把報表的唯讀查詢導向複本',
-    '把資料庫換成更大機型後就不再調整',
-    '暫時關閉報表功能',
+    'App 連讀取端點，報表連包含兩個大型複本的自訂端點',
+    'App 連讀取端點，報表連兩個大型複本的執行個體端點',
+    'App 與報表都維持連讀取端點，並增加兩個大型複本',
+    'App 與報表各連一個自訂端點，成員分別為三個與兩個複本',
   ]}
-  answer={1}>
+  answer={3}>
 
-**正解：B**
+**正解：D**
 
-**Read Replica** 專為**讀取擴展**設計：建立複本並把唯讀查詢導過去，即可分攤主庫負載。注意 **Multi-AZ 的備援平時不分擔讀取**（A 是常見誘答）；C 治標、D 不可行。
+**讀取端點**把連線分散到叢集的所有複本，無法只挑其中幾個。**自訂端點（custom endpoint）** 可以指定成員，App 與報表各用一個，就不會共用複本。某個成員故障時，Aurora 會把新連線導向同一個端點的其他成員，應用程式不必切換。
+
+- **只為報表建立自訂端點**：讀取端點仍涵蓋全部五個複本，App 的查詢還是會落在報表使用的那兩個上。
+- **執行個體端點**：它只對應單一複本，故障時報表要自行改連。App 也仍會用到這兩個複本。
+- **增加複本**：容量變多，但兩種查詢仍混在同一組複本上，報表執行時還是會影響 App。
+
+官方文件：[Aurora 端點的類型與用途](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Overview.Endpoints.html)
 
 </Quiz>
 
 <Quiz
   qnum={9}
   total={26}
-  question="某公司要讓根網域 example.com（zone apex）指向一個 Application Load Balancer，並符合 AWS 最佳實務。應建立下列哪種 DNS 記錄？"
+  question="某基因研究機構在同一個 AZ 的 EC2 上自建 HDFS 叢集，共 30 台，每個資料區塊存放三個副本。上個月有一個機架故障，好幾台同時停機，有些區塊的三個副本剛好都在其中。只要知道每個節點屬於哪個機架，HDFS 就能把副本放到不同的機架。叢集必須留在同一個 AZ，節點數也不能減少。這些執行個體應如何配置？"
   options={[
-    '指向 ALB DNS 名稱的 CNAME 記錄',
-    '指向 ALB 的 Route 53 Alias 記錄',
-    '寫死 ALB 目前 IP 的 A 記錄',
-    '指向 ALB 的 TXT 記錄',
+    '放入同一個分割區置放群組，並平均分到 6 個分割區',
+    '放入同一個分散置放群組，並將分散層級設為機架',
+    '放入同一個叢集置放群組，並使用相同的執行個體類型',
+    '放入同一個 Auto Scaling 群組，並啟用 EC2 健康檢查',
   ]}
-  answer={1}>
+  answer={0}>
 
-**正解：B**
+**正解：A**
 
-**根網域（zone apex）不能用 CNAME**（DNS 規範限制），須使用 Route 53 的 **Alias** 記錄指向 ALB 等 AWS 資源；Alias 查詢免費。ALB 的 IP 會變動，不能寫死 A 記錄（C 錯）；TXT 記錄與網域導向無關（D 錯）。
+**分割區置放群組（partition placement group）** 把執行個體分成多個分割區，不同的分割區不會共用機架。30 台分到 6 個分割區，每區 5 台。HDFS 取得每台所在的分割區後，就能把三個副本放在不同的分割區，單一機架故障最多影響其中一個副本。
+
+- **分散置放群組**：它讓每台都在不同的機架上，但一個群組在每個 AZ 最多只能有 7 台執行中的執行個體，放不下 30 台。
+- **叢集置放群組**：它把執行個體集中在相近的硬體上，適合需要極低延遲的運算，機架故障時反而更容易一起停機。
+- **Auto Scaling 群組**：它能補上故障的執行個體，但不控制執行個體落在哪個機架，三個副本仍可能同時失效。
+
+官方文件：[EC2 置放群組](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/placement-groups.html)
 
 </Quiz>
 
 <Quiz
   qnum={10}
   total={26}
-  question="某公司要將一個三層式 Web 應用程式設計成高可用，以承受「單一可用區故障」。下列哪兩項措施能直接達成此目標？（選兩項）"
+  question="某大學的差勤系統是 Linux 上的廠商套裝軟體，程式無法修改。登入狀態只存在應用伺服器的記憶體，附件只能寫入本機目錄。目前只有一台應用伺服器，資料庫是已啟用 Multi-AZ 的 RDS。學校要在第二個 AZ 再加一台，由 ALB 分流。任何一個 AZ 失效時，系統都要能繼續使用，屆時受影響的使用者可以重新登入。應採取哪兩項做法？（選兩項）"
   options={[
-    '將 EC2 的 Auto Scaling Group 設定為橫跨多個可用區',
-    '為後端的 RDS 資料庫啟用 Multi-AZ 部署',
-    '把所有資源集中在單一可用區以降低延遲',
-    '改用運算能力更大的單一 EC2 機型',
-    '關閉負載平衡器的健康檢查以避免誤判',
+    '建立 EFS 檔案系統，掛載為兩台伺服器的附件目錄',
+    '在包含兩台伺服器的 ALB 目標群組啟用黏性工作階段',
+    '建立 ElastiCache for Valkey 快取，集中存放登入狀態',
+    '建立 io2 磁碟區，以 Multi-Attach 掛載為附件目錄',
+    '建立 S3 貯體，以 AWS SDK 上傳與讀取附件',
   ]}
   answer={[0, 1]}>
 
 **正解：A、B**
 
-高可用的關鍵是**跨多個 AZ 消除單點故障**：讓 ASG 橫跨多 AZ（A）保障運算層、RDS 啟用 Multi-AZ（B）保障資料層，兩者都能承受單一 AZ 故障。C 集中單一 AZ 正好製造 SPOF；D 垂直擴展單台仍會壞；E 關閉健康檢查會讓流量送到故障目標，反而更糟。
+程式不能改，就要由基礎設施來配合。登入狀態只在單台的記憶體裡，所以用**黏性工作階段（sticky sessions）** 把同一位使用者固定送到同一台。附件改放在 **EFS**，並掛載到原本的目錄，兩個 AZ 的伺服器就能讀寫同一批檔案。某個 AZ 失效時，使用者會被送到另一台，重新登入即可。
+
+- **ElastiCache**：可以修改程式時，這通常是更好的做法。這套軟體只會把登入狀態放在伺服器的記憶體。
+- **EBS Multi-Attach**：Multi-Attach 只能連接同一個 AZ 的執行個體，這兩台分別在不同的 AZ。
+- **S3 與 AWS SDK**：改用 SDK 存取必須修改程式，這套軟體只能寫入本機目錄。
+
+官方文件：[ALB 目標群組的黏性工作階段](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/sticky-sessions.html)、[掛載 EFS 檔案系統](https://docs.aws.amazon.com/efs/latest/ug/mounting-fs.html)
 
 </Quiz>
 
 <Quiz
   qnum={11}
   total={26}
-  question="某系統在「訂單成立」時要同時通知多個下游服務，且要求「即使某個下游服務暫時離線，也不能遺失通知訊息」。下列哪兩項組合最適合？（選兩項）"
+  question="影音平台在影片上架時，會發布一則事件到 SNS 標準主題，由三個服務透過 SQS 佇列接收。轉檔服務有 8 台執行個體，每台固定負責一種解析度，每部影片都要產生全部 8 種。搜尋索引服務有 3 台，通知服務有 1 台；這兩個服務各由自己的執行個體分攤工作，一則事件交給其中一台處理即可。任何執行個體停機幾小時，都不能漏掉事件。應該有幾個 SQS 佇列訂閱這個主題？"
   options={[
-    '建立一個 Amazon SNS 主題，讓訂單服務在事件發生時發布訊息',
-    '讓每個下游服務各自以一個 SQS 佇列訂閱該 SNS 主題（扇出模式）',
-    '讓訂單服務逐一同步呼叫每個下游服務的 API',
-    '用單一共用資料庫欄位當旗標，讓下游輪詢',
-    '把所有下游處理邏輯直接寫進訂單服務裡',
+    '1 個',
+    '3 個',
+    '10 個',
+    '12 個',
   ]}
-  answer={[0, 1]}>
+  answer={2}>
 
-**正解：A、B**
+**正解：C**
 
-**SNS + 多個 SQS 的扇出（fan-out）**：SNS 負責一對多廣播，每個下游各掛一個 SQS 佇列當緩衝——下游離線時訊息仍留在各自佇列，上線後再消化，**不會遺失**。C、E 是緊耦合，任一下游慢或掛都拖垮主流程；D 輪詢旗標既不即時也不可靠。
+**扇出（fan-out）** 需要幾個佇列，要看每則事件必須由幾個對象各處理一次。8 台轉檔執行個體負責不同的解析度，每台都要收到每則事件，所以**每台各用一個佇列**；搜尋索引服務與通知服務的執行個體可以分攤工作，每個服務共用一個。8 + 1 + 1 = 10 個。執行個體停機時，事件會留在佇列裡等它恢復。
+
+- **1 個**：12 台執行個體會搶同一個佇列的訊息，每則事件通常只有其中一台收到。
+- **3 個**：每個服務各一個佇列時，8 台轉檔執行個體會共用一個，一則事件由其中一台取走，每部影片只會產生一種解析度。同一個服務的執行個體可以互相替代時，這個數量就夠了。
+- **12 個**：每台執行個體各有一個佇列時，3 台搜尋索引執行個體都會處理同一則事件，不是分攤工作。
+
+官方文件：[SNS 常見情境：扇出](https://docs.aws.amazon.com/sns/latest/dg/sns-common-scenarios.html)、[SQS 可見性逾時](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html)
 
 </Quiz>
 
 <Quiz
   qnum={12}
   total={26}
-  question="某公司希望一組 EC2 車隊能「自動替換故障的執行個體」並「依流量自動調整數量」，全程免人工。下列哪兩項設定能共同達成？（選兩項）"
+  question="線上課程網站的 EC2 放在 Auto Scaling 群組中，由 ALB 分流，群組的各項設定都沿用預設值。最近網站程式偶爾卡死，ALB 已停止把請求送給那台主機，它卻一直留在群組裡，要靠人工終止。新執行個體開機後還要約 6 分鐘載入課程資料，才能正常回應。團隊希望卡死的主機會自動被替換，新執行個體也都能順利上線，應做哪兩項變更？（選兩項）"
   options={[
-    '使用 Auto Scaling Group，並設定目標追蹤擴展策略維持目標指標',
-    '將 ASG 的健康檢查搭配 ELB，使不健康的執行個體被自動終止並替換',
-    '停用健康檢查，避免執行個體被誤判而終止',
-    '把期望容量（desired）固定設為等於最大容量（max）',
-    '改採垂直擴展，流量變大時換更大的機型',
+    '將目標群組的健康檢查間隔縮短為 10 秒',
+    '在 Auto Scaling 群組啟用 ELB 健康檢查',
+    '以 CloudWatch 警示動作自動復原執行個體',
+    '將群組的健康檢查寬限期設為 10 分鐘',
+    '將群組的預設冷卻時間設為 10 分鐘',
   ]}
-  answer={[0, 1]}>
+  answer={[1, 3]}>
 
-**正解：A、B**
+**正解：B、D**
 
-**目標追蹤（A）** 讓 ASG 依指標自動 scale out／in；**ELB 健康檢查（B）** 讓 ASG 偵測到不健康的執行個體時自動終止並補新機——兩者合起來同時滿足「自動調整數量」與「自動替換故障」。C 關掉健康檢查會留著故障機；D 等於永遠跑最大量、失去彈性；E 垂直擴展單台仍是單點。
+群組預設只採用 **EC2 狀態檢查**，主機正常而程式卡死時，檢查仍會通過，所以不會被替換。啟用 **ELB 健康檢查** 後，ALB 判定不健康的執行個體也會被終止並補上新的。載入需要 6 分鐘，比主控台預設的 300 秒還長，因此 **健康檢查寬限期** 也要拉長，否則新執行個體還沒載入完就會被判定不健康，反覆被替換。
+
+- **縮短檢查間隔**：ALB 早就發現那台主機有問題並停止分流，但群組沒有採用這個結果；偵測得更快，也不會替換執行個體。
+- **CloudWatch 自動復原**：它處理的是底層硬體造成的系統狀態檢查失敗；這裡是程式卡死，系統狀態檢查仍然正常。
+- **預設冷卻時間**：它決定簡單擴展政策在一次擴展後要等多久才能再動作，與健康檢查何時開始判定新執行個體無關。
+
+官方文件：[Auto Scaling 群組的健康檢查](https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-health-checks.html)、[設定健康檢查寬限期](https://docs.aws.amazon.com/autoscaling/ec2/userguide/health-check-grace-period.html)
 
 </Quiz>
 
 <Quiz
   qnum={13}
   total={26}
-  question="某支付系統要求訊息「嚴格依照送出的順序處理，且同一筆不可被重複處理」。下列哪種 Amazon SQS 佇列最適合？"
+  question="支付平台以 SQS FIFO 佇列傳送扣款指令，並以會員編號作為訊息群組 ID。網路逾時的時候，發送端會在 1 分鐘內重送同一筆扣款，內文的「送出時間」欄位則改為重送當下的時間，有些扣款因此被執行了兩次。團隊希望同一筆扣款只處理一次，每位會員的扣款仍依順序處理。哪個做法最合適？"
   options={[
-    '標準佇列（Standard Queue），因為吞吐量最高',
-    'FIFO 佇列（先進先出），提供嚴格排序與剛好一次（exactly-once）處理',
-    '改用 SNS 標準主題取代佇列',
-    '用標準佇列，再自行在應用程式裡用資料庫排序與去重',
+    '以扣款編號作為每則訊息的訊息群組 ID',
+    '將佇列的可見性逾時延長到 10 分鐘',
+    '以扣款編號作為訊息的重複資料刪除 ID',
+    '為佇列啟用以訊息內容為準的重複資料刪除',
   ]}
-  answer={1}>
+  answer={2}>
 
-**正解：B**
+**正解：C**
 
-**FIFO 佇列**保證「嚴格先進先出順序」與去重（exactly-once），正合支付這類不可亂序、不可重複的需求。標準佇列是「至少一次」、順序盡力而為且可能重複（A 錯）；SNS 無佇列緩衝（C 錯）；自行排序去重是重造輪子又容易出錯（D 錯）。
+FIFO 佇列在 5 分鐘內收到 **重複資料刪除 ID** 相同的訊息時，只會送達其中一則。以扣款編號作為這個 ID，重送的扣款即使內文不同，也會被視為同一筆；**訊息群組 ID** 仍是會員編號，順序不受影響。
+
+- **改用扣款編號分組**：群組 ID 只決定哪些訊息要依序處理，不會去除重複；改用扣款編號後，同一會員的扣款也不再保證順序。
+- **延長可見性逾時**：它防止處理中的訊息被其他消費者取走，但重送的扣款是另一則獨立的訊息，照樣會被處理。
+- **以內容為準的去重**：它以內文的 SHA-256 雜湊值當作 ID，而重送時的送出時間不同，雜湊值也就不同，兩則都會送達。
+
+官方文件：[FIFO 佇列的剛好一次處理](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/FIFO-queues-exactly-once-processing.html)、[使用訊息重複資料刪除 ID](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/using-messagededuplicationid-property.html)
 
 </Quiz>
 
 <Quiz
   qnum={14}
   total={26}
-  question="某佇列中偶爾會有「怎麼處理都失敗」的毒丸訊息，不斷重試卡住後續處理。公司希望把這類反覆失敗的訊息自動隔離、之後再人工分析。最合適的做法是？"
+  question="某物流平台透過 SNS 主題，把配送狀態直接推送到 8 家合作夥伴的 HTTPS 端點，主題與訂閱的設定都是預設值。其中幾家每週會重新啟動伺服器，端點約有 10 分鐘無法連線，這段期間的狀態後來都沒有送達。平台希望對方恢復後，這些狀態會自動送到原本的端點，而且不想撰寫或維運任何補送程式。哪個做法最合適？"
   options={[
-    '直接刪除所有處理失敗的訊息',
-    '設定死信佇列（DLQ）並指定最大接收次數，超過即自動移入 DLQ',
-    '把佇列的可見逾時（visibility timeout）設為 0',
-    '增加消費者數量以蓋過失敗訊息',
+    '為各個 SNS 訂閱設定 DLQ，指向一條 SQS 佇列',
+    '改用 SNS FIFO 主題，並啟用訊息封存與重播',
+    '為 SNS 主題啟用傳送狀態記錄，寫入 CloudWatch Logs',
+    '調整 SNS 的 HTTPS 重試政策，提高重試次數',
   ]}
-  answer={1}>
+  answer={3}>
 
-**正解：B**
+**正解：D**
 
-**死信佇列（DLQ）** 搭配 `maxReceiveCount`，讓反覆失敗的訊息在超過重試次數後自動移到 DLQ 隔離，主佇列不再被卡，之後可人工分析問題。A 直接刪會遺失問題線索；C 可見逾時設 0 會造成重複處理；D 治標不治本。
+端點無法連線時，SNS 會依**重試政策**再送，預設只重試幾次就放棄，撐不過 10 分鐘的中斷。HTTPS 端點可以自訂重試的次數與間隔，總時間最長 1 小時。例如每 20 秒重試一次、共 60 次，就能涵蓋 20 分鐘，對方恢復後訊息會自動送達。
+
+- **訂閱的 DLQ**：它會把送不到的訊息存進佇列，但不會自動再送，平台要另外寫程式取出並補送。中斷長達數小時的時候，適合用它保留訊息。
+- **FIFO 主題的封存與重播**：它能重播過去的訊息，但 FIFO 主題不支援推送到 HTTPS 端點，無法送到合作夥伴原本的端點。
+- **傳送狀態記錄**：記錄裡有訊息 ID 與狀態碼等資訊，可以查出哪些訊息沒送到，但不會重新傳送。
+
+官方文件：[SNS 訊息傳送重試](https://docs.aws.amazon.com/sns/latest/dg/sns-message-delivery-retries.html)、[為 SNS 訂閱設定 DLQ](https://docs.aws.amazon.com/sns/latest/dg/sns-configure-dead-letter-queue.html)
 
 </Quiz>
 
 <Quiz
   qnum={15}
   total={26}
-  question="某全球服務在多個 Region 都有部署，公司希望使用者「自動連到網路延遲最低的 Region」以獲得最佳效能。應使用 Route 53 的哪種路由策略？"
+  question="一家生技公司以 Direct Connect 連接機房與 VPC。VPC 裡的應用程式使用 Route 53 私有託管區域 app.example.net 的名稱，記錄經常變動；機房的 DNS 伺服器則管理 corp.example.net。現在機房的工作站要能以名稱連到 VPC 裡的應用程式，也仍要能解析 corp.example.net；VPC 裡的主機不需要查詢機房的名稱。哪個做法最合適？"
   options={[
-    '加權路由（Weighted）',
-    '延遲路由（Latency-based routing）',
-    '地理位置路由（Geolocation）',
-    '簡單路由（Simple）',
+    '以 DHCP 選項集將 VPC 的 DNS 伺服器改為機房的 DNS 伺服器',
+    '建立 Route 53 Resolver 的 inbound 端點，並在機房的 DNS 伺服器設定轉送',
+    '建立 Route 53 Resolver 的 outbound 端點，並為機房的網域設定轉送規則',
+    '為機房的網域建立 Route 53 私有託管區域，並匯入目前的記錄',
   ]}
   answer={1}>
 
 **正解：B**
 
-**延遲路由**依使用者到各 Region 的實測網路延遲，自動導向延遲最低的端點，直接對應「最佳效能」。加權是按比例分流；地理位置依使用者所在國家（不等於延遲最低，是常見誘答）；簡單路由不做智慧選擇。
+查詢由機房發出，要由 VPC 的 Route 53 Resolver 回答，方向是往內，所以要用 **inbound 端點**。它在 VPC 裡提供私有 IP，機房的 DNS 伺服器把 app.example.net 的查詢**轉送**過去，就能得到私有託管區域目前的記錄；corp.example.net 仍由機房自己回答。
+
+- **DHCP 選項集**：它只改變 VPC 內主機使用的 DNS 伺服器，對機房的工作站沒有作用；VPC 裡的主機還會查不到私有託管區域的名稱。
+- **Outbound 端點**：方向相反：它把 VPC 主機的查詢送到機房，機房的工作站仍然查不到私有託管區域的名稱。
+- **匯入機房的記錄**：它讓 VPC 裡的主機查到機房名稱的副本，機房的工作站仍然查不到 app.example.net。
+
+官方文件：[Route 53 Resolver 與機房網路之間的 DNS 轉送](https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resolver.html)、[VPC 的 DHCP 選項集](https://docs.aws.amazon.com/vpc/latest/userguide/VPC_DHCP_Options.html)
 
 </Quiz>
 
 <Quiz
   qnum={16}
   total={26}
-  question="某線上交易系統的災難復原要求「RTO 數分鐘、RPO 很低」，但不想負擔與正式環境「完全對等雙活」的成本。最合適的 DR 策略是？"
+  question="某連鎖飯店的訂房系統在東京與法蘭克福各有一套應用程式，房況、訂單與付款分在多張資料表，查詢大多要 JOIN 其中幾張。寫入絕大多數來自東京。法蘭克福以查詢為主，查詢要由當地的資料庫回應；偶爾的寫入慢一點可以接受，但程式不能改成另外連線到東京。東京整個失效時，法蘭克福要能在幾分鐘內接手，最多遺失幾秒的資料。哪個設計最合適？"
   options={[
-    'Backup & Restore（平時只備份，需要時再還原）',
-    'Pilot Light（僅核心資料庫常開，其餘待命）',
-    'Warm Standby（在另一 Region 常態運行一套「縮小版」環境，災難時快速擴大）',
-    '不做 DR，靠單一 Region 的多 AZ 即可',
+    '使用 ElastiCache for Valkey，並建立 Global Datastore',
+    '使用 Aurora Global Database，並在次要 Region 啟用寫入轉送',
+    '使用 DynamoDB，並在兩個 Region 建立 global table 副本',
+    '使用 RDS for MySQL，並在另一個 Region 建立唯讀複本',
   ]}
-  answer={2}>
+  answer={1}>
 
-**正解：C**
+**正解：B**
 
-**Warm Standby** 在另一 Region 常態跑一套縮小版（能服務但容量小），災難時快速擴容承接，**RTO 短、RPO 低**，成本又低於完全對等的 Multi-Site。Backup & Restore／Pilot Light 復原較慢、RTO 較長；多 AZ 無法抵禦整個 Region 故障。
+**Aurora Global Database** 把資料複寫到次要 Region 的叢集，延遲通常不到 1 秒，所以法蘭克福可以在當地執行 JOIN 查詢。啟用**寫入轉送**後，程式仍然只連線到當地的叢集，寫入由 Aurora 轉送到東京執行，只是慢一點。東京失效時，可以把法蘭克福的叢集升級為主要叢集，通常幾分鐘內完成。
+
+- **ElastiCache Global Datastore**：它是鍵值型的記憶體資料庫，不能執行 JOIN 查詢，次要 Region 的叢集也不接受寫入。
+- **DynamoDB global table**：兩個 Region 都能直接寫入，但 DynamoDB 不支援 JOIN，資料模型與查詢都要重新設計。每次以主鍵讀寫單一項目的系統，適合使用它。
+- **RDS 跨 Region 唯讀複本**：複本只能讀取，法蘭克福的寫入要另外連線到東京的主庫，而程式不能這樣修改。
+
+官方文件：[Aurora Global Database](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-global-database.html)、[Aurora Global Database 的切換與容錯移轉](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-global-database-disaster-recovery.html)
 
 </Quiz>
 
 <Quiz
   qnum={17}
   total={26}
-  question="某內部系統每個工作日「上午 9 點流量固定暴增、晚上 6 點後驟減」，規律且可預測。公司希望在尖峰前就備妥足夠容量、離峰自動縮減以省錢。最合適的 Auto Scaling 做法是？"
+  question="某新聞網站的 Auto Scaling 群組以目標追蹤將平均 CPU 使用率維持在 80%，新執行個體要 8 分鐘才能提供服務。重大新聞發生的時間無法預知，流量會在幾分鐘內增加 60%，現有的執行個體立刻滿載，網頁很久才打得開，直到新執行個體上線。團隊希望等待新執行個體的期間，網站也能正常回應，並願意為此長期多付一些運算費用。哪個做法最合適？"
   options={[
-    '只用簡單擴展（Simple Scaling），等 CPU 超標才反應',
-    '設定排程擴展（Scheduled Scaling），在已知時段前預先調整容量',
-    '固定開最大容量整天不變',
-    '改用運算能力更大的 EC2 機型',
+    '改用步進擴展，並加大每次增加的台數',
+    '加入預測性擴展政策，並保留目標追蹤',
+    '加入每個尖峰的排程動作，並保留目標追蹤',
+    '調低目標追蹤的目標值，並維持單一政策',
   ]}
-  answer={1}>
+  answer={3}>
 
-**正解：B**
+**正解：D**
 
-流量模式「規律可預測」時，**排程擴展**在尖峰前預先擴容、離峰自動縮減最合適，避免等指標觸發才反應的延遲。簡單擴展／目標追蹤是「被動反應」，尖峰瞬間可能來不及；固定最大量浪費成本；垂直擴展失去彈性。
+目標值 80% 時，流量增加 60% 會需要 80% × 1.6 = 128% 的 CPU，超過現有執行個體的能力。**調低目標值**，例如 50%，群組平時就會多保留一些執行個體，突增時約為 50% × 1.6 = 80%，可以撐過 8 分鐘的**準備時間**。代價是平時多付運算費用，團隊已經接受。
+
+- **步進擴展**：警示觸發後開始加開，不論一次加幾台，都要 8 分鐘才能提供服務，這段期間現有的執行個體仍然滿載。
+- **預測性擴展**：它依過去指標的每日與每週規律預估容量，而重大新聞沒有規律。流量型態大致重複時，適合使用它。
+- **排程動作**：它要事先設定日期與時間，而重大新聞何時發生無法預知。
+
+官方文件：[Auto Scaling 目標追蹤擴展政策](https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-scaling-target-tracking.html)、[Auto Scaling 預測性擴展](https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-predictive-scaling.html)
 
 </Quiz>
 
 <Quiz
   qnum={18}
   total={26}
-  question="某公司要滿足法遵的災難復原需求：S3 貯體的物件要「自動複寫到另一個 Region」，以防單一 Region 發生大規模故障時資料遺失。最合適的做法是？"
+  question="某圖庫網站的圖片存放在主要 Region 的 S3 貯體，網站只顯示貯體目前列出的圖片。公司要在備援 Region 的貯體準備同一份圖庫，主要 Region 失效時讓網站直接改讀：過去 5 年累積的圖片與日後新增的圖片都要有；下架時從主要貯體刪除的圖片，備援貯體也要自動停止列出。複寫晚幾個小時完成沒有關係。兩個貯體都已啟用版本控制，應採取哪兩項做法？（選兩項）"
   options={[
-    '開啟同區域複寫（SRR）到同一 Region 的另一個貯體',
-    '開啟跨區域複寫（CRR, Cross-Region Replication）到另一個 Region 的貯體',
-    '只開啟 S3 版本控制即可達成跨區備援',
-    '定期手動下載再上傳到另一個貯體',
+    '建立 S3 多區域存取點，並加入主要與備援貯體',
+    '建立複寫到備援貯體的規則，並啟用複寫時間控制（RTC）',
+    '建立複寫到備援貯體的規則，並啟用刪除標記的複寫',
+    '以 AWS Backup 每日備份，並將備份複製到備援 Region',
+    '對既有物件執行一次 S3 Batch Replication 作業',
   ]}
-  answer={1}>
+  answer={[2, 4]}>
 
-**正解：B**
+**正解：C、E**
 
-**跨區域複寫（CRR）** 會自動把物件非同步複寫到「另一個 Region」的貯體，正好防整個 Region 故障時的資料遺失。SRR 在同一 Region、擋不住區域級災難（A 錯）；版本控制只防誤刪／覆寫、非跨區（C 錯）；手動搬運不可靠又無法即時（D 錯）。
+在啟用版本控制的貯體刪除圖片，只會加上一個**刪除標記**，複寫規則預設不會把它帶到備援貯體，所以要另外啟用，兩邊列出的圖片才會一致。複寫規則也只處理生效後新上傳的物件，過去 5 年的圖片要以 **S3 Batch Replication** 補上。
+
+- **S3 多區域存取點**：它提供一個全球端點，把請求導向其中一個貯體，本身不會把物件或刪除標記複製到備援 Region。
+- **複寫規則加 RTC**：它以 15 分鐘內完成新物件的複寫為目標，這裡並不急；規則沒有包含刪除標記，下架的圖片仍會列在備援貯體。
+- **AWS Backup 每日備份**：備份要先還原才能讀取，主要 Region 失效時，網站無法直接改讀。
+
+官方文件：[在貯體之間複寫刪除標記](https://docs.aws.amazon.com/AmazonS3/latest/userguide/delete-marker-replication.html)、[以 S3 Batch Replication 複寫既有物件](https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-batch-replication-batch.html)
 
 </Quiz>
 
 <Quiz
   qnum={19}
   total={26}
-  question="某公司要發布新版本，需求有二：(1) 先把「10% 流量」導到新版、其餘到舊版做金絲雀測試；(2) 當某個端點健康檢查失敗時能「自動」改導到備援端點。下列哪兩種 Route 53 路由策略分別最適合？（選兩項）"
+  question="某出版社正把網站從機房搬到 AWS，兩邊各有自己的對外網域名稱，www 記錄由 Route 53 代管。團隊想先讓約 10% 的訪客使用 AWS 上的新環境，其餘仍連到機房。新環境若發生故障，DNS 要自動停止把訪客導向它。記錄應如何設定？"
   options={[
-    '加權路由（Weighted）：依權重把 10%／90% 流量分給新舊版',
-    '故障轉移路由（Failover）：搭配健康檢查，端點異常時自動改導備援',
-    '地理位置路由（Geolocation）：依使用者所在國家分流',
-    '簡單路由（Simple）：單純回傳固定記錄',
-    '多值回應（Multivalue）：隨機回傳多個健康的 IP',
+    '加權記錄，依比例設定權重，並關聯健康檢查',
+    '加權記錄，依比例設定權重，並將 TTL 設為 30 秒',
+    '容錯移轉記錄，以 AWS 為主要端點，並關聯健康檢查',
+    '容錯移轉記錄，以 AWS 為主要端點，並將 TTL 設為 30 秒',
   ]}
-  answer={[0, 1]}>
+  answer={0}>
 
-**正解：A、B**
+**正解：A**
 
-金絲雀「按比例分流」用 **加權路由（A）**；「健康檢查失敗自動容錯」用 **故障轉移路由（B）**，正好分別對應兩個需求。地理位置依國家、簡單路由不做智慧判斷、多值回應是簡易負載分散，皆非此題兩需求的最佳解。
+**加權記錄** 依權重的比例回應，AWS 設 10、機房設 90，就有約 10% 的查詢導向 AWS。關聯 **健康檢查** 後，Route 53 只會從健康的記錄中挑選，新環境故障時，所有查詢都會得到機房的位址，不需要再加容錯移轉記錄。
+
+- **加權記錄加短 TTL**：比例沒問題，但 Route 53 不知道新環境已經故障，仍會把約 10% 的查詢導向它；TTL 短只是更快重新查詢。
+- **容錯移轉記錄加健康檢查**：故障時會自動改導，但 AWS 健康的時候，所有訪客都會連到新環境，而不是約 10%。
+- **容錯移轉記錄加短 TTL**：它沒有比例可言，訪客會全部導向 AWS；少了健康檢查，新環境故障時也不會自動改導。
+
+官方文件：[雙主動與主動被動的健康檢查設定](https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/dns-failover-configuring-options.html)、[加權路由](https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-weighted.html)
 
 </Quiz>
 
 <Quiz
   qnum={20}
   total={26}
-  question="某系統要「一對多廣播」事件給多個下游服務，且全程必須「嚴格保持順序並去除重複」。下列哪兩項設定能共同達成？（選兩項）"
+  question="證券商的每筆委託狀態變更，要同時送給帳務與行銷分析兩個系統，發布端只想發布一次。帳務必須依送出順序處理同一客戶的變更，重複發布的訊息也不能重複入帳。行銷分析不在意順序與重複，而且要沿用已經上線的 SQS 標準佇列。哪個設計符合需求？"
   options={[
-    '使用 SNS FIFO 主題發布事件，確保發布端的順序與去重',
-    '讓每個下游以 SQS FIFO 佇列訂閱該主題，端到端維持順序與去重',
-    '使用 SNS 標準主題以換取最高吞吐量',
-    '讓每個下游各自以 SQS 標準佇列訂閱',
-    '由各下游自行在記憶體中排序後處理',
+    'SNS FIFO 主題；帳務用 SQS FIFO 佇列，分析用標準佇列',
+    'SNS 標準主題；帳務用 SQS FIFO 佇列，分析用標準佇列',
+    'SNS FIFO 主題；帳務與分析都用 SQS FIFO 佇列',
+    'SNS 標準主題；帳務與分析都用 SQS 標準佇列',
   ]}
-  answer={[0, 1]}>
+  answer={0}>
 
-**正解：A、B**
+**正解：A**
 
-端到端「順序＋去重」需 **SNS FIFO 主題（A）** 搭配 **SQS FIFO 佇列訂閱（B）**，兩端都是 FIFO 才能一路維持嚴格順序與去重。標準主題／標準佇列（C、D）是「至少一次、順序盡力而為」，會破壞保證；E 下游自行排序不可靠。
+**SNS FIFO 主題** 會保留同一訊息群組的順序，並去除 5 分鐘內重複發布的訊息，再由 **SQS FIFO 佇列** 把這兩項保證延續到帳務。FIFO 主題也能送到 **標準佇列**，只是那一端不保證順序與不重複，對行銷分析沒有影響。
+
+- **標準主題接 FIFO 佇列**：SQS FIFO 佇列不能訂閱標準主題，這個組合建立不起來。
+- **兩端都用 FIFO 佇列**：順序與去重都做得到，但行銷分析就得放棄已經上線的標準佇列。
+- **全部用標準類型**：標準主題與標準佇列只盡力維持順序，也可能重複送達，帳務會亂序或重複入帳。
+
+官方文件：[SNS FIFO 主題](https://docs.aws.amazon.com/sns/latest/dg/sns-fifo-topics.html)、[SQS FIFO 佇列](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/FIFO-queues.html)
 
 </Quiz>
 
 <Quiz
   qnum={21}
   total={26}
-  question="某公司在 VPC 的私有子網路中跑了一批後端主機，這些主機不需要被外界連入，但必須能主動連出網際網路下載作業系統更新與呼叫外部 API。團隊希望用 AWS 全代管、免維護又能自動高可用的方式達成。最合適的做法是？"
+  question="某感測資料平台的後端主機放在純 IPv6 的私有子網路，需要主動連到廠商的更新伺服器，對方也提供 IPv6 位址。資安規範要求，即使有人誤改 Security Group，網際網路上的主機仍不能主動連進來。團隊也不想自行維護任何轉送用的主機。哪個做法最合適？"
   options={[
-    '在私有子網路的路由表加一條 0.0.0.0/0 指向網際網路閘道（IGW）',
-    '在公有子網路建立 NAT Gateway，並把私有子網路的 0.0.0.0/0 指向它',
-    '自行在私有子網路開一台 EC2 當 NAT Instance 轉送流量',
-    '為每台私有主機配發公有 IP，讓它們直接連外',
+    '在公有子網路架設 NAT 執行個體，並將 ::/0 指向它',
+    '在公有子網路建立 NAT gateway，並將 ::/0 指向它',
+    '在 VPC 附加 internet gateway，並將 ::/0 指向它',
+    '建立 egress-only internet gateway，並將 ::/0 指向它',
   ]}
-  answer={1}>
+  answer={3}>
 
-**正解：B**
+**正解：D**
 
-私有子網路要「只出不進」地連外，標準解是在**公有子網路**建立 **NAT Gateway**，再把私有子網路的 `0.0.0.0/0` 指向它；NAT Gateway 由 AWS 全代管、在單一 AZ 內自動高可用，符合免維護需求。A 把私有子網路直接指向 IGW 會讓它變成公有子網路、也等於開放外界連入，不符需求；C 的 NAT Instance 要自己維運、還得自己處理容錯，營運負擔高；D 配公有 IP 等於讓主機暴露於外界主動連入，違反「不需被連入」的安全要求。
+IPv6 位址在全球都是唯一的，不需要位址轉換就能對外連線。**Egress-only internet gateway** 只允許由 VPC 內部主動建立的 IPv6 連線，外部主動發起的連線會被它擋下，與 Security Group 怎麼設定無關，而且由 AWS 代管。
+
+- **NAT 執行個體**：它要由團隊自行修補、監控與處理故障，正是團隊不想維護的轉送主機。
+- **NAT gateway**：它適合 IPv4 主機連外；對 IPv6 主機，它只能轉換後連到 IPv4 目的地（NAT64），不會轉送連往 IPv6 目的地的流量。
+- **Internet gateway**：它雙向放行 IPv6 流量，阻擋連入要靠 Security Group 等其他設定；Security Group 一旦誤改，外部就可能主動連進來。
+
+官方文件：[Egress-only internet gateway](https://docs.aws.amazon.com/vpc/latest/userguide/egress-only-internet-gateway.html)、[NAT gateway 的 DNS64 與 NAT64](https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-nat64-dns64.html)
 
 </Quiz>
 
 <Quiz
   qnum={22}
   total={26}
-  question="某企業在 AWS 上已有十幾個 VPC，而且數量還會持續增加，這些 VPC 彼此之間、以及與地端機房之間都需要互通。團隊原本用 VPC 對等連線兩兩相接，但連線條數暴增、路由難以管理。最能簡化架構又好擴充的做法是？"
+  question="某集團在同一個 Organizations 組織裡有 20 個部門帳號。每個帳號各有一個 VPC，裡面只跑幾台主機，卻都要占用一段 CIDR，公司可用的私有網段快要用完。公司希望大幅減少 VPC 的數量，但各部門仍在自己的帳號建立與管理資源，費用也記在自己的帳號。哪個做法最合適？"
   options={[
-    '繼續為每一對需要互通的 VPC 建立 VPC Peering 對等連線',
-    '導入 Transit Gateway 作為中樞，讓所有 VPC 與地端都連到它',
-    '把所有服務合併搬進同一個大 VPC 以免除互連需求',
-    '為每個 VPC 各開一個 NAT Gateway 來轉送彼此流量',
+    '將資源都移到中央帳號的 VPC，並以 IAM 角色授權各部門',
+    '建立 Transit Gateway，將各部門的 VPC 都連接上去',
+    '以 AWS RAM 將中央 VPC 的子網路分享給各部門帳號',
+    '以 PrivateLink 在中央 VPC 發布服務，供各部門的 VPC 連線',
   ]}
-  answer={1}>
+  answer={2}>
 
-**正解：B**
+**正解：C**
 
-**Transit Gateway（TGW）** 是中樞輻輳（hub-and-spoke）架構：每個 VPC 以及地端網路都只要連到 TGW 這個中樞一次，彼此即可透過它遞移互通，VPC 再多也好擴充、好管理，並原生支援併接地端（VPN／Direct Connect）。A 的 Peering 兩兩相接在 N 個 VPC 時需 `N×(N-1)/2` 條、且不可遞移，正是題目要擺脫的痛點；C 合併大 VPC 不切實際且牽動安全與 IP 規劃；D 的 NAT Gateway 是連外用途，不能用來做 VPC 之間互通。
+**VPC 共享** 透過 **AWS RAM**，把一個 VPC 的子網路分享給同一組織的其他帳號。各部門直接在共享的子網路裡建立資源，不再需要自己的 VPC 與網段；資源仍屬於建立它的帳號，權限與費用也留在那裡，路由表與閘道則由中央帳號管理。
+
+- **集中到單一帳號**：VPC 會變少，但資源與費用都落在中央帳號，各部門不再於自己的帳號建立資源。
+- **Transit Gateway**：它能把 20 個 VPC 互相連通，但 VPC 的數量與占用的網段都沒有減少。
+- **PrivateLink**：它讓其他 VPC 以私有方式使用單一服務，各部門的主機仍然需要自己的 VPC 與網段。
+
+官方文件：[與其他帳號共享 VPC 子網路](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-sharing.html)、[什麼是 AWS RAM](https://docs.aws.amazon.com/ram/latest/userguide/what-is.html)
 
 </Quiz>
 
 <Quiz
   qnum={23}
   total={26}
-  question="某金融公司要把地端資料中心接進 AWS，需求是流量大、要求穩定低延遲且頻寬可預測的長期專屬連線，不希望受公用網際網路壅塞影響。以成本為次要考量下，最合適的連線方式是？"
+  question="某交易所的撮合系統放在一棟主機代管大樓，Direct Connect 據點就在同一棟大樓裡，目前以一條 10 Gbps 的專線連到 AWS。公司要求這條專線或 AWS 端的單一裝置故障時，連線要自動切換到備援；備援路徑的延遲必須同樣穩定，流量也不得經過網際網路。整棟大樓失效時，會改由另一個城市的機房接手，那裡已有自己的專線。公司不打算租用任何連到這棟大樓以外的電路。哪個做法最合適？"
   options={[
-    'Site-to-Site VPN，透過網際網路建立加密通道',
-    'AWS Direct Connect 專線',
-    'VPC Peering 對等連線',
-    'NAT Gateway 搭配彈性 IP',
+    '建立 Site-to-Site VPN，作為專線的備援路徑',
+    '在現有據點加購一條專線，並與原專線組成 LAG',
+    '在同一個據點建立第二條專線，接到另一台 AWS 裝置',
+    '在另一個 Direct Connect 據點建立第二條專線',
   ]}
-  answer={1}>
+  answer={2}>
 
-**正解：B**
+**正解：C**
 
-**Direct Connect（DX）** 是向電信商租用的實體專線，不走公用網際網路，提供穩定、低延遲、高頻寬且可預測的連線，正符合金融業對長期專屬連線的要求。A 的 Site-to-Site VPN 走公用網際網路，雖便宜又能快速佈建，但延遲與穩定度會受網路波動影響，不適合「穩定低延遲」的硬需求；C 的 VPC Peering 是 VPC 之間互通、與地端連線無關；D 的 NAT Gateway 只負責私有子網路出站連外，不是混合連線方案。
+第二條專線接在哪裡，取決於要撐過哪一種故障。這裡要處理的是專線或**單一 AWS 裝置**故障，所以在同一個據點把第二條專線接到**另一台 AWS 裝置**就夠了。兩條線路都在大樓內，延遲穩定，任何一條中斷時，BGP 會自動把流量改走另一條；整棟大樓失效則由另一個城市的機房接手。
+
+- **Site-to-Site VPN**：它能自動切換，但流量會經過網際網路，延遲也不穩定。可以接受這兩點、又想降低備援費用時，適合使用它。
+- **LAG**：它的成員都必須接在同一台 AWS 裝置上，那台裝置故障時會一起中斷。需要把多條專線當成一條使用時，適合使用它。
+- **另一個據點的專線**：它能撐過整個據點失效，但要租用連到大樓以外的電路，公司不打算這樣做；大樓失效也已由另一個城市的機房處理。
+
+官方文件：[什麼是 AWS Direct Connect](https://docs.aws.amazon.com/directconnect/latest/UserGuide/Welcome.html)、[在 Direct Connect 據點申請跨接線路](https://docs.aws.amazon.com/directconnect/latest/UserGuide/Colocation.html)
 
 </Quiz>
 
 <Quiz
   qnum={24}
   total={26}
-  question="某公司有 VPC A 與 VPC B 透過對等連線互通，VPC B 又與 VPC C 透過對等連線互通。現在 VPC A 的主機完全無法用私有 IP 連到 VPC C。團隊檢查發現兩條對等連線本身都正常。最可能的原因是下列何者？"
+  question="機房以 Site-to-Site VPN 連到 VPC B，VPC B 又與 VPC A 建立了對等連線。機房連得到 VPC B，VPC A 與 VPC B 也互通，但機房就是連不到 VPC A 的主機，而 Security Group 與 NACL 都已確認放行。公司預計每季新增一個 VPC，希望機房都能連到，又不必每次新建 VPN 連線。哪個做法最合適？"
   options={[
-    'VPC Peering 不可遞移，A 無法透過 B 連到 C，需在 A 與 C 之間另建一條對等連線',
-    '對等連線需要數小時才會生效，等候即可自動連通',
-    '必須在 VPC B 開啟網際網路閘道，A 才能經由 B 連到 C',
-    '把三個 VPC 的 CIDR 設成完全相同就能讓流量自動遞移',
+    '在機房、VPC A 與 VPC B 的路由表，補上彼此網段的路由',
+    '建立 Transit Gateway，將 VPN 與各個 VPC 連接上去',
+    '為 VPC A 建立虛擬私有閘道，再從機房連一條 VPN',
+    '在對等連線的兩端，啟用私有 DNS 名稱解析',
   ]}
-  answer={0}>
+  answer={1}>
 
-**正解：A**
+**正解：B**
 
-**VPC Peering 不可遞移（non-transitive）**：A 連 B、B 連 C，不代表 A 能連 C。每一對想互通的 VPC 都要各自建立一條對等連線，因此要讓 A 連到 C，必須在 A 與 C 之間另建一條（VPC 一多時改用 Transit Gateway 更好管理）。B 錯，對等連線建立後即生效，不是等候問題；C 錯，IGW 是連外用途、不會讓 Peering 變成可遞移；D 更錯，對等連線要求兩端 **CIDR 不可重疊**，設成相同反而完全無法建立。
+對等連線 **不可遞移**：VPC B 的 VPN 只能服務 VPC B 自己，機房的流量不會經由對等連線轉送到 VPC A。**Transit Gateway** 是中樞，VPN 與各個 VPC 都接上去後就能互相轉送，日後新增的 VPC 只要再接上一次。
+
+- **補上路由**：路由寫得再完整，對等連線也不會轉送來自 VPN 的流量，封包到了 VPC B 就過不去。
+- **第二條 VPN**：機房能連到 VPC A，但日後每新增一個 VPC，就得再建一條 VPN 連線。
+- **對等連線的 DNS 解析**：它只影響主機名稱能否解析成私有 IP；這裡是流量無法轉送，直接用 IP 也連不到。
+
+官方文件：[VPC 對等連線的限制](https://docs.aws.amazon.com/vpc/latest/peering/vpc-peering-basics.html)、[什麼是 Transit Gateway](https://docs.aws.amazon.com/vpc/latest/tgw/what-is-transit-gateway.html)
 
 </Quiz>
 
 <Quiz
   qnum={25}
   total={26}
-  question="某媒體公司要把地端的 200 TB 歷史影片歸檔遷移到 Amazon S3，對外只有一般商用網路頻寬，若走網路上傳估計要好幾個月。公司希望用最快完成遷移的方式。最合適的做法是？"
+  question="一家電視台剛開始使用 AWS，要在 3 週內把機房 NAS 上 90 TB 的歷史影片搬到 S3，搬完後 NAS 就會退役。經過測試，現有的對外網路可以全天撥出 1 Gbps 給這次搬移。團隊需要驗證搬過去的內容與來源一致，又不想自行撰寫傳輸與驗證程式。哪個做法最合適？"
   options={[
-    '使用 AWS DataSync 透過網際網路線上增量傳輸到 S3',
-    '訂購 AWS Snowball Edge 裝置，把資料離線寫入後寄回 AWS 匯入 S3',
-    '部署 Storage Gateway 檔案閘道長期掛載 S3',
-    '用 AWS DMS 搭配 SCT 把影片檔案遷移到 S3',
+    '訂購 Snowball Edge 裝置，寫入資料後寄回匯入 S3',
+    '申請 10 Gbps 的 Direct Connect 專線，再以 DataSync 傳到 S3',
+    '在機房部署 S3 File Gateway，把影片複製到它的共用資料夾',
+    '在機房部署 DataSync 代理程式，經現有網路傳到 S3',
   ]}
-  answer={1}>
+  answer={3}>
 
-**正解：B**
+**正解：D**
 
-當資料量達 TB～PB 級、而且**頻寬不足、走網路要好幾個月**時，離線寄送實體裝置的 **Snowball Edge** 最快：把資料寫入裝置後寄回 AWS，由 AWS 匯入 S3，不受對外頻寬限制。A 的 DataSync 是線上傳輸，正好卡在頻寬不足這個瓶頸；C 的 Storage Gateway 是讓地端「長期共存、持續使用」雲端儲存的混合方案，不是一次性大批遷移工具；D 的 DMS＋SCT 是**資料庫**遷移工具，與影片檔案遷移無關。
+90 TB 等於 720,000 Gb，以 1 Gbps 傳輸約需 **8.3 天**；就算只達到八成效率，也只要約 10.4 天，仍在 3 週之內。頻寬夠用，就不需要離線裝置或專線。**DataSync** 會負責傳輸，並在傳輸後比對來源與目的地的檢查碼。
+
+- **Snowball Edge**：它自 2025 年 11 月起不再開放給新客戶，剛開始使用 AWS 的電視台無法訂購；以現有頻寬也用不到離線搬運。
+- **新的 Direct Connect 專線**：新專線通常要好幾週才能開通，可能就超過期限；只搬一次，也不值得長期承租專線。
+- **S3 File Gateway**：它適合地端程式長期以檔案介面使用 S3；這裡的 NAS 搬完就退役，複製與比對還得由團隊自己處理。
+
+官方文件：[什麼是 AWS DataSync](https://docs.aws.amazon.com/datasync/latest/userguide/what-is-datasync.html)、[DataSync 的資料驗證選項](https://docs.aws.amazon.com/datasync/latest/userguide/configure-data-verification-options.html)
 
 </Quiz>
 
 <Quiz
   qnum={26}
   total={26}
-  question="某公司在推動混合雲與遷移，有兩項並行需求：(1) 地端的備份系統仍在用實體磁帶，想改成備份到雲端但不想更換既有的備份軟體；(2) 要把一套地端 Oracle 資料庫遷移到 Amazon Aurora PostgreSQL，且遷移期間要盡量不中斷服務。下列哪兩項組合分別最適合？（Choose TWO）"
+  question="某製造商同時進行兩項工作。第一，地端備份軟體目前把備份檔寫到一台老舊 NAS 的 NFS 共用資料夾，今後要改存到 S3；備份軟體只能更改寫入路徑，雲端的稽核程式則要能直接以 S3 物件讀取這些檔案。第二，要把 2 TB 的地端 Oracle 資料庫遷移到 Aurora PostgreSQL，結構描述已經轉換完成，切換時最多停機 15 分鐘。應採取哪兩項做法？（選兩項）"
   options={[
-    '部署 Storage Gateway 的磁帶閘道（Tape Gateway）模擬虛擬磁帶櫃，沿用既有備份軟體把備份存到雲端',
-    '使用 AWS DMS 搭配 Schema Conversion Tool（SCT）做異質遷移並以持續複寫達成近乎零停機',
-    '訂購 Snowball Edge 離線寄送地端每日的磁帶備份',
-    '使用 DataSync 把 Oracle 資料庫檔案直接複製到 Aurora',
-    '以 Site-to-Site VPN 連線取代資料庫遷移工具',
+    '以 AWS DMS 完整載入，並持續複寫變更直到切換',
+    '在機房部署 Storage Gateway 的 Tape Gateway',
+    '在機房部署 Storage Gateway 的 S3 File Gateway',
+    '在機房部署 Storage Gateway 的 Volume Gateway',
+    '以 AWS DMS 在切換時段內執行一次完整載入',
   ]}
-  answer={[0, 1]}>
+  answer={[0, 2]}>
 
-**正解：A、B**
+**正解：A、C**
 
-需求 (1)「沿用既有備份軟體、取代實體磁帶、備份上雲」正是 **Storage Gateway 磁帶閘道（Tape Gateway）（A）** 的定位，它模擬虛擬磁帶櫃（VTL），讓備份軟體以為還在寫磁帶，實際存到 S3／Glacier。需求 (2)「Oracle 搬到 Aurora PostgreSQL（換引擎）又要少停機」則要 **DMS＋SCT（B）**：SCT 轉換不相容的結構，DMS 以持續複寫（CDC）在切換前不停同步，達成近乎零停機。C 的 Snowball 是一次性離線搬大量資料、不適合每日備份流程；D 的 DataSync 搬的是檔案、無法把 Oracle 資料庫直接變成 Aurora；E 的 VPN 只是網路連線、不是資料庫遷移工具。
+閘道類型要看 **備份軟體寫入的介面**：它寫的是 NFS 共用資料夾，**S3 File Gateway** 提供同樣的介面，而且一個檔案對應一個 S3 物件，稽核程式可以直接讀取。2 TB 的完整載入通常要好幾個小時，停機要壓在 15 分鐘內，就得由 DMS **持續複寫變更（CDC）**，切換時只剩最後一點差異。
+
+- **Tape Gateway**：它模擬磁帶櫃，適合以磁帶為目標的備份軟體；這裡寫的是 NFS，虛擬磁帶也無法以 S3 物件直接讀取。
+- **Volume Gateway**：它提供 iSCSI 區塊儲存，資料以磁碟區與快照的形式保存，稽核程式無法以 S3 物件讀取個別檔案。
+- **只做完整載入**：載入期間資料庫必須停止寫入，而要在 15 分鐘內載完 2 TB，得有約 18 Gbps 的持續速度，實際上要好幾個小時。
+
+官方文件：[Storage Gateway 的運作方式](https://docs.aws.amazon.com/storagegateway/latest/userguide/StorageGatewayConcepts.html)、[AWS DMS 的持續複寫（CDC）](https://docs.aws.amazon.com/dms/latest/userguide/CHAP_Task.CDC.html)
 
 </Quiz>
 
