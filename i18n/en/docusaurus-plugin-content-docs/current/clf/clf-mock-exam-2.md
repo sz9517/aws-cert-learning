@@ -19,258 +19,386 @@ This is the **second** CLF-C02 full mock exam (Exam B): 65 brand-new original qu
 <Quiz
   qnum={1}
   total={65}
-  question="A startup used to set aside a large budget to buy physical servers before it could launch any new product. After moving to AWS, it now pays monthly based on actual usage and no longer needs a large upfront investment. Which cloud benefit does this best represent?"
+  question="During tax season, an accounting firm needs to run software on Amazon EC2 that supports only Windows Server. After three months, the software will no longer be needed. The firm has no Windows Server licenses and does not want to pay a license fee in advance. Which approach fits best?"
   options={[
-    'Economies of scale that lower the unit cost',
-    'Trading capital expense (capex) for variable expense (opex)',
-    'Stopping the need to guess capacity',
-    'Going global in minutes',
+    'Buy perpetual licenses and use them on EC2',
+    'Use EC2 instances that run Linux instead',
+    'Bring existing licenses to EC2 (BYOL)',
+    'Use EC2 instances with the license included',
   ]}
-  answer={1}>
+  answer={3}>
 
-**正解：B** — The key point is that the company no longer pays a large amount upfront for servers and instead pays for what it uses, which is exactly trading capital expense for variable expense. A, economies of scale, means AWS pools demand from many customers to lower overall cost, which is not about the payment model here. C is about capacity planning, not payment. D is about global deployment and is unrelated to the form of spending.
+**Correct: D**
+
+The price of these instances already includes the **Windows Server license**. It is charged for the time that the instances run and ends when they are terminated. A license fee that would have been paid in advance becomes a **variable expense**.
+
+- **Buying perpetual licenses**: This requires a license fee in advance, and the software is needed for only three months.
+- **Linux instances**: They need no Windows license, but the software supports only Windows Server.
+- **Bring your own license (BYOL)**: This approach reuses licenses that have already been bought, but the firm has none.
+
+AWS documentation: [Amazon EC2 On-Demand Pricing](https://aws.amazon.com/ec2/pricing/on-demand/)
 
 </Quiz>
 
 <Quiz
   qnum={2}
   total={65}
-  question="A retailer sees peak-season traffic that is 10 times the normal day, and in the past it had to keep many idle servers running all year to handle the peak. On AWS, it wants resources to scale out automatically with traffic and scale in when idle, so it does not pay for capacity it does not use. Which cloud characteristic does this best match?"
+  question="After an online course company moved its website to AWS, it listed four changes. Which change is the best example of cloud elasticity?"
   options={[
-    'Agility',
-    'High availability',
-    'Elasticity',
-    'Fault tolerance',
+    'A new test environment is ready for use within ten minutes',
+    'The website stays available when one of the instances fails',
+    'Videos are now delivered from the edge location closest to each student',
+    'When visitors are few at night, instances are removed automatically',
   ]}
-  answer={2}>
+  answer={3}>
 
-**正解：C** — Elasticity means resources can automatically increase or decrease to match demand, so you provision what you actually need. A, agility, is about trying new ideas quickly and shortening time to launch. B, high availability, is about keeping the system running with minimal downtime. D, fault tolerance, is about continuing to operate when some components fail. The scenario describes scaling automatically with traffic, which maps to elasticity.
+**Correct: D**
+
+**Elasticity** means that resources grow automatically with demand and also shrink automatically with demand. Instances that are not needed late at night are removed, so the company does not pay for idle capacity.
+
+- **Fast test environment**: This is speed and agility: it takes less time to get resources. It is not about the amount of resources following demand.
+- **Available during a failure**: This is high availability: the service continues when a component fails. The amount of resources does not follow demand.
+- **Delivery from a nearby location**: This is lower latency through the global infrastructure. The amount of resources does not follow demand.
+
+AWS documentation: [What is Amazon EC2 Auto Scaling](https://docs.aws.amazon.com/autoscaling/ec2/userguide/what-is-amazon-ec2-auto-scaling.html), [Six advantages of cloud computing](https://docs.aws.amazon.com/whitepapers/latest/aws-overview/six-advantages-of-cloud-computing.html)
 
 </Quiz>
 
 <Quiz
   qnum={3}
   total={65}
-  question="A team wants to validate the market response to a new feature. In the past, procuring and setting up an environment took several weeks. Now it can spin up the needed resources on AWS in minutes, and if an experiment fails it simply deletes the resources with almost no wasted cost, so it can try new ideas more often. Which cloud benefit does this best represent?"
+  question="A company has used AWS for one year. A manager wants to use one figure to check whether the speed and agility of the teams have improved. Which figure is the most suitable?"
   options={[
-    'Economies of scale',
-    'Stopping the need to guess capacity',
-    'Increased speed and agility',
-    'Trading capital expense for variable expense',
+    'Average monthly cloud cost for each user',
+    'Days from requesting a test environment to using it',
+    'Average server utilization during off-peak hours',
+    'Total minutes per quarter when the website is down',
   ]}
-  answer={2}>
+  answer={1}>
 
-**正解：C** — Spinning up resources in minutes and being able to experiment more often describes shorter time to obtain resources and a faster pace of innovation, which is increased speed and agility. A and D are about cost structure. B is about capacity planning. The core of the scenario is speed and the freedom to experiment, so it is speed and agility.
+**Correct: B**
+
+**Speed and agility** come from shortening the time needed to get resources, for example from weeks to minutes. The sooner a requested environment is ready, the sooner a team can test a new idea.
+
+- **Cost for each user**: This shows cost efficiency. A lower cost does not mean that resources are available sooner.
+- **Average utilization**: This shows whether capacity matches demand. It says nothing about how quickly a team can start its work.
+- **Minutes of downtime**: This shows availability, that is, how long the service is interrupted. It does not show how quickly teams get resources.
+
+AWS documentation: [Six advantages of cloud computing](https://docs.aws.amazon.com/whitepapers/latest/aws-overview/six-advantages-of-cloud-computing.html)
 
 </Quiz>
 
 <Quiz
   qnum={4}
   total={65}
-  question="A company builds all of its workloads entirely on AWS, keeps no on-premises data center, and does not need to interconnect with any of its own data centers. Which cloud deployment model is this?"
+  question="Employees in the office connect to AWS over a VPN to use the systems of their company. All systems of this design company run on AWS, and its own data center is closed. Which deployment model does the company use?"
   options={[
-    'Hybrid',
-    'Cloud (public)',
-    'On-premises',
-    'Multi-cloud',
+    'On-premises deployment',
+    'Multicloud deployment',
+    'Hybrid deployment',
+    'Cloud deployment',
   ]}
-  answer={1}>
+  answer={3}>
 
-**正解：B** — Building everything in the cloud with no on-premises environment is the public (all-cloud) deployment model. A, hybrid, keeps both on-premises and cloud interconnected. C, on-premises, is fully self-hosted. D, multi-cloud, uses more than one cloud provider at the same time, which does not match a scenario that mentions only AWS.
+**Correct: D**
+
+A deployment model describes where the systems run. All of them run on AWS, so this is a **cloud deployment**. The type of network connection that employees use does not change the model.
+
+- **On-premises deployment**: In this model, the systems run in the company's own data center, but the data center of this company is closed.
+- **Multicloud deployment**: This model uses two or more cloud providers at the same time, but all systems of this company run on AWS.
+- **Hybrid deployment**: This model keeps part of the systems in the company's own data center and connects them to the cloud. Here the VPN only connects employees, and no system is left on premises.
+
+AWS documentation: [What is AWS Site-to-Site VPN](https://docs.aws.amazon.com/vpn/latest/s2svpn/VPC_VPN.html)
 
 </Quiz>
 
 <Quiz
   qnum={5}
   total={65}
-  question="A solutions architect wants to manage infrastructure through code so that the test and production environments can be deployed from the same template in a repeatable and consistent way, avoiding differences caused by clicking manually in the console. Which AWS service is the best fit?"
+  question="An IT department has designed three standard test environments. The company wants employees in every department to launch one of them on their own without having to understand templates. Employees must not be able to create resources outside these three environments. Which AWS service is the best fit?"
   options={[
+    'AWS Control Tower',
+    'AWS Service Catalog',
+    'AWS Systems Manager',
     'AWS CloudFormation',
-    'Amazon CloudWatch',
-    'AWS Config',
-    'Amazon CloudFront',
   ]}
-  answer={0}>
+  answer={1}>
 
-**正解：A** — AWS CloudFormation describes and deploys infrastructure using templates, which is infrastructure as code (IaC), and can create the same environment repeatedly and consistently. B, CloudWatch, is for monitoring and observability. C, Config, tracks resource configuration and compliance. D, CloudFront, is a content delivery network (CDN). None of these are used to define and deploy infrastructure.
+**Correct: B**
+
+In **AWS Service Catalog**, the IT department can offer the three environments as approved products. Employees only have permission to use these products, so they can launch them on their own and cannot create anything else.
+
+- **AWS Control Tower**: It is used to set up and govern multiple AWS accounts. The question is about test environments, not new accounts.
+- **AWS Systems Manager**: It is mainly used to manage servers that are already running, for example to install patches and run commands. It is not a service from which employees choose standard environments.
+- **AWS CloudFormation**: It creates resources from templates. Employees would have to work with the templates themselves and would usually need permission to create the underlying resources, so they would not be limited to the three environments.
+
+AWS documentation: [What is AWS Service Catalog](https://docs.aws.amazon.com/servicecatalog/latest/adminguide/introduction.html)
 
 </Quiz>
 
 <Quiz
   qnum={6}
   total={65}
-  question="Which statement about Regions and Availability Zones (AZs) in the AWS global infrastructure is correct?"
+  question="A team created its own VPC in the Tokyo Region, and its two EC2 instances are in the same Availability Zone. The team wants to launch two more instances in another Availability Zone in Tokyo and reuse existing resources as far as possible. Which resource does the team have to provide separately for the new Availability Zone?"
   options={[
-    'An Availability Zone always contains exactly one Region',
-    'A Region is made up of one or more physically separated Availability Zones',
-    'Availability Zones are mainly used to cache static content close to users',
-    'All Availability Zones share the same data center building to reduce latency',
+    'Subnet',
+    'IAM role',
+    'Security group',
+    'VPC',
   ]}
-  answer={1}>
+  answer={0}>
 
-**正解：B** — A Region is made up of one or more Availability Zones (AZs), and the AZs are physically separated with independent power and networking to improve fault tolerance and availability. A states the relationship backwards (a Region contains AZs). C, caching static content, is the job of edge locations. D is wrong because AZs are deliberately spread across separate facilities and do not share one building.
+**Correct: A**
+
+Each **subnet** belongs to exactly one Availability Zone, so the new Availability Zone needs its own subnet. A **VPC** covers the Availability Zones of the whole Region and does not have to be created again.
+
+- **IAM role**: IAM is a global service. The same role can be used in any Availability Zone.
+- **Security group**: It belongs to the VPC, not to an Availability Zone. New instances in the same VPC can use it.
+- **VPC**: It covers all Availability Zones in the Region. The team can add a subnet to the same VPC.
+
+AWS documentation: [Subnets for your VPC](https://docs.aws.amazon.com/vpc/latest/userguide/configure-subnets.html)
 
 </Quiz>
 
 <Quiz
   qnum={7}
   total={65}
-  question="A media company wants to cache static content such as videos at a location closest to users around the world to reduce latency and speed up loading. In the AWS global infrastructure, which facility is the best fit for this need?"
+  question="All editors of an animation studio work in the same city. The nearest AWS Region is 800 km away, and the picture lags noticeably when they work remotely on EC2 workstations. The studio has no data center of its own. Which type of AWS infrastructure can reduce this delay the most?"
   options={[
-    'Availability Zone',
-    'Region',
-    'Edge location',
-    'Local Zone',
+    'Another Availability Zone',
+    'AWS Outposts',
+    'AWS Local Zones',
+    'Edge locations',
   ]}
   answer={2}>
 
-**正解：C** — Edge locations are distributed around the world and are designed to cache content closest to users, for example together with CloudFront, to reduce latency. A, Availability Zone, and B, Region, are core facilities for compute and storage, not designed specifically for nearby caching. D, Local Zone, extends a few services closer to a metro area, but the typical facility for caching static content nearby is the edge location.
+**Correct: C**
+
+**AWS Local Zones** place services such as compute and storage near large cities. When the workstations run in a Local Zone close to the editors, the delay becomes shorter.
+
+- **Another Availability Zone**: The Availability Zones of a Region are not far from each other. Another one would still be about 800 km away from the editors.
+- **AWS Outposts**: It installs AWS equipment in a data center that the customer provides, and the studio has none.
+- **Edge locations**: They cache content or let traffic enter the AWS network nearby. EC2 workstations cannot run there.
+
+AWS documentation: [How Local Zones work](https://docs.aws.amazon.com/local-zones/latest/ug/how-local-zones-work.html)
 
 </Quiz>
 
 <Quiz
   qnum={8}
   total={65}
-  question="A company is evaluating a migration from its own data center to the AWS public cloud. Compared with running its own data center, which benefits can using AWS provide? (Choose TWO)"
+  question="After a travel agency moved to AWS, its staff no longer replace disks or maintain the cooling system. Equipment that used to be paid for in full every three years is now a monthly payment based on usage. Which two advantages of the cloud do these two changes represent best? (Choose TWO)"
   options={[
-    'AWS handles the power, cooling, and physical facilities of the data center, so the company can focus on its applications',
-    'The company keeps full control and maintains the underlying physical hardware itself',
-    'The company benefits from economies of scale and lower pay-as-you-go pricing',
-    'The company is fully relieved of all responsibility for security and compliance',
-    'The company buys all hardware once and never has any ongoing monthly charges',
+    'Stop guessing how much capacity is needed',
+    'Stop running and maintaining data centers',
+    'Trade fixed expense for variable expense',
+    'Deploy applications globally in minutes',
+    'Benefit from massive economies of scale',
   ]}
-  answer={[0, 2]}>
+  answer={[1, 2]}>
 
-**正解：A、C** — With the public cloud, AWS handles the power, cooling, and physical maintenance of the data center (A), so the company can focus on applications. At the same time, AWS pools demand from many customers and uses economies of scale to lower cost, so users enjoy lower pay-as-you-go pricing (C). B is backwards, because the company does not maintain physical hardware in the public cloud. D is wrong because AWS uses a shared responsibility model, so security and compliance are shared by both sides. E is wrong because the cloud charges by usage rather than a one-time purchase.
+**Correct: B, C**
+
+No longer maintaining hardware and cooling means that the agency can **stop spending money on running and maintaining data centers**. Replacing one large payment for equipment with payments based on usage means **trading fixed expense for variable expense**.
+
+- **Stop guessing capacity**: This is about adjusting the amount of resources at any time. The question does not mention buying too much or too little capacity.
+- **Go global in minutes**: This is about launching quickly in several Regions. The question does not mention geography.
+- **Economies of scale**: This is about AWS lowering unit prices because it serves many customers. The question does not mention a change in unit prices.
+
+AWS documentation: [Six advantages of cloud computing](https://docs.aws.amazon.com/whitepapers/latest/aws-overview/six-advantages-of-cloud-computing.html)
 
 </Quiz>
 
 <Quiz
   qnum={9}
   total={65}
-  question="A company signs in through a browser and uses a ready-made email and document collaboration application, without installing or maintaining the underlying servers, operating system, or the application itself. Which cloud service model is this?"
+  question="A dental clinic wants to use a ready-made appointment system in a web browser and have the cost added to its existing AWS bill. The clinic has no IT staff, so it cannot maintain servers or update software. Which approach fits best?"
   options={[
-    'IaaS (Infrastructure as a Service)',
-    'PaaS (Platform as a Service)',
-    'SaaS (Software as a Service)',
-    'On-premises license',
+    'Subscribe to a container product in AWS Marketplace',
+    'Subscribe to a SaaS product in AWS Marketplace',
+    'Install open-source software on Amazon EC2',
+    'Subscribe to an AMI product in AWS Marketplace',
   ]}
-  answer={2}>
+  answer={1}>
 
-**正解：C** — Using a ready-made, complete application without managing the underlying servers or system is SaaS (Software as a Service). A, IaaS, provides basic resources such as virtual servers, storage, and networking, and the user still manages the operating system and application. B, PaaS, provides a platform for development and deployment, and the user is responsible for their own code. D, on-premises license, means installing the software in the company data center.
+**Correct: B**
+
+The vendor runs, maintains, and updates a **SaaS** product. The clinic only signs in and uses it. With a subscription in AWS Marketplace, the cost is added to the AWS bill.
+
+- **Container product**: It has to be deployed in the clinic's own container environment, and the clinic would have to handle later updates.
+- **Software on Amazon EC2**: The clinic would have to install and update the operating system and the software, but it has no IT staff.
+- **AMI product**: It runs on the clinic's own EC2 instances, so the clinic would have to handle the server and the software updates.
+
+AWS documentation: [AMI-based products in AWS Marketplace](https://docs.aws.amazon.com/marketplace/latest/userguide/ami-products.html), [AWS Shared Responsibility Model](https://aws.amazon.com/compliance/shared-responsibility-model/)
 
 </Quiz>
 
 <Quiz
   qnum={10}
   total={65}
-  question="A developer wants to rent only basic resources such as virtual servers, storage, and networking, and to install and manage the operating system, middleware, and applications himself for maximum control and flexibility. Which service model best matches this?"
+  question="A company uses three cloud services: accounting software that is ready to use after signing in with a web browser, virtual servers whose operating system the company manages itself, and a managed service that puts a website online after the code is uploaded. In this order, to which service models do they belong?"
   options={[
-    'IaaS (Infrastructure as a Service)',
-    'PaaS (Platform as a Service)',
-    'SaaS (Software as a Service)',
-    'FaaS (Function as a Service)',
+    'SaaS, IaaS, PaaS',
+    'SaaS, PaaS, IaaS',
+    'IaaS, PaaS, SaaS',
+    'PaaS, IaaS, SaaS',
   ]}
   answer={0}>
 
-**正解：A** — Renting basic resources such as virtual servers, storage, and networking and managing the operating system and upper-layer software yourself is exactly IaaS (Infrastructure as a Service), which offers the most control. B, PaaS, hands the operating system and platform to the provider, and the user manages only code. C, SaaS, provides even the application. D, FaaS, runs functions triggered by events, and the user does not manage servers.
+**Correct: A**
+
+Software that is ready to use is SaaS. Virtual servers whose operating system the customer manages are **IaaS**. A service where the customer takes care of the code and the provider manages what is underneath is PaaS. To tell them apart, first ask **which parts the customer still has to manage**.
+
+- **SaaS, PaaS, IaaS**: The company manages the operating system of the virtual servers itself, so they are IaaS. The managed service for uploaded code is PaaS.
+- **IaaS, PaaS, SaaS**: The accounting software is ready to use after signing in, so it is SaaS. Virtual servers whose operating system the company manages itself are IaaS.
+- **PaaS, IaaS, SaaS**: The accounting software does not need any code from the company, so it is SaaS. The managed service that runs the company's code is PaaS.
+
+AWS documentation: [AWS Shared Responsibility Model](https://aws.amazon.com/compliance/shared-responsibility-model/), [What is AWS Elastic Beanstalk (an example of PaaS)](https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/Welcome.html)
 
 </Quiz>
 
 <Quiz
   qnum={11}
   total={65}
-  question="A multinational enterprise must store certain data within the country where its users are located due to regulations, and it also wants to reduce access latency for those users. Which design decision in the AWS global infrastructure should it prioritize?"
+  question="A bank in Switzerland has agreed with its customers that account data may be stored only in Switzerland. In the evaluation, Stockholm has the lowest cost, Frankfurt is closest to most customers, and the other systems of the bank run in Ireland. All Regions below offer the services that the bank needs. Which Region should the bank choose?"
   options={[
-    'Choose a Region located in or near that country to deploy',
-    'Simply add more instances within a single Availability Zone',
-    'Store all data permanently in edge locations',
-    'Use a hybrid cloud and keep all data on-premises',
+    'Europe (Stockholm)',
+    'Europe (Ireland)',
+    'Europe (Frankfurt)',
+    'Europe (Zurich)',
   ]}
-  answer={0}>
+  answer={3}>
 
-**正解：A** — The key to data residency (meeting local regulations) and reducing latency is to choose a Region located in or near the target country to deploy, because the Region represents where the data physically resides. B, adding more instances within a single AZ, does not help with cross-geography residency or latency. C, edge locations, are for temporary caching, not for permanently storing primary data. D keeps everything on-premises, which contradicts the goal of using the cloud to reduce latency.
+**Correct: D**
+
+When a company chooses a Region, it must first meet the **limits on where data may be stored** and then compare cost and latency. Of the four Regions, Zurich is the one in Switzerland.
+
+- **Stockholm**: It has the lowest cost, but it is in Sweden, so the data would leave Switzerland.
+- **Ireland**: The other systems of the bank run here, but the data would be stored outside Switzerland, which breaks the agreement with the customers.
+- **Frankfurt**: It is closest to most customers, but it is in Germany, so the data would leave Switzerland.
+
+AWS documentation: [AWS Regions](https://docs.aws.amazon.com/global-infrastructure/latest/regions/aws-regions.html)
 
 </Quiz>
 
 <Quiz
   qnum={12}
   total={65}
-  question="In the AWS Well-Architected Framework, which of the following is one of its pillars?"
+  question="A team has a rule that each release changes only a small part and can be rolled back immediately if something goes wrong. Every week, the team also reviews how it handled problems and updates its runbooks. To which pillar of the AWS Well-Architected Framework do these practices mainly belong?"
   options={[
-    'Cost Maximization',
+    'Reliability',
     'Operational Excellence',
-    'Vendor Lock-in',
-    'Manual Deployment',
+    'Performance Efficiency',
+    'Cost Optimization',
   ]}
   answer={1}>
 
-**正解：B** — The pillars of the Well-Architected Framework include operational excellence, security, reliability, performance efficiency, cost optimization, and sustainability. Therefore operational excellence is a correct pillar. A should be cost optimization rather than cost maximization. C, vendor lock-in, and D, manual deployment, are not pillars and are situations to avoid.
+**Correct: B**
+
+The **Operational Excellence** pillar is about how a team makes changes, handles events, and keeps improving its procedures. Small, reversible changes and regular improvement of procedures are design principles of this pillar.
+
+- **Reliability**: It is about whether a system works correctly and recovers from failures, for example by running in several Availability Zones. The question is about how the team makes changes and improves its procedures.
+- **Performance Efficiency**: It is about choosing suitable resources for the requirements. The question does not mention performance or resource types.
+- **Cost Optimization**: It is about avoiding unnecessary spending. The question does not mention cost.
+
+AWS documentation: [The six pillars of AWS Well-Architected](https://aws.amazon.com/architecture/well-architected/), [AWS Well-Architected Framework](https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html)
 
 </Quiz>
 
 <Quiz
   qnum={13}
   total={65}
-  question="A system is currently deployed in a single Availability Zone, and the team worries that if that AZ fails the whole system will go down. Following AWS architecture best practices, which approach best improves availability?"
+  question="An order system currently runs in a single Availability Zone. The company wants orders to be processed as usual even if an entire Availability Zone fails. It does not need protection against the failure of a whole Region, and it does not want to maintain a second Region. Which approach fits best?"
   options={[
-    'Concentrate even more instances into the same Availability Zone',
-    'Deploy the workload across multiple Availability Zones within the same Region',
-    'Move the system back to a single on-premises data center for control',
-    'Disable auto scaling to keep a fixed capacity',
+    'Run the system in three Availability Zones of the same Region',
+    'Run the whole system in two Regions at the same time',
+    'Run three times as many instances in the same Availability Zone',
+    'Take nightly snapshots to restore in another Availability Zone',
   ]}
-  answer={1}>
+  answer={0}>
 
-**正解：B** — Deploying the workload across multiple Availability Zones within the same Region means that if one AZ fails, the others can still serve traffic, which effectively improves availability. A keeps everything in one AZ, so the whole system still goes down if that AZ fails. C, a single data center, is more fragile. D, disabling auto scaling, does not improve availability and reduces the ability to respond.
+**Correct: A**
+
+Each Availability Zone has its own power and networking. When the system runs in **multiple Availability Zones** at the same time and one of them fails, the others continue to process orders.
+
+- **Two Regions**: This also survives the failure of an Availability Zone, but the company would have to maintain a second Region, which it neither needs nor wants.
+- **More instances in one Availability Zone**: This helps when a single instance fails. When the whole Availability Zone fails, all instances stop together.
+- **Nightly snapshots**: Restoring takes time, and orders placed after the last snapshot would be lost, so processing would not continue as usual.
+
+AWS documentation: [Regions and Availability Zones](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-regions-availability-zones.html), [AWS Well-Architected Framework: Reliability pillar](https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/welcome.html)
 
 </Quiz>
 
 <Quiz
   qnum={14}
   total={65}
-  question="A company wants to launch a service in the cloud and wants the same infrastructure to be deployed repeatably and consistently across development, test, and production environments, with the deployment process placed under version control and review. Which approach best meets this goal?"
+  question="A team usually adjusts its production environment by hand in the console, and twice a wrong setting was noticed only after the change. The manager now requires that a colleague approves every change before it takes effect and that the content of every earlier version can be looked up. Which approach fits best?"
   options={[
-    'Have engineers manually click through the console to create each environment one by one',
-    'Use infrastructure as code (IaC) and deploy automatically from templates',
-    'Create resources only in production and share production for the other environments',
-    'Record the steps of each manual change by email',
+    'Use IAM policies to limit who can make changes',
+    'Keep resource templates in Git and deploy them after review',
+    'Check every change to the resources with AWS Config rules',
+    'Record every change to the resources with AWS CloudTrail',
   ]}
   answer={1}>
 
-**正解：B** — Describing and deploying infrastructure automatically from templates is infrastructure as code (IaC, for example CloudFormation), which lets multiple environments be created repeatably and consistently and places the templates under version control and review. A and D are manual processes that are error-prone and hard to keep consistent. C shares production across environments, which violates environment isolation and is very risky.
+**Correct: B**
+
+Writing infrastructure as templates and keeping them in Git is **infrastructure as code (IaC)**. Changes are reviewed before they are deployed, and every earlier version stays in the Git history.
+
+- **IAM policies**: They decide who can make changes, but people with permission could still change settings directly, and earlier versions would not be kept.
+- **AWS Config rules**: They evaluate resource settings automatically. They do not pass a change to a colleague for review first.
+- **AWS CloudTrail**: It records actions that have already been taken. It does not let a colleague review a change before it takes effect.
+
+AWS documentation: [AWS CloudFormation best practices](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/best-practices.html)
 
 </Quiz>
 
 <Quiz
   qnum={15}
   total={65}
-  question="Which statement about the benefit of economies of scale in the cloud is most correct?"
+  question="A company runs 12 On-Demand Instances all year round, each for a different system, and their CPU and memory utilization is only about 10%. The company wants to lower the cost but does not want a long-term commitment, and the systems may be stopped only during scheduled maintenance windows. Which approach fits best?"
   options={[
-    'Cost falls only because every customer must buy hardware upfront',
-    'Because AWS pools the demand of many customers, it achieves lower overall cost and passes it on as lower pay-as-you-go pricing',
-    'Economies of scale mean customers must sign long-term contracts to use the cloud',
-    'Economies of scale mean a single customer gets cheaper prices the more hardware it buys itself',
+    'Move everything to Spot Instances',
+    'Scale in at off-peak times with Auto Scaling',
+    'Buy one-year Reserved Instances',
+    'Change to smaller instance types',
   ]}
-  answer={1}>
+  answer={3}>
 
-**正解：B** — Economies of scale means AWS pools the large aggregate demand of many customers, achieving lower overall cost in procurement and operations, and passes this on to users as lower pay-as-you-go pricing. A and D wrongly attribute the cost reduction to customers buying their own hardware. C is wrong because economies of scale have nothing to do with signing long-term contracts, and the cloud is fundamentally pay-as-you-go.
+**Correct: D**
+
+On-Demand Instances are billed by size and running time, even while the CPU is mostly idle. A long-term utilization of about 10% shows that the instances are too large. Changing to a smaller size is called **rightsizing**, and it lowers the cost directly.
+
+- **Spot Instances**: AWS can take them back at any time when it needs the capacity, but these systems may be stopped only during maintenance windows.
+- **Auto Scaling**: Each instance runs a different system, so removing an instance would stop one of the systems.
+- **Reserved Instances**: This discount requires a one-year commitment, and the company would still pay for capacity that it does not use.
+
+AWS documentation: [What is AWS Compute Optimizer](https://docs.aws.amazon.com/compute-optimizer/latest/ug/what-is-compute-optimizer.html), [Change the instance type](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-instance-resize.html)
 
 </Quiz>
 
 <Quiz
   qnum={16}
   total={65}
-  question="A team wants both a graphical interface to operate and view resources manually and a way to automate deployment with scripts or code so it can be part of CI/CD. Which methods can they use to access and operate AWS services? (Choose TWO)"
+  question="An engineer has a company laptop with a web browser, but the company does not allow any software to be installed on it. The engineer needs to view charts of the AWS costs for this month and also run a few AWS CLI commands that a colleague has written. Which two options should the engineer use? (Choose TWO)"
   options={[
+    'AWS CloudFormation',
+    'AWS CloudShell',
+    'AWS SDK',
+    'AWS CLI on the local computer',
     'AWS Management Console',
-    'AWS CLI or AWS SDK',
-    'Only by physically visiting the data center to operate',
-    'Only by emailing AWS to request every single change',
-    'Only third-party closed tools, because AWS provides no official interface',
   ]}
-  answer={[0, 1]}>
+  answer={[1, 4]}>
 
-**正解：A、B** — The AWS Management Console provides a graphical interface suited to manual operation and viewing (A), while the AWS CLI and SDK are suited to automation with commands or code and fit well into CI/CD (B). C, D, and E are not valid ways to access AWS, because AWS officially provides three main interfaces, the console, the CLI, and the SDK, with no need to visit the data center in person or to request each change by email.
+**Correct: B, E**
+
+The **AWS Management Console** shows costs as charts in the browser. **AWS CloudShell** is also used in the browser and already has the AWS CLI installed, so no software has to be installed on the laptop.
+
+- **AWS CloudFormation**: It creates resources from templates. It does not run CLI commands or show cost charts.
+- **AWS SDK**: It is used to call AWS from program code. It is not meant for running existing CLI commands or showing cost charts.
+- **AWS CLI on the local computer**: It can run the commands, but it has to be installed on the laptop first, which the company does not allow.
+
+AWS documentation: [AWS CloudShell User Guide](https://docs.aws.amazon.com/cloudshell/latest/userguide/welcome.html)
 
 </Quiz>
 
@@ -279,306 +407,458 @@ This is the **second** CLF-C02 full mock exam (Exam B): 65 brand-new original qu
 <Quiz
   qnum={17}
   total={65}
-  question="A company deploys its applications on AWS. Under the shared responsibility model, which of the following is clearly a responsibility of AWS?"
+  question="On the physical hosts of Amazon EC2, the software that divides one host into several virtual machines needs a security update. A company has 30 instances running on these hosts. Who is responsible for installing this update?"
   options={[
-    'Configuring operating system security patches on EC2 instances',
-    'Maintaining the physical security and power facilities of the data centers',
-    'Setting the correct access policies on an S3 bucket',
-    'Managing user accounts and passwords at the application layer',
+    'AWS alone',
+    'The company alone',
+    'AWS and the company together',
+    'The operating system vendor',
   ]}
-  answer={1}>
+  answer={0}>
 
-**Answer: B** — Physical facilities, hardware, and global infrastructure (physical security, power, and networking of data centers) are security OF the cloud, which AWS handles. A (OS patching), C (S3 access policies), and D (application accounts) are all security IN the cloud, which is the customer responsibility.
+**Correct: A**
+
+The data centers, the physical hosts, and the virtualization layer are part of **security of the cloud**, which AWS takes care of. The company is responsible for the operating system, the applications, and the data inside its instances.
+
+- **The company**: The company patches the operating system inside its instances. It has no access to the physical hosts underneath.
+- **Both together**: Each side has its own parts to patch, but this update concerns only the physical hosts, which are entirely on the AWS side.
+- **Operating system vendor**: The vendor releases updates for its own operating system, but it does not maintain the physical hosts of AWS.
+
+AWS documentation: [AWS Shared Responsibility Model](https://aws.amazon.com/compliance/shared-responsibility-model/)
 
 </Quiz>
 
 <Quiz
   qnum={18}
   total={65}
-  question="A team runs a self-installed database on Amazon EC2. Under the shared responsibility model, which of the following is a customer responsibility?"
+  question="An employee deleted a database table by mistake yesterday. The company installed this database itself on an EC2 instance, the data is stored on an EBS volume, and no backup has ever been set up. The company asks AWS whether the table can be recovered. What is the most likely result?"
   options={[
-    'Replacing a failed physical server disk drive',
-    'Applying security patches to the guest operating system on the instance',
-    'Maintaining the backbone network between AWS Regions',
-    'Ensuring the data center air conditioning and cooling works properly',
+    'AWS restores the table from an automated database backup',
+    'AWS restores the table from a daily EBS snapshot',
+    'AWS has no backup that could restore the table',
+    'AWS restores the table from a copy in another Availability Zone',
   ]}
-  answer={1}>
+  answer={2}>
 
-**Answer: B** — On EC2 (IaaS), patching, configuring, and encrypting data on the guest operating system are customer responsibilities. A, C, and D are all underlying infrastructure and hardware operations that AWS handles.
+**Correct: C**
+
+When a customer installs a database on EC2, **the customer is responsible for the data and its backups**. The company never created a snapshot or any other backup, so AWS has nothing to restore.
+
+- **Automated database backup**: Automated backups are a feature of managed databases such as Amazon RDS, but the company installed this database itself.
+- **Daily EBS snapshot**: The company has to create or schedule snapshots itself, and it has never set up any backup.
+- **Copy in another Availability Zone**: A standard EBS volume keeps its copies within one Availability Zone, and the deletion is applied to these copies as well.
+
+AWS documentation: [AWS Shared Responsibility Model](https://aws.amazon.com/compliance/shared-responsibility-model/), [Amazon EBS snapshots](https://docs.aws.amazon.com/ebs/latest/userguide/ebs-snapshots.html)
 
 </Quiz>
 
 <Quiz
   qnum={19}
   total={65}
-  question="An administrator currently signs in to the console every day using the AWS account root user to do routine work. To improve security, what is the most appropriate action to take?"
+  question="A startup registered its AWS account with the private email address of one of its engineers, who leaves the company next week. The root user already has MFA enabled, the company keeps the MFA device, and the root user has no access keys. What should the company do first?"
   options={[
-    'Make the root user password longer and more complex',
-    'Create an IAM user with the required permissions for daily work and lock down the root user for use only when necessary',
-    'Share the root user access keys among team members',
-    'Disable CloudTrail logging on the account to reduce noise',
+    'Change the email address of the root user',
+    'Change the sign-in password of the root user',
+    'Delete the access keys of the root user',
+    'Register an MFA device for the root user',
   ]}
-  answer={1}>
+  answer={0}>
 
-**Answer: B** — The best practice is to avoid using the root user for daily work and instead create an IAM user (or role) with appropriate permissions, reserving root for the few tasks that strictly require it. A does not reduce the risk of overusing root; C violates security principles; D removes audit logging, which is more dangerous.
+**Correct: A**
+
+The root user signs in with the **registered email address**, and password reset messages and important notices go to this mailbox. With a mailbox that the company manages, the company keeps control of the account after the engineer has left.
+
+- **Changing the password**: A new password helps, but password reset messages would still go to the engineer's private mailbox, so the company would not have full control of the account.
+- **Deleting access keys**: The root user has no access keys, so this action would change nothing.
+- **Registering an MFA device**: MFA is already enabled and the company has the device. The real risk is the mailbox.
+
+AWS documentation: [Update the primary email address for your AWS account](https://docs.aws.amazon.com/accounts/latest/reference/manage-acct-update-root-user-email.html), [AWS account root user](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_root-user.html)
 
 </Quiz>
 
 <Quiz
   qnum={20}
   total={65}
-  question="A developer only needs to read objects from one specific S3 bucket. Which policy configuration best follows the principle of least privilege?"
+  question="The IAM user of an external designer belongs to a group whose policy allows reading files from an S3 bucket and uploading files to it. While the contract is on hold, an administrator attaches a policy to this IAM user that explicitly denies all S3 actions. What can the designer do with this bucket now?"
   options={[
-    'Grant the user full administrator permissions across all AWS services',
-    'Grant only s3:GetObject read access to that specific bucket',
-    'Grant full read, write, and delete access to all S3 buckets',
-    'Add the user to a group that has PowerUser permissions',
+    'Read files and upload files',
+    'Read files but not upload files',
+    'Upload files but not read files',
+    'Neither read nor upload files',
   ]}
-  answer={1}>
+  answer={3}>
 
-**Answer: B** — Least privilege means granting only the minimum permissions needed to do the job. Since this person only needs to read from one bucket, grant only `s3:GetObject` on that bucket. A, C, and D all grant far more than is required.
+**Correct: D**
+
+IAM evaluates all policies of the user and of the group together. If one of them contains an **explicit deny** for an action, the action is denied, even if another policy allows it.
+
+- **Read and upload**: The allow from the group still exists, but the explicit deny in the user policy takes priority.
+- **Read only**: The explicit deny covers all S3 actions, and that includes reading.
+- **Upload only**: The explicit deny covers all S3 actions, and that includes uploading.
+
+AWS documentation: [Policy evaluation logic](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic.html), [The difference between explicit and implicit denies](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic_policy-eval-denyallow.html)
 
 </Quiz>
 
 <Quiz
   qnum={21}
   total={65}
-  question="An audited company needs to self-service download AWS SOC, ISO, and PCI DSS compliance reports to provide to external auditors. Which AWS service should be used?"
+  question="An auditor asks a clinic to prove that the AWS data centers where its patient records are stored have access control and camera surveillance. What is the best way for the clinic to do this?"
   options={[
-    'AWS Trusted Advisor',
-    'AWS Artifact',
-    'AWS CloudTrail',
-    'AWS Config',
+    'Export the compliance results from AWS Config',
+    'Ask AWS for an on-site inspection of the data center',
+    'Download AWS audit reports from AWS Artifact',
+    'Export the account activity from AWS CloudTrail',
   ]}
-  answer={1}>
+  answer={2}>
 
-**Answer: B** — AWS Artifact is the portal for on-demand access to AWS compliance reports and agreements (SOC, ISO, PCI DSS, and more). Trusted Advisor gives best-practice recommendations; CloudTrail records API activity; Config evaluates resource configurations.
+**Correct: C**
+
+AWS is responsible for the physical security of its data centers, and independent auditors examine it. **AWS Artifact** offers their reports, such as the SOC reports, and the clinic can download them for its auditor.
+
+- **AWS Config**: It evaluates the settings of the clinic's own resources. It cannot prove the physical security of AWS data centers.
+- **On-site inspection**: AWS data centers hold the data of many customers and are generally not open to on-site inspections by customers. Reports from independent auditors provide the proof instead.
+- **AWS CloudTrail**: It records API activity in the account. It does not cover who enters a data center.
+
+AWS documentation: [AWS Artifact](https://aws.amazon.com/artifact/), [AWS Shared Responsibility Model](https://aws.amazon.com/compliance/shared-responsibility-model/)
 
 </Quiz>
 
 <Quiz
   qnum={22}
   total={65}
-  question="A security team needs to find out which AWS APIs a particular IAM user called and at what time, for a later investigation. Which service is best suited to provide this kind of account activity audit trail?"
+  question="A manager wants to know who changed the rules of a security group in the console yesterday. No audit or logging feature has ever been enabled in this AWS account. How can the manager find out?"
   options={[
-    'Amazon CloudWatch',
-    'AWS CloudTrail',
-    'AWS Config',
-    'Amazon Inspector',
+    'Check the event history in AWS CloudTrail',
+    'Enable AWS Config and check the resource timeline',
+    'Check the events in the AWS Health Dashboard',
+    'Create a CloudTrail trail and check its log files',
   ]}
-  answer={1}>
+  answer={0}>
 
-**Answer: B** — AWS CloudTrail records API calls and account activity (who did what, and when), making it central to auditing and forensics. CloudWatch focuses on metrics and log monitoring; Config tracks resource configuration changes; Inspector performs vulnerability scanning.
+**Correct: A**
+
+The **CloudTrail event history** keeps the management events of the past 90 days by default, without any setup. The record of the rule change shows who made it and when.
+
+- **AWS Config**: It starts to record configuration changes after it is enabled, so yesterday's change is not visible.
+- **AWS Health Dashboard**: It shows AWS service events and maintenance notices that affect the account. It does not record what users do.
+- **Creating a trail**: A trail starts to store events in S3 after it is created. It does not include yesterday's actions.
+
+AWS documentation: [Working with CloudTrail event history](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/view-cloudtrail-events.html)
 
 </Quiz>
 
 <Quiz
   qnum={23}
   total={65}
-  question="A company wants to continuously evaluate whether its AWS resource configurations meet internal standards (for example, all EBS volumes must be encrypted) and be notified when a resource is non-compliant. Which service is most appropriate?"
+  question="A company uses an AWS Config rule to check whether EBS volumes are encrypted. No automatic remediation is configured. One day, an engineer creates an unencrypted volume. What is the result?"
   options={[
-    'AWS Config',
-    'AWS CloudTrail',
-    'Amazon Macie',
-    'AWS Shield',
+    'The volume is not created and a permission error is shown',
+    'The volume is created and then deleted after the check',
+    'The volume is created and flagged as noncompliant',
+    'The volume is created and then encrypted automatically',
   ]}
-  answer={0}>
+  answer={2}>
 
-**Answer: A** — AWS Config continuously records and evaluates resource configurations against defined rules, detecting non-compliance and triggering notifications. CloudTrail records API activity rather than configuration compliance; Macie focuses on sensitive data in S3; Shield defends against DDoS.
+**Correct: C**
+
+An **AWS Config** rule checks and flags. A resource that violates the rule is listed as **noncompliant**, but the rule does not stop its creation and does not change the resource.
+
+- **Creation fails**: The rule only checks the configuration of resources and does not block the creation. To prohibit it in advance, use an IAM policy or a service control policy (SCP).
+- **Deleted after the check**: Deleting a resource is a remediation action. The company has not configured one, so the volume stays.
+- **Encrypted automatically**: The question states that no automatic remediation is configured. To have every new volume encrypted, enable EBS encryption by default.
+
+AWS documentation: [Evaluating Resources with AWS Config Rules](https://docs.aws.amazon.com/config/latest/developerguide/evaluate-config.html)
 
 </Quiz>
 
 <Quiz
   qnum={24}
   total={65}
-  question="A website frequently faces common web application layer attacks such as SQL injection and cross-site scripting (XSS). Which AWS service is best suited to filter these malicious HTTP requests?"
+  question="A hotel chain has 30 accounts in its organization in AWS Organizations. Each team configures AWS WAF on its own, and the rules all differ. The security team wants to use one common set of rules that is also applied automatically to accounts added later. Which service is the best fit?"
   options={[
-    'AWS WAF',
-    'Amazon GuardDuty',
-    'AWS KMS',
-    'Amazon Cognito',
+    'AWS Firewall Manager',
+    'AWS Security Hub',
+    'AWS Control Tower',
+    'AWS Network Firewall',
   ]}
   answer={0}>
 
-**Answer: A** — AWS WAF (web application firewall) can filter common web attacks such as SQL injection and XSS based on rules. GuardDuty performs threat detection; KMS manages encryption keys; Cognito handles user authentication.
+**Correct: A**
+
+**AWS Firewall Manager** sets common firewall rules, including AWS WAF rules, for the accounts of an organization from one place. Accounts and resources that are added later are **covered automatically**.
+
+- **AWS Security Hub**: It brings together security findings from many accounts and prioritizes them. It does not deploy WAF rules to the accounts.
+- **AWS Control Tower**: It sets up and governs a multi-account environment, for example by applying baseline controls to new accounts. It does not manage the content of WAF rules.
+- **AWS Network Firewall**: It filters network traffic that enters and leaves a VPC. It does not apply WAF rules to accounts.
+
+AWS documentation: [AWS Firewall Manager](https://docs.aws.amazon.com/waf/latest/developerguide/fms-chapter.html)
 
 </Quiz>
 
 <Quiz
   qnum={25}
   total={65}
-  question="Which of the following statements about AWS Shield are correct? (Choose TWO)"
+  question="An online game company once went down because of a DDoS attack. It has an Enterprise Support plan and now plans to subscribe to AWS Shield Advanced. Compared with Shield Standard, which it already has, which two things does it gain? (Choose TWO)"
   options={[
-    'AWS Shield is specifically designed to protect against distributed denial of service (DDoS) attacks',
-    'AWS Shield Standard is automatically provided to all AWS customers at no additional charge',
-    'The primary purpose of AWS Shield is to rotate database passwords',
-    'AWS Shield is used to classify sensitive data in S3',
-    'AWS Shield patches vulnerabilities in the EC2 operating system for you',
+    'Automatic scans of EC2 instances for software flaws',
+    'Help from an AWS response team during an attack',
+    'Analysis of account activity that flags unusual behavior',
+    'Credits on request for extra usage caused by an attack',
+    'Automatic protection against common network layer attacks',
   ]}
-  answer={[0,1]}>
+  answer={[1, 3]}>
 
-**Answer: A, B** — AWS Shield is a service dedicated to defending against DDoS attacks, and Shield Standard is automatically enabled for all customers at no cost (advanced protection is the paid Shield Advanced). C is a Secrets Manager capability; D is a Macie capability; E falls under Inspector and customer responsibility.
+**Correct: B, D**
+
+**Shield Standard** is provided to all customers automatically and protects against common network and transport layer attacks. The paid **Shield Advanced** adds help from the response team and cost protection when an attack drives usage up. To use the response team, an account also needs an eligible paid support plan, and the Enterprise Support plan of this company qualifies.
+
+- **Scans of EC2 instances**: This is what Amazon Inspector does. It is not part of the DDoS protection in Shield.
+- **Analysis of account activity**: This is what Amazon GuardDuty does. Shield deals with floods of incoming traffic.
+- **Protection against common attacks**: Shield Standard already provides this protection to all AWS customers, so the subscription does not add it.
+
+AWS documentation: [How AWS Shield and Shield Advanced work](https://docs.aws.amazon.com/waf/latest/developerguide/ddos-overview.html)
 
 </Quiz>
 
 <Quiz
   qnum={26}
   total={65}
-  question="A development team wants to centrally store database credentials and automatically rotate them on a schedule, avoiding hardcoding passwords in application code. Which AWS service is most appropriate?"
+  question="A company starts to use AWS Secrets Manager and lists four pieces of information that need careful protection. Which one is the best candidate to store there and rotate automatically on a schedule?"
   options={[
-    'AWS Secrets Manager',
-    'AWS CloudTrail',
-    'Amazon Inspector',
-    'AWS Artifact',
+    'The password an employee uses to sign in to the AWS console',
+    'The certificate a website uses for HTTPS connections',
+    'The password an application uses to connect to a database',
+    'The key a company uses to encrypt its EBS volumes',
   ]}
-  answer={0}>
+  answer={2}>
 
-**Answer: A** — AWS Secrets Manager can centrally store secrets (such as database credentials and API keys) and supports automatic rotation, letting applications retrieve them at runtime instead of hardcoding passwords. None of the other options are secret management services.
+**Correct: C**
+
+**Secrets Manager** stores secrets that applications need at run time, such as database passwords and API keys, and can **rotate them automatically**. The application fetches the current value at run time, so a new password does not require a code change.
+
+- **Employee password**: Employee sign-in is managed by IAM Identity Center or IAM, and only the employee should know the password.
+- **HTTPS certificate**: Website certificates belong in AWS Certificate Manager (ACM), which can issue certificates and renew them automatically.
+- **Encryption key**: Keys that encrypt volumes are created, managed, and rotated in AWS KMS.
+
+AWS documentation: [What is AWS Secrets Manager](https://docs.aws.amazon.com/secretsmanager/latest/userguide/intro.html), [Rotate AWS Secrets Manager secrets](https://docs.aws.amazon.com/secretsmanager/latest/userguide/rotating-secrets.html)
 
 </Quiz>
 
 <Quiz
   qnum={27}
   total={65}
-  question="A company needs to create, manage, and control the encryption keys used to encrypt data across various AWS services, and integrate with CloudTrail to audit key usage. Which service is most appropriate?"
+  question="A clinic is about to store examination reports in a newly created S3 bucket. The rules only require that files are encrypted at rest and do not say who must manage the keys. The clinic wants the least setup work. What should it do?"
   options={[
-    'AWS KMS (Key Management Service)',
-    'Amazon GuardDuty',
-    'AWS WAF',
-    'Amazon Cognito',
+    'Create an AWS CloudHSM cluster and store the keys in it',
+    'Encrypt the files on local computers before uploading them',
+    'Keep the default bucket settings and upload the files',
+    'Create a customer managed key in AWS KMS and apply it to the bucket',
   ]}
-  answer={0}>
+  answer={2}>
 
-**Answer: A** — AWS KMS lets you centrally create and manage encryption keys, integrates with many AWS services for encryption, and allows key usage to be audited through CloudTrail. GuardDuty, WAF, and Cognito handle threat detection, web firewalling, and authentication respectively.
+**Correct: C**
+
+S3 encrypts every new object automatically. By default it uses **S3 managed keys (SSE-S3)**, with no setup and no extra charge. The rules only require **encryption at rest**, so the default is enough.
+
+- **AWS CloudHSM**: It provides dedicated hardware for keys, which fits rules that demand it. There is no such demand here, and it takes far more setup work.
+- **Encrypt on local computers**: The clinic would have to handle encryption, decryption, and key storage itself, which is more work than using the default.
+- **Customer managed key in KMS**: It also encrypts the files, but the clinic would have to create and manage a key. It fits when the rules require control over the key.
+
+AWS documentation: [Setting default server-side encryption behavior for Amazon S3 buckets](https://docs.aws.amazon.com/AmazonS3/latest/userguide/default-bucket-encryption.html)
 
 </Quiz>
 
 <Quiz
   qnum={28}
   total={65}
-  question="A security team wants to automatically scan EC2 instances and container images to find known software vulnerabilities (CVEs) and unintended network exposure. Which AWS service is most appropriate?"
+  question="The news reports a serious vulnerability in a widely used open source package. A company wants to know which of its EC2 instances and Amazon ECR images contain the affected version, and wants vulnerabilities published later to be checked automatically as well. Which service should it use?"
   options={[
-    'Amazon Inspector',
+    'Amazon GuardDuty',
     'AWS Config',
-    'AWS Secrets Manager',
     'Amazon Macie',
+    'Amazon Inspector',
   ]}
-  answer={0}>
+  answer={3}>
 
-**Answer: A** — Amazon Inspector automatically and continuously scans EC2 instances and container images (ECR) for software vulnerabilities and network exposure. Config evaluates configuration compliance; Secrets Manager manages secrets; Macie scans S3 for sensitive data.
+**Correct: D**
+
+**Amazon Inspector** takes stock of the software packages in instances and container images and compares them with published vulnerabilities. When a new vulnerability is published, it **reassesses them automatically**.
+
+- **Amazon GuardDuty**: It finds suspicious behavior in logs and activity, such as connections to malicious domains. It does not list package versions with vulnerabilities.
+- **AWS Config**: It checks whether resource configurations follow rules. It does not compare package versions with published vulnerabilities.
+- **Amazon Macie**: It looks for sensitive data, such as personal information, in S3. It does not check the software in instances or images.
+
+AWS documentation: [What is Amazon Inspector](https://docs.aws.amazon.com/inspector/latest/user/what-is-inspector.html)
 
 </Quiz>
 
 <Quiz
   qnum={29}
   total={65}
-  question="A company wants a managed service that uses machine learning to continuously analyze CloudTrail, VPC Flow Logs, and DNS logs to automatically detect anomalies and potential threats (such as a compromised instance). Which should it choose?"
+  question="A company already uses Amazon GuardDuty. After an alert, the security staff want to review in charts how the users, IP addresses, and resources involved interacted, and find out where the incident began. Which service is the best addition?"
   options={[
-    'Amazon GuardDuty',
-    'AWS Trusted Advisor',
-    'AWS Artifact',
-    'AWS WAF',
+    'Amazon Inspector',
+    'Amazon Detective',
+    'AWS Security Hub',
+    'AWS CloudTrail',
   ]}
-  answer={0}>
+  answer={1}>
 
-**Answer: A** — Amazon GuardDuty is an intelligent threat detection service that uses machine learning to continuously analyze multiple log sources to find suspicious activity. Trusted Advisor gives best-practice recommendations; Artifact provides compliance reports; WAF filters web requests.
+**Correct: B**
+
+**Amazon Detective** combines data from CloudTrail, VPC Flow Logs, and GuardDuty and shows in charts how users, IP addresses, and resources interacted. It is used to **investigate the cause of an incident**.
+
+- **Amazon Inspector**: It scans for software vulnerabilities and does not analyze the activity of users and IP addresses.
+- **AWS Security Hub**: It collects findings from security services and prioritizes them. It focuses on what to handle first, not on reconstructing how one incident unfolded.
+- **AWS CloudTrail**: It keeps records of API calls, but it does not turn the relationships among users, IP addresses, and resources into charts. The staff would have to match the records themselves.
+
+AWS documentation: [Detective investigations](https://docs.aws.amazon.com/detective/latest/userguide/detective-investigation-about.html)
 
 </Quiz>
 
 <Quiz
   qnum={30}
   total={65}
-  question="An application running on EC2 needs to access an S3 bucket. Following security best practices, how should the application be authorized?"
+  question="A thumbnail program on an EC2 instance has been using an engineer's access key to read an S3 bucket. The engineer is about to leave, and the company no longer wants the program to use long-term keys. What is the best approach?"
   options={[
-    'Hardcode long-term access keys in the application configuration file',
-    'Assign an IAM role to the EC2 instance so the application uses automatically rotated temporary credentials',
-    'Use the root user access keys so the application can call S3',
-    'Hardcode an IAM user password into the code',
+    'Assign the instance an IAM role that can read the bucket',
+    'Create a dedicated IAM user and access key for the program',
+    'Allow connections to S3 in the security group',
+    'Move the existing access key to AWS Secrets Manager',
   ]}
-  answer={1}>
+  answer={0}>
 
-**Answer: B** — The best practice is to assign an IAM role to the EC2 instance, so the application automatically obtains temporary security credentials that are rotated regularly, without having to manage or store long-term keys. A, C, and D all involve hardcoding or misusing long-term or root credentials, which is very risky.
+**Correct: A**
+
+An **IAM role** provides **temporary credentials** that are renewed automatically. The program does not have to store any keys and is not affected when people leave.
+
+- **Dedicated IAM user**: A dedicated user is not affected when the engineer leaves, but its access key is still a long-term key.
+- **Security group**: It only controls whether network traffic may pass. It does not give the program permission to read the bucket.
+- **Move the key to Secrets Manager**: The key is stored elsewhere, but the program still uses the long-term key of the engineer, which stops working when that IAM user is deleted.
+
+AWS documentation: [Use an IAM role to grant permissions to applications running on Amazon EC2 instances](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_switch-role-ec2.html)
 
 </Quiz>
 
 <Quiz
   qnum={31}
   total={65}
-  question="An enterprise has dozens of AWS accounts and wants to centrally restrict all member accounts so they cannot use specific Regions or specific services. Which mechanism is best suited to achieve this?"
+  question="A startup has a single standalone AWS account that does not belong to any organization. The company wants to limit interns to the Tokyo Region, while the permissions of all other staff stay the same. Which approach fits best?"
   options={[
-    'Create the same IAM user policy individually in each account',
-    'Use AWS Organizations with service control policies (SCPs) to centrally set permission boundaries',
-    'Enable AWS Shield Advanced for each account',
-    'Manually configure security groups in each account',
+    'Restrict Regions with a service control policy (SCP) on the account',
+    'Use an AWS Config rule to check resources in other Regions',
+    'Use AWS Control Tower to deny the use of all other Regions',
+    'Restrict Regions with a policy attached to an IAM group',
   ]}
-  answer={1}>
+  answer={3}>
 
-**Answer: B** — AWS Organizations centrally manages multiple accounts, and service control policies (SCPs) can set the maximum permission boundary for all member accounts at the organization level (for example, blocking certain Regions or services). A is fragmented and hard to maintain; C defends against DDoS; D controls network traffic, none of which serve this purpose.
+**Correct: D**
+
+To restrict only a few users, put them in one **IAM group** and attach a policy to that group. The policy can deny Regions other than Tokyo, and the other staff are not affected.
+
+- **Service control policy (SCP)**: It works through AWS Organizations, and this account does not belong to an organization. It also sets a limit for a whole account, not for a few users.
+- **AWS Config rule**: It checks and flags resources after they have been created. The interns could still create resources in other Regions.
+- **AWS Control Tower**: It governs the accounts of an organization, and its Region restriction affects whole accounts, not only the interns.
+
+AWS documentation: [AWS global condition context keys](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html), [Service control policies (SCPs)](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html)
 
 </Quiz>
 
 <Quiz
   qnum={32}
   total={65}
-  question="What is the main security benefit of enabling multi-factor authentication (MFA) when signing in to an AWS account?"
+  question="A fitness app lets members register their own accounts. At sign-in, they must enter a password and also a code sent to their phone. The members do not use AWS directly. Which option is the best fit to manage these members?"
   options={[
-    'It can reduce S3 storage costs',
-    'Even if the password is leaked, an attacker still cannot easily sign in without the second authentication factor',
-    'It automatically encrypts all EBS volumes',
-    'It improves the compute performance of EC2 instances',
+    'AWS Directory Service',
+    'IAM users with MFA',
+    'AWS IAM Identity Center',
+    'Amazon Cognito',
   ]}
-  answer={1}>
+  answer={3}>
 
-**Answer: B** — MFA requires a second factor in addition to the password (such as a one-time code generated by an authenticator app), so even if the password is stolen, an attacker lacking the second factor cannot easily sign in. The other options are unrelated to the purpose of MFA.
+**Correct: D**
+
+**Amazon Cognito** provides registration, sign-in, and MFA for the users of websites and mobile apps. **IAM**, in contrast, controls who can work with AWS resources.
+
+- **AWS Directory Service**: It provides Microsoft Active Directory on AWS for managing the users and computers inside a company.
+- **IAM users with MFA**: IAM users are for people or programs that work in an AWS account. They are not meant to be member accounts of an app.
+- **AWS IAM Identity Center**: It gives the employees of a company single sign-on to AWS accounts and business applications. It is not made for self-registration by members of the public.
+
+AWS documentation: [What is Amazon Cognito](https://docs.aws.amazon.com/cognito/latest/developerguide/what-is-amazon-cognito.html), [Adding MFA to a user pool](https://docs.aws.amazon.com/cognito/latest/developerguide/user-pool-settings-mfa.html)
 
 </Quiz>
 
 <Quiz
   qnum={33}
   total={65}
-  question="Which of the following statements about AWS compliance and regulations is correct?"
+  question="A payment company is preparing for a PCI DSS audit. It first wants to check the resource settings in its own account automatically, see how many PCI DSS requirements they meet, and get a score. Which service is the best fit?"
   options={[
-    'The compliance certifications AWS obtains automatically make all customer-deployed applications compliant, so the customer needs to do nothing further',
-    'AWS achieves and maintains many compliance programs (such as PCI DSS, ISO, SOC), and the customer is still responsible for the compliance of its own data and applications in the cloud',
-    'Compliance is solely the responsibility of AWS and has nothing to do with the customer',
-    'Customers cannot obtain any AWS compliance documentation',
+    'AWS Trusted Advisor',
+    'AWS Artifact',
+    'AWS Security Hub CSPM',
+    'Amazon Inspector',
   ]}
-  answer={1}>
+  answer={2}>
 
-**Answer: B** — AWS maintains many compliance programs and passes third-party audits, but that is compliance OF the cloud; how customers handle data, configuration, and access IN the cloud is still their responsibility to ensure (shared responsibility). A and C wrongly push all compliance onto AWS; D is wrong because customers can obtain documentation through AWS Artifact.
+**Correct: C**
+
+Compliance is also a shared responsibility: AWS takes care of the infrastructure, and the company has to check its own settings. **Security Hub CSPM** **automatically checks the resources in the account** against standards such as PCI DSS and calculates a score.
+
+- **AWS Trusted Advisor**: It gives recommendations on cost, security, performance, and other areas based on AWS best practices. It does not calculate a score against PCI DSS requirements.
+- **AWS Artifact**: It provides audit reports about AWS itself. They do not show whether the resource settings of this company meet the requirements.
+- **Amazon Inspector**: It finds software vulnerabilities and unintended network exposure. It does not check the various settings in an account against PCI DSS.
+
+AWS documentation: [Security standards in Security Hub CSPM](https://docs.aws.amazon.com/securityhub/latest/userguide/securityhub-standards.html), [Standards reference for Security Hub CSPM](https://docs.aws.amazon.com/securityhub/latest/userguide/standards-reference.html)
 
 </Quiz>
 
 <Quiz
   qnum={34}
   total={65}
-  question="Under the shared responsibility model, which of the following items are customer responsibilities? (Choose TWO)"
+  question="A colleague believes that AWS takes care of all security work once the order notification program moves from EC2 to an AWS Lambda function. Which two tasks does the company actually still have to handle? (Choose TWO)"
   options={[
-    'Configuring IAM users, groups, and permission policies',
-    'Maintaining the hypervisor and underlying virtualization software',
-    'Encrypting customer data stored in S3 and managing access controls',
-    'Replacing a failed network switch in the data center',
-    'Maintaining the physical security of AWS global edge locations',
+    'Define which resources the function can access',
+    'Replace physical servers that have failed',
+    'Patch the operating system that runs the function',
+    'Update the third-party packages the function uses',
+    'Isolate the execution environments of AWS customers',
   ]}
-  answer={[0,2]}>
+  answer={[0, 3]}>
 
-**Answer: A, C** — Configuring IAM users and permissions, and encrypting and controlling access to customer data, are security IN the cloud, which the customer handles. B (hypervisor), D (hardware replacement), and E (physical security) are all AWS responsibilities for the cloud itself.
+**Correct: A, D**
+
+With Lambda, AWS is responsible for the servers and the operating system, but part of the **security in the cloud** stays with the customer: its own **code and packages** and the **access permissions** of the function.
+
+- **Replace physical servers**: AWS is responsible for the hardware in its data centers. This was already the case with EC2.
+- **Patch the operating system**: AWS maintains the operating system under Lambda. With EC2, this task belongs to the company.
+- **Isolate execution environments**: Keeping the execution environments of different AWS customers apart is the responsibility of AWS. The company does not configure it.
+
+AWS documentation: [AWS Shared Responsibility Model](https://aws.amazon.com/compliance/shared-responsibility-model/), [Lambda execution role](https://docs.aws.amazon.com/lambda/latest/dg/lambda-intro-execution-role.html)
 
 </Quiz>
 
 <Quiz
   qnum={35}
   total={65}
-  question="An engineer is comparing security groups and network access control lists (NACLs). Which of the following statements is correct?"
+  question="A public EC2 web server has a security group whose inbound rules allow HTTPS connections from everyone and whose outbound rules have all been deleted. The subnet uses the default network ACL of the VPC with unchanged rules, and all page content is stored on this server. What is the result when a visitor opens a page?"
   options={[
-    'Security groups are stateless and NACLs are stateful',
-    'Security groups operate at the instance level and are stateful; NACLs operate at the subnet level and are stateless',
-    'Both security groups and NACLs can only configure allow rules and cannot configure deny rules',
-    'Security groups operate at the subnet level and NACLs operate at the instance level',
+    'The request is blocked before it can reach the server',
+    'The request reaches the server, and the page appears as usual',
+    'The page appears, but only for users inside the same VPC',
+    'The request reaches the server, but the response cannot leave',
   ]}
   answer={1}>
 
-**Answer: B** — Security groups apply at the instance (network interface) level and are stateful (response traffic is allowed automatically); NACLs apply at the subnet level and are stateless (inbound and outbound must be configured separately), and they can set both allow and deny rules. A and D reverse the characteristics of the two; C is wrong because NACLs do support deny rules.
+**Correct: B**
+
+A security group is **stateful**: once an inbound connection is allowed, its response is let out automatically, regardless of the outbound rules.
+
+- **The request is blocked**: The inbound rules allow HTTPS, and the default network ACL also allows all traffic, so the request reaches the server.
+- **Only users inside the VPC**: The inbound rules allow connections from everyone and do not limit the source to the VPC.
+- **The response cannot leave**: The security group remembers an allowed connection and lets its response out automatically. A network ACL does not do this and needs rules that allow both directions.
+
+AWS documentation: [Control traffic to your AWS resources using security groups](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html), [Amazon EC2 security group connection tracking](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/security-group-connection-tracking.html)
 
 </Quiz>
 
@@ -587,354 +867,530 @@ This is the **second** CLF-C02 full mock exam (Exam B): 65 brand-new original qu
 <Quiz
   qnum={36}
   total={65}
-  question="A gaming company processes millions of player settlement records at the start of each month. The work can be split into many independent batch compute jobs, and the team wants AWS to automatically provision and schedule the compute resources, then release them when done. Which service fits best?"
+  question="Every month, a pharmaceutical company simulates thousands of molecules. Each one is an independent computation that takes 5 hours. The researchers do not want to start and stop servers themselves or arrange which computation runs first. Which service is the best fit?"
   options={[
-    'AWS Batch',
-    'Amazon Lightsail',
-    'Amazon EC2 Reserved Instances',
     'AWS Elastic Beanstalk',
+    'AWS Batch',
+    'AWS Step Functions',
+    'AWS Lambda',
   ]}
-  answer={0}>
+  answer={1}>
 
-**Correct: A** — AWS Batch is built for large-scale batch computing. It automatically provisions and schedules compute resources based on the job load and releases them when finished, removing the need to manage your own queues or clusters. B Lightsail offers simplified fixed-plan virtual servers and does no batch scheduling; C Reserved Instances is a billing discount option, not a scheduler; D Elastic Beanstalk targets web application deployment, not batch jobs.
+**Correct: B**
+
+**AWS Batch** places submitted jobs in a queue, provides a suitable amount of compute resources to run them, and releases the resources when everything is done. It suits large numbers of independent, long-running **batch computations**.
+
+- **AWS Elastic Beanstalk**: It deploys and runs web applications such as websites. It is not meant for scheduling large numbers of computations.
+- **AWS Step Functions**: It arranges the order of the steps in a process. It does not provide the compute resources that run the simulations.
+- **AWS Lambda**: It also needs no server management, but the time limit for one function invocation is far below 5 hours.
+
+AWS documentation: [Compute environments for AWS Batch](https://docs.aws.amazon.com/batch/latest/userguide/compute_environments.html)
 
 </Quiz>
 
 <Quiz
   qnum={37}
   total={65}
-  question="A development team wants to run containerized microservices on AWS but does not want to manage the underlying EC2 instances, patch them, or scale the server hosts. Which option best matches this serverless container need?"
+  question="A company bought three-year Reserved Instances for 10 EC2 instances, but these 10 instances are idle most of the time. The company wants to run several containers around the clock on AWS without adding compute costs. Which approach fits best?"
   options={[
-    'Install Docker on self-managed EC2 and operate it yourself',
-    'AWS Fargate',
-    'Amazon EBS',
-    'AWS Snowball',
+    'AWS Lambda, with functions deployed as container images',
+    'Amazon ECS, with the containers on AWS Fargate',
+    'Amazon ECS, with the containers on EC2 instances',
+    'Amazon EKS, with the containers on AWS Fargate',
   ]}
-  answer={1}>
+  answer={2}>
 
-**Correct: B** — AWS Fargate is a serverless compute engine for containers that works with ECS or EKS, so the team manages only the containers and never provisions or maintains the underlying EC2 hosts. A self-managed EC2 still requires host maintenance; C EBS is block storage, not compute; D Snowball is a physical data-transfer device.
+**Correct: C**
+
+ECS can run containers on **your own EC2 instances**, and ECS itself adds no charge. These instances are already paid for and have spare capacity, so compute costs do not rise.
+
+- **Lambda container images**: It suits short tasks that are triggered by events. It cannot keep containers running around the clock, and its usage is billed separately.
+- **ECS with Fargate**: It removes the work of managing instances, but it charges separately for the vCPU and memory of the containers and does not use the EC2 instances that are already paid for.
+- **EKS with Fargate**: Fargate adds compute charges, and EKS also charges for each cluster.
+
+AWS documentation: [Amazon ECS launch types](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/launch_types.html)
 
 </Quiz>
 
 <Quiz
   qnum={38}
   total={65}
-  question="For a small personal blog project, a user wants a fixed, predictable monthly fee and a quick, bundled package that includes a virtual server, a static IP, and a simple management interface, without dealing with complex AWS configuration. Which service fits best?"
+  question="A photographer with no cloud experience wants to rent a virtual server for a WordPress portfolio site. The cost has to be the same every month and known in advance. Which service is the best fit?"
   options={[
-    'Amazon EC2 Spot Instances',
-    'AWS Lambda',
+    'AWS Elastic Beanstalk',
     'Amazon Lightsail',
-    'Amazon Redshift',
+    'Amazon S3',
+    'Amazon EC2',
   ]}
-  answer={2}>
+  answer={1}>
 
-**Correct: C** — Amazon Lightsail provides bundled virtual server plans at a fixed monthly price, including compute, a static IP, and a simple console, which is ideal for small websites or personal projects to get started quickly. A Spot prices fluctuate and instances can be reclaimed; B Lambda is function compute and offers no full server bundle; D Redshift is a data warehouse.
+**Correct: B**
+
+**Lightsail** bundles a virtual server, storage, and a data transfer allowance into plans with a **fixed monthly price**, and it offers images with WordPress already installed.
+
+- **AWS Elastic Beanstalk**: It suits the deployment of applications you develop yourself, and the cost varies with the use of the underlying resources.
+- **Amazon S3**: It can host static websites, but WordPress has to run PHP code and use a database, which S3 cannot do.
+- **Amazon EC2**: It also provides virtual servers, but running time, volumes, and data transfer are billed separately, so the monthly amount is not fixed. The user also has to handle the network settings.
+
+AWS documentation: [Amazon Lightsail FAQ](https://docs.aws.amazon.com/lightsail/latest/userguide/amazon-lightsail-frequently-asked-questions-faq-general.html)
 
 </Quiz>
 
 <Quiz
   qnum={39}
   total={65}
-  question="A company needs a cloud-native relational database engine that is compatible with MySQL and PostgreSQL, offers higher performance, grows storage automatically, and is fully managed by AWS. Which option matches this description?"
+  question="An online exam system uses a MySQL database that is almost idle on most days, but usage surges within minutes on exam days. The team wants neither to adjust the size of the database by hand nor to rewrite its SQL queries. Which database is the best choice to move to?"
   options={[
-    'Amazon Aurora',
     'Amazon DynamoDB',
-    'Amazon ElastiCache',
-    'Amazon Neptune',
+    'Amazon Redshift Serverless',
+    'Amazon Aurora Serverless v2',
+    'Amazon RDS for MySQL',
   ]}
-  answer={0}>
+  answer={2}>
 
-**Correct: A** — Amazon Aurora is the AWS cloud-native relational database engine, compatible with MySQL and PostgreSQL, with higher performance and storage that scales automatically, and it is fully managed by AWS. B DynamoDB is a NoSQL key-value database; C ElastiCache is an in-memory cache; D Neptune is a graph database.
+**Correct: C**
+
+**Aurora Serverless v2** is compatible with MySQL. Its compute capacity **grows and shrinks automatically** with usage, and it can even pause automatically when nobody uses it.
+
+- **Amazon DynamoDB**: It adapts to changes in usage automatically, but it is a NoSQL database, so the existing MySQL queries would have to be rewritten.
+- **Amazon Redshift Serverless**: It is a data warehouse for analyzing large amounts of data. It is not suited to the frequent small reads and writes of an online system.
+- **Amazon RDS for MySQL**: The SQL queries can stay the same, but the team has to choose an instance size and adjust it when usage changes.
+
+AWS documentation: [Using Aurora Serverless v2](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2.html)
 
 </Quiz>
 
 <Quiz
   qnum={40}
   total={65}
-  question="An e-commerce site repeatedly reads the same data from its database on hot product pages, driving high database load and slow responses. The team wants to add an in-memory cache layer (supporting Redis or Memcached) to reduce read latency. Which managed service fits best?"
+  question="Each time the servers of a mobile game match players, they query the same leaderboard in an Amazon RDS database, thousands of times per second, and the database is close to its limit. The leaderboard may be a few seconds out of date, and the team wants most of these queries to no longer reach the database. Which approach fits best?"
   options={[
-    'Amazon RDS read replica',
-    'Amazon ElastiCache',
-    'Amazon S3',
-    'Amazon Athena',
+    'Add Amazon CloudFront in front of the servers',
+    'Create a read replica of the Amazon RDS database',
+    'Add Amazon ElastiCache in front of the database',
+    'Change the RDS database to a Multi-AZ deployment',
   ]}
-  answer={1}>
+  answer={2}>
 
-**Correct: B** — Amazon ElastiCache is a managed in-memory cache service supporting Redis and Memcached. It can hold hot data in memory, greatly reducing the latency of repeated reads and easing database load. A read replica spreads reads but is not an in-memory cache; C S3 is object storage; D Athena is a query service.
+**Correct: C**
+
+A result that is read over and over belongs in an **in-memory cache**. **ElastiCache** returns the leaderboard straight from memory, and the database only has to supply a fresh copy from time to time.
+
+- **Amazon CloudFront**: It caches content that is sent to the devices of players. The matching happens inside the servers, and their database queries do not pass through it.
+- **Read replica**: It takes over part of the reads, but a database still has to run a query for every match, just on the replica.
+- **Multi-AZ deployment**: Its main purpose is to switch to a standby database after a failure. The queries still go to the database.
+
+AWS documentation: [What is Amazon ElastiCache](https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/WhatIs.html)
 
 </Quiz>
 
 <Quiz
   qnum={41}
   total={65}
-  question="An enterprise needs to categorize, clean, and transform (ETL) raw data from many sources, then load it into a data warehouse for analysis, and it wants a data catalog built automatically. Which service best suits this serverless ETL work?"
+  question="Every night, three sales systems export files with different column names and date formats. The team has to convert the files to one consistent format and then load them into Amazon Redshift, without managing servers. Which service is the best fit?"
   options={[
     'AWS Glue',
-    'Amazon QuickSight',
-    'AWS Direct Connect',
-    'Amazon EFS',
+    'Amazon Athena',
+    'Amazon Data Firehose',
+    'Amazon Quick Sight',
   ]}
   answer={0}>
 
-**Correct: A** — AWS Glue is a serverless data integration (ETL) service that discovers, cleans, and transforms data, builds a data catalog automatically, and loads data into a warehouse for analysis. B QuickSight is a business intelligence visualization tool and does no ETL; C Direct Connect is a dedicated network link; D EFS is file storage.
+**Correct: A**
+
+**AWS Glue** is a serverless data integration service for **extract, transform, and load (ETL)** work: it reads data from different sources, converts it to a consistent format, and writes it to the data warehouse.
+
+- **Amazon Athena**: It queries files in S3 with SQL. Its focus is on queries, not on converting data every night and loading it into Redshift.
+- **Amazon Data Firehose**: It delivers continuously generated streaming data to a destination. It is not meant for combining files that are exported once a night.
+- **Amazon Quick Sight**: It turns prepared data into charts and dashboards. It does not load data into Redshift.
+
+AWS documentation: [What is AWS Glue](https://docs.aws.amazon.com/glue/latest/dg/what-is-glue.html)
 
 </Quiz>
 
 <Quiz
   qnum={42}
   total={65}
-  question="A development team wants to publish a set of RESTful APIs and have a managed service handle traffic management, authorization, throttling, and version control, with backends integrating Lambda or EC2. Which service best serves as the unified entry point for the APIs?"
+  question="Outside vendors use their own programs to query weather forecasts from a weather company, and the back end is a Lambda function. The company has to set a different daily call limit for each vendor, as agreed in the contracts. Which service is the best fit to put in front of the function?"
   options={[
-    'Amazon API Gateway',
     'Amazon CloudFront',
-    'Elastic Load Balancing',
-    'Amazon Route 53',
+    'Amazon API Gateway',
+    'AWS Global Accelerator',
+    'Application Load Balancer',
   ]}
-  answer={0}>
+  answer={1}>
 
-**Correct: A** — Amazon API Gateway is a managed service for creating, publishing, and maintaining APIs, with built-in traffic management, authorization, throttling, and versioning, and backends can integrate Lambda, EC2, and more. B CloudFront is a content delivery network (CDN); C ELB handles load balancing; D Route 53 is a DNS service.
+**Correct: B**
+
+With **usage plans** and API keys, **API Gateway** can tell the vendors apart and set a different daily call limit for each of them.
+
+- **Amazon CloudFront**: It caches content at edge locations to shorten response times. It does not manage the number of daily calls per vendor.
+- **AWS Global Accelerator**: It brings traffic to an application faster over the AWS global network. It does not deal with the number of calls.
+- **Application Load Balancer**: It can forward requests to a Lambda function, but it cannot set a daily call limit for each vendor.
+
+AWS documentation: [Usage plans and API keys for REST APIs in API Gateway](https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-api-usage-plans.html)
 
 </Quiz>
 
 <Quiz
   qnum={43}
   total={65}
-  question="A company wants a stable, low-latency, consistent-bandwidth dedicated physical link between its headquarters data center and AWS that does not traverse the public internet, in order to transfer large volumes of sensitive data. Which service fits best?"
+  question="The new warehouse of a logistics company opens next week, and its office network has to be connected to a VPC on AWS. The amount of data is small, and the connection may use the internet, but the data has to be encrypted in transit. Which option is the best fit?"
   options={[
     'AWS Site-to-Site VPN',
     'AWS Direct Connect',
-    'Amazon CloudFront',
+    'AWS Client VPN',
     'AWS Transit Gateway',
   ]}
-  answer={1}>
+  answer={0}>
 
-**Correct: B** — AWS Direct Connect provides a dedicated physical line from the data center to AWS with consistent bandwidth, low latency, and no public-internet traversal, suitable for large or sensitive data transfers. A Site-to-Site VPN uses an encrypted tunnel but still goes over the public internet with no guaranteed bandwidth; C CloudFront is a CDN; D Transit Gateway connects multiple networks.
+**Correct: A**
+
+**Site-to-Site VPN** builds encrypted tunnels over the internet between the office network and the VPC. It can be set up quickly, so it suits cases with **little time and little data**.
+
+- **AWS Direct Connect**: It is a dedicated physical line. Ordering and installing it usually takes weeks or longer, which is too late for next week. It fits better when there is a lot of data and the bandwidth has to be steady.
+- **AWS Client VPN**: It lets the computers of individual employees connect to a VPC with client software. It is not meant to connect a whole office network.
+- **AWS Transit Gateway**: It is a hub that connects many VPCs and networks. The link from the warehouse to AWS still has to be a VPN or a dedicated line.
+
+AWS documentation: [What is AWS Site-to-Site VPN](https://docs.aws.amazon.com/vpn/latest/s2svpn/VPC_VPN.html)
 
 </Quiz>
 
 <Quiz
   qnum={44}
   total={65}
-  question="An operations team wants centralized management of a large fleet of EC2 instances: run commands securely and remotely, patch operating systems, and store configuration parameters centrally, all without opening SSH to each machine. Which service fits best?"
+  question="An operations engineer has to change the same configuration file in the operating system of 200 EC2 instances. The SSH port of these instances is closed, and the company does not want to open it for this task. Which service is the best fit?"
   options={[
+    'EC2 Instance Connect',
+    'AWS Config',
+    'AWS CloudFormation',
     'AWS Systems Manager',
-    'Amazon CloudWatch',
-    'AWS Trusted Advisor',
-    'Amazon Inspector',
   ]}
-  answer={0}>
+  answer={3}>
 
-**Correct: A** — AWS Systems Manager provides centralized operations management: remote command execution, patch management, Parameter Store, and more, allowing secure operation of a large fleet without opening SSH. B CloudWatch focuses on monitoring and alarms; C Trusted Advisor offers best-practice recommendations; D Inspector performs security vulnerability assessments.
+**Correct: D**
+
+**Run Command** in **Systems Manager** runs a command on many instances at once. An agent on the instances receives the command, so **SSH does not have to be open**.
+
+- **EC2 Instance Connect**: It connects to instances over SSH, but the SSH port is closed here. The engineer would also have to work on one instance at a time.
+- **AWS Config**: It records and checks the configuration of AWS resources. It does not change files inside the operating system.
+- **AWS CloudFormation**: It creates and updates AWS resources from templates. It is not meant for changing files inside running operating systems.
+
+AWS documentation: [AWS Systems Manager Run Command](https://docs.aws.amazon.com/systems-manager/latest/userguide/run-command.html)
 
 </Quiz>
 
 <Quiz
   qnum={45}
   total={65}
-  question="A company wants a service that continuously inspects the entire AWS account and proactively provides recommendations across cost optimization, performance, security, fault tolerance, and service limits, such as identifying idle resources. Which option matches best?"
+  question="A team has finished the design of a new ticketing system but has not created any AWS resources yet. Before building starts, the manager wants to find the risks in this design and record what should be improved. Which AWS service is the best fit?"
   options={[
-    'Amazon CloudWatch',
-    'AWS Trusted Advisor',
-    'AWS CloudTrail',
+    'AWS Compute Optimizer',
+    'AWS Well-Architected Tool',
     'AWS Config',
+    'AWS Trusted Advisor',
   ]}
   answer={1}>
 
-**Correct: B** — AWS Trusted Advisor inspects the account across cost optimization, performance, security, fault tolerance, and service limits, and proactively offers recommendations such as spotting idle or underused resources. A CloudWatch collects metrics and logs; C CloudTrail records API activity; D Config tracks resource configuration changes.
+**Correct: B**
+
+With the **AWS Well-Architected Tool**, the team answers questions about its architecture, compares it with AWS best practices, and gets a list of risks and an improvement plan. It reviews the design itself, so no resources have to exist yet.
+
+- **AWS Compute Optimizer**: It analyzes the usage history of running resources and recommends sizes. This system has no usage history yet.
+- **AWS Config**: It records resource configurations and compares them with rules. It does not assess the risks of a design.
+- **AWS Trusted Advisor**: It automatically checks resources that already exist in the account. This system has no resources to check yet.
+
+AWS documentation: [What is AWS Well-Architected Tool](https://docs.aws.amazon.com/wellarchitected/latest/userguide/tool.html)
 
 </Quiz>
 
 <Quiz
   qnum={46}
   total={65}
-  question="A media company has 50 TB of local video to move once to Amazon S3, but its internet bandwidth is limited and a network upload would take weeks. It wants to use a physical device shipped by AWS to copy the data and ship it back. Which option fits best?"
+  question="A design company is closing its own data center, and 40 TB of image files on a file server must be moved to Amazon S3 in a one-time transfer. The network bandwidth is sufficient, and the company wants the transfer to run automatically and to confirm that no files are missing. Which AWS service is the best fit?"
   options={[
-    'AWS Snowball Edge',
-    'AWS Storage Gateway',
-    'Amazon S3 Transfer Acceleration',
+    'AWS Database Migration Service',
     'AWS DataSync',
+    'AWS Application Migration Service',
+    'AWS Storage Gateway',
   ]}
-  answer={0}>
+  answer={1}>
 
-**Correct: A** — AWS Snowball Edge is a Snow family physical transfer device; AWS ships it out, you copy data onto it, and ship it back, which suits one-time transfers of tens of TB when bandwidth is limited. B Storage Gateway is for long-term hybrid storage; C Transfer Acceleration and D DataSync both go over the network and are limited by bandwidth.
+**Correct: B**
+
+**AWS DataSync** is made for moving large numbers of files between file servers and AWS storage services. It transfers the files automatically and verifies that the data at the source and the destination match.
+
+- **AWS DMS**: It migrates the contents of databases. Image files on a file server are outside its scope.
+- **AWS MGN**: It turns whole servers into EC2 instances. It does not place files in Amazon S3.
+- **AWS Storage Gateway**: It lets programs in a data center use cloud storage over the long term. This company is closing its data center and needs to move the files once.
+
+AWS documentation: [What is AWS DataSync](https://docs.aws.amazon.com/datasync/latest/userguide/what-is-datasync.html)
 
 </Quiz>
 
 <Quiz
   qnum={47}
   total={65}
-  question="An on-premises application needs a hybrid storage interface that blends seamlessly with the cloud: a local cache for frequently used data while backing data up long term to Amazon S3, appearing to the application as local NFS or SMB storage. Which service fits best?"
+  question="In the data center of a publishing house, backup software writes data to tapes and has followed the same process for years. The company wants to stop buying tapes and store the backups on AWS, but the backup software and the process must stay the same. Which AWS service is the best fit?"
   options={[
+    'AWS Elastic Disaster Recovery',
+    'AWS DataSync',
     'AWS Storage Gateway',
-    'Amazon EFS',
-    'AWS Snowmobile',
-    'Amazon EBS',
+    'AWS Backup',
   ]}
-  answer={0}>
+  answer={2}>
 
-**Correct: A** — AWS Storage Gateway is a hybrid cloud storage gateway that presents NFS or SMB interfaces on premises and keeps a hot-data cache, while syncing data to S3 behind the scenes, letting existing applications connect to cloud storage seamlessly. B EFS is a cloud file system; C Snowmobile is a truck for exabyte-scale one-time transfers; D EBS is block storage for EC2.
+**Correct: C**
+
+The Tape Gateway of **AWS Storage Gateway** provides virtual tapes in the data center. The backup software writes to them as before, and the data is stored on AWS.
+
+- **AWS Elastic Disaster Recovery**: It continuously replicates whole servers so that they can be started on AWS after a disaster. It does not take in the data written by backup software.
+- **AWS DataSync**: It copies files to AWS on a schedule. It does not provide tapes that the backup software can write to.
+- **AWS Backup**: It centrally manages backups of AWS services. Using it would mean replacing the existing backup software and process.
+
+AWS documentation: [How Storage Gateway works](https://docs.aws.amazon.com/storagegateway/latest/userguide/StorageGatewayConcepts.html)
 
 </Quiz>
 
 <Quiz
   qnum={48}
   total={65}
-  question="A company wants to store all images, CSS, and JavaScript files for a static website in highly durable, virtually unlimited cloud object storage and serve them directly via URL. Which AWS service fits best?"
+  question="Order documents are stored in Amazon S3 with the S3 Standard storage class, and all bucket settings are left at their defaults. After which of the following events can the company still read the original file contents as usual?"
   options={[
-    'Amazon EBS',
-    'Amazon S3',
-    'Amazon EFS',
-    'Amazon FSx',
+    'A power outage stops one Availability Zone',
+    'The services of the whole Region stop working',
+    'A program overwrites the files with wrong content',
+    'An employee deletes these files by mistake',
   ]}
-  answer={1}>
+  answer={0}>
 
-**Correct: B** — Amazon S3 is object storage with extremely high durability and virtually unlimited capacity, and each object has a URL that can serve downloads directly, making it ideal for static website assets. A EBS must be attached to EC2 as a block disk; C EFS is a shared file system; D FSx is a managed service for specific file systems such as Windows or Lustre.
+**Correct: A**
+
+S3 Standard automatically stores data in **at least three Availability Zones** of a Region, so the files can still be read as usual when one of them is lost.
+
+- **Region outage**: By default, the files are stored in one Region only. Without cross-Region replication set up in advance, the company has to wait until the service recovers.
+- **Wrong overwrite**: S3 Versioning is off by default, so only the wrong new content remains after the overwrite.
+- **Accidental deletion**: S3 Versioning is off by default, so there is no earlier version to get back after a deletion.
+
+AWS documentation: [Amazon S3 storage classes](https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html)
 
 </Quiz>
 
 <Quiz
   qnum={49}
   total={65}
-  question="A data team wants to run ad hoc standard SQL queries directly against CSV and JSON log files stored in S3, without setting up or managing any servers and without loading the data into a database, paying based on the amount of data scanned per query. Which service fits best?"
+  question="Several years of delivery records are stored as CSV files in Amazon S3. The analyst knows only SQL and queries the files about two or three times a month. The logistics company does not want to set up a database for this, and does not want to pay for compute when no query is running. Which service is the best fit?"
   options={[
-    'Amazon Athena',
-    'Amazon Redshift',
     'Amazon RDS',
-    'AWS Glue',
+    'Amazon EMR',
+    'Amazon Redshift',
+    'Amazon Athena',
   ]}
-  answer={0}>
+  answer={3}>
 
-**Correct: A** — Amazon Athena is a serverless interactive query service that queries data in S3 directly with standard SQL, with no servers to provision and no need to load data into a database, billed by the amount of data scanned per query. B Redshift requires provisioning a cluster (data warehouse); C RDS needs data loaded into a relational database first; D Glue does ETL, not ad hoc queries.
+**Correct: D**
+
+**Amazon Athena** queries files in Amazon S3 directly with SQL. The price depends on the amount of data each query scans, so there is no query charge when nobody runs a query.
+
+- **Amazon RDS**: It is a relational database. The files would have to be imported first, and the database instance is billed even when no query is running.
+- **Amazon EMR**: It runs programs based on big data frameworks such as Spark and Hadoop, which does not suit an analyst who knows only SQL and runs two or three queries a month.
+- **Amazon Redshift**: It is a data warehouse that requires a separate database, and it suits heavy analysis that runs often.
+
+AWS documentation: [What is Amazon Athena](https://docs.aws.amazon.com/athena/latest/ug/what-is.html)
 
 </Quiz>
 
 <Quiz
   qnum={50}
   total={65}
-  question="A team has containerized workloads written for Kubernetes and wants to run them on AWS in a managed Kubernetes environment, reusing familiar Kubernetes ecosystem tools and APIs. Which service fits best?"
+  question="A shopping website has been split into ten containers. The team wants AWS to start these containers and to replace them automatically when they fail. Nobody on the team has learned Kubernetes, and nobody plans to. Which service is the best fit?"
   options={[
-    'Amazon ECS (EC2 launch type)',
+    'Amazon ECS',
+    'AWS Batch',
     'Amazon EKS',
-    'AWS Elastic Beanstalk',
-    'Amazon EC2 Auto Scaling',
+    'Amazon ECR',
   ]}
-  answer={1}>
+  answer={0}>
 
-**Correct: B** — Amazon EKS (Elastic Kubernetes Service) is the AWS managed Kubernetes service, letting you run container workloads while reusing Kubernetes tools and APIs. A ECS is the AWS native container orchestrator, not Kubernetes; C Elastic Beanstalk targets web application deployment; D Auto Scaling adjusts EC2 counts and is not a container orchestrator.
+**Correct: A**
+
+**Amazon ECS** starts containers, keeps the specified number running, and replaces failed ones. It is a container management service made by AWS, so no Kubernetes knowledge is required.
+
+- **AWS Batch**: It schedules batch jobs that end when they are done. The containers of a shopping website have to keep running.
+- **Amazon EKS**: It can also manage containers, but it is operated through Kubernetes, which nobody on the team knows or plans to learn.
+- **Amazon ECR**: It stores container images. It does not start containers or replace failed ones.
+
+AWS documentation: [What is Amazon ECS](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/Welcome.html)
 
 </Quiz>
 
 <Quiz
   qnum={51}
   total={65}
-  question="A company wants to monitor EC2 metrics such as CPU and memory and trigger alarms based on thresholds, and also automatically increase EC2 instance counts during peak traffic and decrease them off-peak. Which two services should it combine? (Choose TWO)"
+  question="A hotel booking website consists of several small services. The operations team wants to receive an alert when CPU utilization is too high, and also wants to find out in which service a slow request spends its time. Which two AWS services should the team use? (Choose TWO)"
   options={[
-    'Amazon CloudWatch',
-    'Amazon EC2 Auto Scaling',
+    'AWS Trusted Advisor',
     'AWS CloudTrail',
-    'Amazon Inspector',
     'AWS Config',
+    'Amazon CloudWatch',
+    'AWS X-Ray',
   ]}
-  answer={[0,1]}>
+  answer={[3, 4]}>
 
-**Correct: A, B** — CloudWatch collects EC2 metrics and can trigger alarms on thresholds, while EC2 Auto Scaling adjusts instance counts by load, and the two are commonly combined (a CloudWatch alarm can trigger scaling). C CloudTrail records API activity; D Inspector performs vulnerability assessments; E Config tracks configuration changes, none of which meet the monitoring and auto-scaling need.
+**Correct: D, E**
+
+**Amazon CloudWatch** collects metrics such as CPU utilization and raises an alarm when a threshold is exceeded. **AWS X-Ray** traces a request through every service and shows how much time each one took.
+
+- **AWS Trusted Advisor**: It checks the account against best practices and gives recommendations. It does not raise real-time CPU alarms or trace a single request.
+- **AWS CloudTrail**: It records who called which AWS API and when. It does not measure CPU utilization or the time a request takes.
+- **AWS Config**: It records resource configurations and their change history. It does not show the current performance of the website.
+
+AWS documentation: [What is Amazon CloudWatch](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/WhatIsCloudWatch.html), [What is AWS X-Ray](https://docs.aws.amazon.com/xray/latest/devguide/aws-xray.html)
 
 </Quiz>
 
 <Quiz
   qnum={52}
   total={65}
-  question="An EC2 instance running a database needs a block storage volume that persistently retains data, supports snapshot backups, delivers steady performance, and can be attached like a physical disk. Which service fits best?"
+  question="A clinic is moving four kinds of data to AWS and is choosing a suitable storage service for each of them. Which kind is the best fit for Amazon EBS?"
   options={[
-    'Amazon S3',
-    'Amazon EBS',
-    'Amazon EFS',
-    'Amazon S3 Glacier',
+    'The data files of a database on a single EC2 instance',
+    'Documents edited jointly by servers in two Availability Zones',
+    'Health education videos that patients download by URL',
+    'Old medical records kept for ten years and hardly read',
   ]}
-  answer={1}>
+  answer={0}>
 
-**Correct: B** — Amazon EBS provides persistent block storage volumes attached to a single EC2 instance, with snapshot backups and steady performance, suitable for workloads like databases that need disk-style access. A S3 is object storage; C EFS is shared file storage for many instances; D Glacier is long-term archival with retrieval latency.
+**Correct: A**
+
+**Amazon EBS** is block storage that is attached to an EC2 instance. It works like a disk that can be read and written continuously, which suits the data files of a database.
+
+- **Shared documents**: A standard EBS volume can be attached only to instances in the same Availability Zone. Amazon EFS suits shared files like these.
+- **Education videos**: Files that are downloaded by URL belong in Amazon S3. An EBS volume has to be attached to an instance and has no download URL of its own.
+- **Old medical records**: The S3 Glacier storage classes suit long-term data that is hardly read. Keeping it on Amazon EBS for years would cost far more.
+
+AWS documentation: [Amazon EBS volumes](https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volumes.html)
 
 </Quiz>
 
 <Quiz
   qnum={53}
   total={65}
-  question="A company wants to build a logically isolated virtual network on AWS where it can define its own IP address range, carve out public and private subnets, and set route tables and an internet gateway to control traffic. Which service best matches this need?"
+  question="A company created its own VPC and started a web server with a public IP address in it. The VPC does not have any gateway yet. Visitors from all over the world should now be able to reach the website. Which component must the company add to the VPC?"
   options={[
-    'Amazon VPC',
-    'AWS Direct Connect',
-    'Amazon Route 53',
-    'Amazon CloudFront',
+    'Transit gateway',
+    'Virtual private gateway',
+    'Internet gateway',
+    'NAT gateway',
   ]}
-  answer={0}>
+  answer={2}>
 
-**Correct: A** — Amazon VPC (Virtual Private Cloud) lets you build a logically isolated virtual network on AWS, with custom IP ranges, public and private subnets, route tables, and gateways, giving full control over network traffic. B Direct Connect is a dedicated link; C Route 53 is DNS; D CloudFront is a CDN.
+**Correct: C**
+
+An **internet gateway** lets resources with public IP addresses communicate with the internet in both directions. After it is attached to the VPC, a route to it must also be added to the route table.
+
+- **Transit gateway**: It connects several VPCs and company networks with each other. It does not open a VPC to the internet.
+- **Virtual private gateway**: It is the VPC side of a VPN or Direct Connect connection and links the VPC to the company's own network.
+- **NAT gateway**: It lets servers in private subnets start connections to the outside. Visitors from outside cannot connect in through it.
+
+AWS documentation: [Internet gateways](https://docs.aws.amazon.com/vpc/latest/userguide/VPC_Internet_Gateway.html)
 
 </Quiz>
 
 <Quiz
   qnum={54}
   total={65}
-  question="Multiple Linux EC2 instances need to mount and read or write the same shared file data concurrently, and the storage capacity must scale elastically as files grow or shrink. Which service fits best?"
+  question="A content website runs several Linux EC2 instances in each of two Availability Zones. Every instance must be able to read and change the files that editors upload right away, and the program keeps using file paths to access them. Which storage service is the best fit?"
   options={[
+    'AWS Storage Gateway',
+    'EC2 instance store',
     'Amazon EBS',
     'Amazon EFS',
-    'Amazon S3 Glacier',
-    'Amazon RDS',
   ]}
-  answer={1}>
+  answer={3}>
 
-**Correct: B** — Amazon EFS is a fully managed elastic file system that lets many Linux EC2 instances mount and share the same data concurrently, with capacity scaling automatically as files change. A EBS is usually attached to one EC2 at a time; C Glacier is archival storage; D RDS is a database, not a shared file system.
+**Correct: D**
+
+**Amazon EFS** is a shared file system that many Linux instances can mount at the same time, also across Availability Zones. The program reads and writes through file paths as before.
+
+- **AWS Storage Gateway**: It mainly lets programs in a data center use cloud storage. These instances already run on AWS.
+- **EC2 instance store**: It is temporary space that belongs to a single instance. Other instances cannot mount it to share files.
+- **Amazon EBS**: A standard EBS volume can be attached only to instances in the same Availability Zone, so two zones cannot share it.
+
+AWS documentation: [What is Amazon Elastic File System](https://docs.aws.amazon.com/efs/latest/ug/whatisefs.html)
 
 </Quiz>
 
 <Quiz
   qnum={55}
   total={65}
-  question="A team wants to adopt a serverless architecture as much as possible, letting AWS handle provisioning and scaling of the underlying servers so it can focus on application logic. Which two of the following are serverless services? (Choose TWO)"
+  question="The booking process of a travel website must check seats, charge the customer, and issue the ticket in this order, and every step is a small program that finishes in seconds. The team does not want to manage servers and wants to see which step each booking has reached. Which two services should the team use? (Choose TWO)"
   options={[
     'AWS Lambda',
+    'Amazon SQS',
+    'AWS Step Functions',
     'Amazon EC2',
-    'Amazon DynamoDB',
-    'Amazon EBS',
-    'Amazon Lightsail',
+    'Amazon SNS',
   ]}
-  answer={[0,2]}>
+  answer={[0, 2]}>
 
-**Correct: A, C** — AWS Lambda (function compute) and Amazon DynamoDB (NoSQL database) are both serverless services, with AWS handling provisioning and scaling of the underlying servers automatically. B EC2 and E Lightsail are user-managed virtual servers; D EBS is block storage attached to EC2, so none of these are serverless.
+**Correct: A, C**
+
+**AWS Lambda** runs the small program of each step without servers to manage. **AWS Step Functions** calls them in order and shows the current step of each booking.
+
+- **Amazon SQS**: It holds messages between components. It does not arrange the order of the three steps or show the progress of each booking.
+- **Amazon EC2**: The programs could run on it, but the team would have to manage the servers itself.
+- **Amazon SNS**: It sends a message to many subscribers at the same time. It does not control whether charging comes before ticketing.
+
+AWS documentation: [What is AWS Step Functions](https://docs.aws.amazon.com/step-functions/latest/dg/welcome.html)
 
 </Quiz>
 
 <Quiz
   qnum={56}
   total={65}
-  question="A company needs to archive rarely accessed regulatory compliance records for the long term, where retrieval can wait from minutes to hours, with the goal of the lowest possible storage cost. Which S3 storage class fits best?"
+  question="Construction drawings must be kept for seven years and are hardly ever opened. When the authorities ask for them, the construction company must have the files within six hours. Within this limit, the storage cost should be as low as possible. Which S3 storage class is the best fit?"
   options={[
-    'S3 Standard',
-    'S3 Glacier (archive class)',
-    'S3 Standard-IA',
-    'S3 Intelligent-Tiering frequent access tier',
+    'S3 Glacier Flexible Retrieval',
+    'S3 Glacier Deep Archive',
+    'S3 Standard-Infrequent Access',
+    'S3 Glacier Instant Retrieval',
   ]}
-  answer={1}>
+  answer={0}>
 
-**Correct: B** — The S3 Glacier archive class is designed for rarely accessed long-term archival that tolerates retrieval latency (minutes to hours), with the lowest storage cost, suitable for compliance records. A Standard is costly and suited to frequent access; C Standard-IA suits occasional access with instant retrieval; D the frequent access tier is also relatively costly.
+**Correct: A**
+
+A standard retrieval from **S3 Glacier Flexible Retrieval** takes about 3 to 5 hours, which meets the six-hour limit, and its storage cost is lower than that of the classes with immediate access.
+
+- **S3 Glacier Deep Archive**: Its storage cost is even lower, but a standard retrieval can take up to 12 hours, which misses the six-hour limit.
+- **S3 Standard-IA**: It suits files that are read now and then but must open immediately. Seven years of storage would cost far more.
+- **S3 Glacier Instant Retrieval**: It gives immediate access, but its storage cost is higher, and a six-hour limit does not need that speed.
+
+AWS documentation: [S3 Glacier storage classes](https://docs.aws.amazon.com/AmazonS3/latest/userguide/glacier-storage-classes.html), [Restoring an archived object](https://docs.aws.amazon.com/AmazonS3/latest/userguide/restoring-objects.html)
 
 </Quiz>
 
 <Quiz
   qnum={57}
   total={65}
-  question="A developer new to the cloud has written a web application and wants to simply upload the code and have AWS handle deployment details automatically, including capacity provisioning, load balancing, auto scaling, and health monitoring, while still being able to access the underlying resources when needed. Which service fits best?"
+  question="A website already runs on 20 EC2 instances, and all of these instances must stay in use. The team wants new versions of the program to be installed on them automatically in batches, while the website keeps serving visitors. Which service is the best fit?"
   options={[
-    'Manually install and configure all components on EC2 yourself',
     'AWS Elastic Beanstalk',
-    'AWS Lambda',
-    'Amazon S3 static website hosting',
+    'AWS CloudFormation',
+    'AWS CodeDeploy',
+    'AWS CodeBuild',
   ]}
-  answer={1}>
+  answer={2}>
 
-**Correct: B** — AWS Elastic Beanstalk lets you simply upload code and automatically handles provisioning, load balancing, auto scaling, and health monitoring, while still allowing access to underlying resources like EC2, making it ideal for newcomers who want quick deployment. A manual self-management contradicts the automatic requirement; C Lambda is a function, not a full web application deployment platform; D S3 only hosts static content.
+**Correct: C**
+
+**AWS CodeDeploy** automatically deploys new versions to existing EC2 instances and can do so in batches, while the other instances keep serving visitors.
+
+- **AWS Elastic Beanstalk**: It creates and manages its own set of instances and cannot take over the current 20.
+- **AWS CloudFormation**: It creates and updates AWS resources from templates. Here the instances already exist, and it is the program on them that has to be updated.
+- **AWS CodeBuild**: It compiles code and runs tests. It is not responsible for installing new versions on instances in batches.
+
+AWS documentation: [Working with deployment configurations in CodeDeploy](https://docs.aws.amazon.com/codedeploy/latest/userguide/deployment-configurations.html)
 
 </Quiz>
 
@@ -943,129 +1399,193 @@ This is the **second** CLF-C02 full mock exam (Exam B): 65 brand-new original qu
 <Quiz
   qnum={58}
   total={65}
-  question="A startup team has just created an AWS account and wants to try services under the free offerings during the first 12 months, while also worrying about accidentally overusing and getting charged. What should the team do to best meet these needs?"
+  question="A student chose the free plan when creating a new AWS account. In the fourth month the credits are used up, and the student has not upgraded to the paid plan. What happens next?"
   options={[
-    'Upgrade to the Enterprise Support plan so a TAM can monitor account usage end to end',
-    'Understand that the AWS Free Tier has three types (12-month trial, always free, and short-term trials) and pair it with AWS Budgets to alert when free usage is nearly consumed',
-    'Purchase a one-year Reserved Instance (RI) to lock in the lowest price',
-    'Use Spot Instances, because Spot is always free of charge',
+    'The same amount of credits is issued next month',
+    'Further usage is billed at On-Demand prices',
+    'The plan ends, and there are no charges',
+    'The plan continues until six months are over',
   ]}
-  answer={1}>
+  answer={2}>
 
-**Correct: B** — The Free Tier is the mechanism for new accounts to try services, split into three categories: 12-month trial, always-free, and short-term trials. To avoid overage charges, the most direct approach is pairing it with the AWS Budgets zero-spend or free-tier usage alert so you are notified before exceeding limits. A costs extra and is not built for overage prevention. C involves a usage commitment for a discount and is unrelated to free trials. D is wrong because Spot is still billed at a market rate, just cheaper, not free.
+**Correct: C**
+
+The **free plan** ends after six months or when the credits are used up, whichever comes first, and it does not cause charges. To keep using AWS, the student has to upgrade to the paid plan.
+
+- **New credits**: The credits are a one-time offer for new customers and are not issued again every month.
+- **On-Demand billing**: This is how the paid plan works. The free plan does not turn usage into a bill before the upgrade.
+- **Continuing for six months**: Six months is the maximum. When the credits run out earlier, the free plan ends earlier.
+
+AWS documentation: [Choosing an AWS Free Tier plan](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html)
 
 </Quiz>
 
 <Quiz
   qnum={59}
   total={65}
-  question="A company runs software that must meet regulatory requirements and must bind specific operating system licenses to a physical server (with visibility into physical sockets and cores), and wants to deploy it on AWS in a bring-your-own-license (BYOL) compliant way. Which EC2 billing or deployment option fits best?"
+  question="A bank requires that its EC2 instances do not share physical servers with other AWS customers. The bank has no software licenses that are tied to hardware, and it does not want to manage whole hosts itself. Which option is the best fit?"
   options={[
-    'Spot Instances',
-    'On-Demand Instances',
     'Dedicated Hosts',
-    'Savings Plans',
+    'Spot Instances',
+    'Reserved Instances',
+    'Dedicated Instances',
   ]}
-  answer={2}>
+  answer={3}>
 
-**Correct: C** — Dedicated Hosts provide an entire physical server and give you visibility into physical sockets and cores, which is exactly what satisfies needs like license-bound-to-physical-host, BYOL, and regulatory compliance. A can be reclaimed and exposes no physical host details. B is only a billing model and cannot satisfy physical-level license binding. D is a discount commitment mechanism, not a deployment isolation method.
+**Correct: D**
+
+**Dedicated Instances** run on hardware that is dedicated to a single AWS account. They do not share physical servers with other customers, and AWS still manages the hosts.
+
+- **Dedicated Hosts**: They also isolate the bank from other customers, but the bank would have to allocate and manage whole hosts itself. They suit software that is licensed per socket or core.
+- **Spot Instances**: This is a pricing model for spare capacity at a lower price. By default, the instances still share physical servers, and they can be interrupted.
+- **Reserved Instances**: This is a pricing model that gives a discount for a one-year or three-year commitment. By default, the instances still share physical servers with other customers.
+
+AWS documentation: [Dedicated Instances](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/dedicated-instance.html), [Dedicated Hosts](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/dedicated-hosts-overview.html)
 
 </Quiz>
 
 <Quiz
   qnum={60}
   total={65}
-  question="A finance staffer wants a detailed monthly usage and cost report, with the finest granularity down to hourly, per-resource, and per-tag cost data, and wants it automatically delivered to Amazon S3 so it can be analyzed deeply with Amazon Athena or QuickSight. Which tool fits best?"
+  question="A system of the finance department imports AWS cost details every day, down to the cost of each resource per hour. The company wants AWS to deliver these files to the company's own S3 bucket on a regular basis. Which tool is the best fit?"
   options={[
-    'AWS Cost and Usage Report (CUR)',
     'AWS Pricing Calculator',
-    'The default charts in Cost Explorer',
-    'AWS Budgets',
+    'AWS Cost and Usage Report',
+    'AWS Cost Anomaly Detection',
+    'AWS Cost Explorer',
   ]}
-  answer={0}>
+  answer={1}>
 
-**Correct: A** — The Cost and Usage Report (CUR) provides the most granular billing data, down to hourly, per-resource, and per-tag, and can be automatically delivered to S3 for further analysis with Athena, QuickSight, or Redshift, matching the deep finance-analysis need. B is for up-front estimates, not actual billing detail. C is good for visualizing trends but its granularity and raw-export capability fall short of CUR. D sets limits and alerts and does not produce detailed reports.
+**Correct: B**
+
+The **AWS Cost and Usage Report (CUR)** offers the most detailed cost data and is delivered regularly to a chosen S3 bucket. It is now set up and delivered through AWS Data Exports.
+
+- **AWS Pricing Calculator**: It estimates the cost of planned usage. It does not export the costs that actually occurred.
+- **AWS Cost Anomaly Detection**: It sends a notification when spending looks unusual. It does not provide files with details for each resource.
+- **AWS Cost Explorer**: It shows cost trends and breakdowns in charts. It does not deliver detailed files to an S3 bucket on a regular basis.
+
+AWS documentation: [What is AWS Data Exports](https://docs.aws.amazon.com/cur/latest/userguide/what-is-data-exports.html), [What are AWS Cost and Usage Reports](https://docs.aws.amazon.com/cur/latest/userguide/what-is-cur.html)
 
 </Quiz>
 
 <Quiz
   qnum={61}
   total={65}
-  question="A company needs 24x7 technical support when production issues occur, and wants typical production-environment issues to get a response within one hour, but has a limited budget and does not yet need a dedicated Technical Account Manager (TAM). Which AWS Support plan fits best?"
+  question="A test team uses AWS only for internal experiments and looks up technical questions in the official documentation. The team only wants to be able to contact AWS with questions about the bill, and does not want to add any fixed costs. Which support plan is the best fit?"
   options={[
-    'Basic Support plan',
-    'Developer Support plan',
-    'Business Support plan',
-    'Enterprise Support plan',
+    'AWS Basic Support',
+    'AWS Unified Operations',
+    'AWS Enterprise Support',
+    'AWS Business Support+',
   ]}
-  answer={2}>
+  answer={0}>
 
-**Correct: C** — The Business Support plan provides 24x7 phone, chat, and case support, with roughly one-hour response times for production system impaired situations, and does not include a dedicated TAM, which matches needing production support on a limited budget without a TAM yet. A has no technical case support. B is business hours only and offers a single contact, not 24x7. D is the most complete but includes a TAM and costs more, beyond this scenario.
+**Correct: A**
+
+Every AWS account includes **Basic Support** at no extra charge, with help for account and billing questions around the clock. This team does not need engineers for technical cases, so it is enough.
+
+- **Unified Operations**: It provides a dedicated team of experts for mission-critical systems, far beyond what internal experiments need.
+- **Enterprise Support**: It provides a designated Technical Account Manager and starts at USD 5,000 per month. It is meant for business-critical systems.
+- **Business Support+**: It provides round-the-clock technical support from engineers, starting at USD 29 per account per month. This team does not need it and does not want added fixed costs.
+
+AWS documentation: [AWS Support Plans](https://docs.aws.amazon.com/awssupport/latest/user/aws-support-plans.html)
 
 </Quiz>
 
 <Quiz
   qnum={62}
   total={65}
-  question="A user only needs a few basic Trusted Advisor checks (such as core security-related checks and service quota checks) but does not want to pay extra to upgrade the support plan. Without upgrading from the default, which statement is correct?"
+  question="A company's AWS account has no paid support plan. When the company opens AWS Trusted Advisor, for which of the following checks can it see the result?"
   options={[
-    'Without upgrading at all, you cannot use any Trusted Advisor checks',
-    'The Basic and Developer plans provide a core set of Trusted Advisor checks (including some security checks and service quotas), while the full set across all seven categories requires Business or higher',
-    'Only the Enterprise plan can use any Trusted Advisor checks',
-    'Trusted Advisor offers only cost-optimization checks, regardless of support plan level',
+    'Whether volumes have gone unused for a long time',
+    'Whether service usage is getting close to the quotas',
+    'Whether the CPU load of instances is permanently high',
+    'Whether load balancers have been idle for a long time',
   ]}
   answer={1}>
 
-**Correct: B** — On the Basic and Developer plans, Trusted Advisor provides a core set of checks (including some security checks and service quota or service limit checks). To get the full set covering cost optimization, performance, security, fault tolerance, service limits, and operational excellence, you need Business or Enterprise. A and C are wrong to say checks are entirely unavailable. D is wrong to claim only cost checks exist, since Trusted Advisor spans multiple categories.
+**Correct: B**
+
+An account without a paid plan can still use Trusted Advisor's **service quota checks**, plus some of the security and fault tolerance checks. The full set comes with Business Support+ and higher plans.
+
+- **Unused volumes**: This is also a cost optimization check, and its result is not visible without a paid plan.
+- **High CPU load**: This is a performance check. Its result is not visible without a paid plan.
+- **Idle load balancers**: This is a cost optimization check. Its result is not visible without a paid plan.
+
+AWS documentation: [AWS Trusted Advisor](https://docs.aws.amazon.com/awssupport/latest/user/trusted-advisor.html), [Trusted Advisor check reference](https://docs.aws.amazon.com/awssupport/latest/user/trusted-advisor-check-reference.html)
 
 </Quiz>
 
 <Quiz
   qnum={63}
   total={65}
-  question="An architect needs to choose a billing method for a stable, predictable, long-running workload, wanting flexibility to apply across instance families and across Regions while earning a large discount by committing to a consistent hourly spend (for example, 10 USD per hour). Which option fits best?"
+  question="A startup's website runs around the clock with steady usage. The company is certain that it will use the website for one more year, but may shut it down after that. Cash is short, so nothing can be paid in advance. Which way of buying Savings Plans is the best fit?"
   options={[
-    'On-Demand Instances',
-    'Spot Instances',
-    'Savings Plans',
-    'Dedicated Hosts',
+    'Three-year term, No Upfront',
+    'Three-year term, All Upfront',
+    'One-year term, All Upfront',
+    'One-year term, No Upfront',
   ]}
-  answer={2}>
+  answer={3}>
 
-**Correct: C** — Savings Plans let you commit to a consistent hourly spend over a term (for example, 10 USD per hour) in exchange for a large discount versus On-Demand, and Compute Savings Plans can even flex across instance families and Regions, matching the stable-yet-flexible need. A has no discount. B is cheap but reclaimable, unsuited to a stable long run. D is for physical isolation and licensing, not a discount commitment mechanism.
+**Correct: D**
+
+The term should match **the time for which usage is certain**, and the payment option should match the cash situation. A one-year term with No Upfront is paid monthly and is still cheaper than On-Demand prices.
+
+- **Three-year term, No Upfront**: The discount is higher and nothing is paid in advance, but the website may be shut down after one year, and the commitment would still have to be paid for two more years.
+- **Three-year term, All Upfront**: The discount is the highest, but all three years must be paid in advance, and the term exceeds the time for which the company is certain.
+- **One-year term, All Upfront**: The discount is slightly higher, but the whole year must be paid in advance, which the company cannot do now.
+
+AWS documentation: [What are Savings Plans](https://docs.aws.amazon.com/savingsplans/latest/userguide/what-is-savings-plans.html)
 
 </Quiz>
 
 <Quiz
   qnum={64}
   total={65}
-  question="An enterprise group has multiple departments, each owning its own AWS account. Management wants to manage all accounts centrally, control access centrally, and apply organization-level policies (such as service control policies, SCPs) without disrupting each department running independently. Which service is best as the foundation?"
+  question="Three subsidiaries each have their own AWS account and store large amounts of files in Amazon S3. The price per GB in Amazon S3 goes down as usage goes up. The group wants the price to be based on the combined usage of all three, but each subsidiary must keep using its own account. What should the group do?"
   options={[
-    'AWS Cost Explorer',
-    'AWS Organizations',
-    'AWS Trusted Advisor',
-    'AWS Pricing Calculator',
+    'Buy one-year Compute Savings Plans separately for each account',
+    'Add the same cost allocation tags to the buckets in all accounts',
+    'Move the files of the three companies to one AWS account',
+    'Add the three accounts to one organization in AWS Organizations',
   ]}
-  answer={1}>
+  answer={3}>
 
-**Correct: B** — AWS Organizations centrally manages multiple accounts, creates organizational units (OUs), applies service control policies (SCPs), and enables consolidated billing, while letting each department account keep running independently, which is the foundation for multi-account central governance. A only does cost visualization. C does best-practice checks and does not handle account governance. D is merely an up-front estimation tool.
+**Correct: D**
+
+With **consolidated billing** in AWS Organizations, the usage of all accounts is added up for tiered prices. The group reaches the lower price sooner, and the accounts stay separate.
+
+- **Compute Savings Plans**: Their discount applies to compute usage such as EC2, Fargate, and Lambda. It does not cover S3 storage.
+- **Cost allocation tags**: Tags sort costs in reports. They do not combine the usage of separate accounts for pricing.
+- **Moving to one account**: This would combine the usage, but the subsidiaries could no longer keep their files in their own accounts, which breaks the requirement.
+
+AWS documentation: [Consolidated billing for AWS Organizations](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/consolidated-billing.html)
 
 </Quiz>
 
 <Quiz
   qnum={65}
   total={65}
-  question="Regarding AWS billing tools and support plans, which TWO statements are correct? (Choose TWO)"
+  question="A manager wants to know which AWS services had the largest increase in spending over the past six months. In addition, a system planned for next quarter has not been built yet, and an estimate of its monthly cost is needed in advance. Which two tools should be used? (Choose TWO)"
   options={[
-    'AWS Pricing Calculator can estimate the projected monthly cost of an architecture before actual deployment, helping plan the budget in advance',
-    'AWS Budgets can set thresholds based on cost or usage and send alert notifications when nearing or exceeding a threshold',
-    'The Basic Support plan includes 24x7 technical case support with a one-hour response time',
-    'The Cost and Usage Report (CUR) can only show the real-time balance and cannot be exported to Amazon S3',
-    'Only the Enterprise Support plan can access any AWS Trusted Advisor checks',
+    'AWS Budgets',
+    'AWS Compute Optimizer',
+    'AWS Pricing Calculator',
+    'AWS Trusted Advisor',
+    'AWS Cost Explorer',
   ]}
-  answer={[0,1]}>
+  answer={[2, 4]}>
 
-**Correct: A, B** — A is correct, since Pricing Calculator is a pre-deployment estimation and planning tool. B is correct, since Budgets can set thresholds by cost or usage and alert when nearing or exceeding them. C is wrong, as Basic has no technical case support and certainly no one-hour response. D is wrong, since CUR provides the most granular billing detail and can be automatically delivered to S3 for analysis. E is wrong, since Basic and Developer already get a core set of Trusted Advisor checks, so it is not Enterprise only.
+**Correct: C, E**
+
+**AWS Cost Explorer** analyzes past costs in charts and can compare the months by service. **AWS Pricing Calculator** estimates costs from planned resources, even before the system exists.
+
+- **AWS Budgets**: It sends a notification when costs reach a set amount. It does not compare the past growth of services or estimate a system that does not exist yet.
+- **AWS Compute Optimizer**: It recommends better resource sizes based on usage history. It does not provide cost trends by service.
+- **AWS Trusted Advisor**: It checks the account against best practices and gives recommendations. It does not show cost trends or estimate a new system.
+
+AWS documentation: [Analyzing your costs and usage with AWS Cost Explorer](https://docs.aws.amazon.com/cost-management/latest/userguide/ce-what-is.html)
 
 </Quiz>
 
