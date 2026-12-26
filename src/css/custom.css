@@ -36,8 +36,9 @@
   position: relative;
 }
 .term-gloss .term-tip {
+  display: none; /* 沒打開時不佔位置，頁面才不會被撐寬 */
   position: absolute;
-  left: 0;
+  left: 0; /* 打開後由 Term 元件算出不會超出畫面的位置 */
   top: 150%;
   width: min(300px, 78vw);
   background: #1e1e1e;
@@ -49,19 +50,29 @@
   line-height: 1.6;
   z-index: 100;
   box-shadow: 0 6px 22px rgba(0, 0, 0, 0.28);
-  opacity: 0;
-  visibility: hidden;
-  transition: opacity 0.15s;
+  animation: term-tip-in 0.15s;
   pointer-events: none;
   white-space: normal;
+}
+@keyframes term-tip-in {
+  from {
+    opacity: 0;
+  }
+}
+/* 表格會裁掉超出範圍的內容，所以表格裡的解釋框改用整頁當基準 */
+table .term-gloss {
+  position: static;
+}
+table .term-gloss .term-tip {
+  left: auto;
+  top: auto;
 }
 .term-gloss .term-tip strong {
   color: #ffce80;
 }
 .term-gloss:hover .term-tip,
 .term-gloss.open .term-tip {
-  opacity: 1;
-  visibility: visible;
+  display: block;
 }
 
 /* ---------- 閃卡 <Flashcards> / <Flashcard> ---------- */
