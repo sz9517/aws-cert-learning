@@ -94,9 +94,48 @@ exports.handler = async (event) => {
 
 :::tip[💡 Exam focus: how to mitigate cold starts]
 - **Provisioned Concurrency**: pre-initializes and keeps a set number of execution environments on standby, so invocations land warm. This is the common answer for low-latency, predictable traffic, such as user-facing APIs.
+- **SnapStart**: takes a snapshot when you publish a version and restores it on a cold start. It fits **Java, Python, and .NET** functions with slow initialization; see the next section.
 - **Move heavy work outside the handler**: open connections, build SDK clients, and read config once during Init.
 - **Pick the right runtime and slim the deployment package**: smaller package and fewer dependencies mean faster Init.
 - Note: Reserved Concurrency does not reduce cold starts; it only reserves a quota. What keeps environments warm is Provisioned Concurrency. Do not confuse the two.
+:::
+
+### SnapStart: Take a Snapshot First, Restore It on a Cold Start
+
+<Term en="SnapStart" desc="Lambda finishes initialization when you publish a version and saves a snapshot, then restores it on a cold start to shorten the wait.">SnapStart</Term> is another way to shorten cold starts. In the chef analogy: once the pan is hot and the ingredients are laid out, the state of the whole kitchen is **saved as a snapshot**. When another kitchen has to open, it starts from that state instead of heating the pan again.
+
+1. **When you publish a version**: Lambda runs Init and saves the memory and disk contents of the execution environment as a snapshot.
+2. **On a cold start**: Lambda restores the snapshot instead of running Init again. For a function that takes several seconds to initialize, this often brings the wait below one second.
+
+```bash
+# 1) Turn SnapStart on and wait for the update to finish
+aws lambda update-function-configuration \
+  --function-name my-java-function \
+  --snap-start ApplyOn=PublishedVersions
+aws lambda wait function-updated-v2 --function-name my-java-function
+
+# 2) Publish a version; only now is the snapshot created
+#    (you can invoke the version once its state is Active)
+aws lambda publish-version --function-name my-java-function
+```
+
+Compared with Provisioned Concurrency:
+
+| | SnapStart | Provisioned Concurrency |
+| --- | --- | --- |
+| **How it works** | Restores a snapshot on a cold start | Keeps N environments on standby all the time |
+| **Effect** | Cold starts still happen, but are much shorter | No cold start within the configured number |
+| **Support** | Java 11, Python 3.12, .NET 8, and later | Every runtime |
+| **Cost** | Java managed runtimes: no extra charge<br/>Python and .NET: you pay to cache and restore snapshots | Billed for as long as it is on standby |
+| **Good for** | Slow initialization with heavy or unpredictable traffic, when a short cold start is acceptable | Strict latency requirements and predictable traffic |
+
+:::warning[🚑 Limits to know before you use SnapStart]
+- **It works only for published versions**, not for `$LATEST`. Callers must point to a version, or to an alias of that version.
+- **It cannot be combined with Provisioned Concurrency**, and it does not support mounting **EFS** or setting `/tmp` above 512 MB.
+- **The Node.js and Ruby managed runtimes are not supported.**
+- **Create unique values inside the handler**: one snapshot is restored into many environments, so a random number or ID created outside the handler is the same in all of them.
+- **Be ready to renew connections and temporary credentials**: a database connection or temporary credentials saved in the snapshot may no longer be valid after a restore. Check them before use, and renew them if needed.
+- **Work to do after a restore can go into a runtime hook**: in Java, `afterRestore()` runs after the restore and before the handler, so it suits reconnecting or creating new random values; `beforeCheckpoint()` runs before the snapshot is taken.
 :::
 
 ## Core 3: memory, CPU, timeout, environment variables, /tmp, deployment limits, Layers
@@ -288,6 +327,7 @@ Lambda has a monthly free tier (1 million requests plus 400,000 GB-seconds), so 
 - [Lambda function versions and aliases](https://docs.aws.amazon.com/lambda/latest/dg/configuration-versions.html)
 - [Lambda concurrency (Reserved / Provisioned)](https://docs.aws.amazon.com/lambda/latest/dg/lambda-concurrency.html)
 - [Lambda execution environment lifecycle and cold start](https://docs.aws.amazon.com/lambda/latest/dg/lambda-runtime-environment.html)
+- [Improving startup performance with Lambda SnapStart](https://docs.aws.amazon.com/lambda/latest/dg/snapstart.html)
 - [Lambda error handling and automatic retries](https://docs.aws.amazon.com/lambda/latest/dg/invocation-retries.html)
 
 </Refs>

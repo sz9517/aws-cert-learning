@@ -25,7 +25,10 @@ This site is designed for people who have **never touched AWS, or even the cloud
 ## Start here
 
 - New here? 👉 [Why do you need AWS?](./intro/why-aws.md)
-- Learn about the exam 👉 [SAA Exam Info & Study Plan](./saa/exam-info.md)
+- Learn about the exams 👉 pick the one you want to take:
+  - [CLF Exam Info & Study Map](./clf/clf-exam-info.md): the entry level, no coding needed
+  - [SAA Exam Info & Study Plan](./saa/exam-info.md): the architect path
+  - [DVA Exam Info & Study Plan](./dva/dva-exam-info.md): the developer path
 - Begin the first topic 👉 [Domain 1: IAM — Identity and Access Management](./saa/domain-1/iam.md)
 
 :::info[About the content]

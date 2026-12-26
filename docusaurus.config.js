@@ -114,7 +114,9 @@ const config = {
             title: '學習',
             items: [
               {label: '為什麼需要用 AWS？', to: '/intro/why-aws'},
+              {label: 'CLF 考試資訊', to: '/clf/clf-exam-info'},
               {label: 'SAA 考試資訊', to: '/saa/exam-info'},
+              {label: 'DVA 考試資訊', to: '/dva/dva-exam-info'},
               {label: '名詞與服務對照表', to: '/glossary'},
             ],
           },

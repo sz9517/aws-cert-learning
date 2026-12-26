@@ -11,9 +11,17 @@
     "message": "Why AWS?",
     "description": "The label of footer link with label=為什麼需要用 AWS？ linking to /intro/why-aws"
   },
+  "link.item.label.CLF 考試資訊": {
+    "message": "CLF Exam Info",
+    "description": "The label of footer link with label=CLF 考試資訊 linking to /clf/clf-exam-info"
+  },
   "link.item.label.SAA 考試資訊": {
     "message": "SAA Exam Info",
     "description": "The label of footer link with label=SAA 考試資訊 linking to /saa/exam-info"
+  },
+  "link.item.label.DVA 考試資訊": {
+    "message": "DVA Exam Info",
+    "description": "The label of footer link with label=DVA 考試資訊 linking to /dva/dva-exam-info"
   },
   "link.item.label.名詞與服務對照表": {
     "message": "Glossary & Services",

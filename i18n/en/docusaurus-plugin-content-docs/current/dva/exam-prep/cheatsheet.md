@@ -68,6 +68,26 @@ Seeing `ProvisionedThroughputExceededException` or throttling means a hot partit
 | "**large file upload**, must resume on flaky network, over 100 MB" | **Multipart Upload** | Parallel part uploads, individual retries; over 5 GB **must** use multipart |
 | "clean up half-finished parts to save money" | **Lifecycle rule** aborting incomplete multipart uploads | Leftover parts keep billing |
 
+### AI services and AI-assisted development (new in C03)
+
+| Keyword in the stem | Pick | Why |
+| --- | --- | --- |
+| "let an **application** call a generative AI model" | **Amazon Bedrock** | Use models through an API, with no servers to run |
+| "run and control **AI agents that take actions**" | **Bedrock AgentCore** | Gives agents a runtime, a tool gateway, identity, and policy |
+| "help **developers** write, review, refactor, and test code" | **Kiro** | Writes a spec first, then the code; project rules go into **steering files**, and **hooks** run fixed actions automatically |
+| "use AI to find the likely root cause in a **running system**" | **CloudWatch investigations** | Compares metrics, logs, and deployments and lists possible causes for a person to judge |
+| "analyze data and view **dashboards**" | **Amazon Quick** | Quick Sight is part of it |
+
+How to choose the Bedrock API:
+
+- **`Converse`**: chat, summaries, classification; **consider it first**. All models that support it use the same format, so switching models barely changes your code.
+- **`InvokeModel`**: generating images or embeddings, or when you need a model-specific format.
+- **Streaming versions** (`ConverseStream`, `InvokeModelWithResponseStream`): text arrives while it is being generated, which suits a chat screen.
+
+:::tip[💡 When a Bedrock call fails]
+**`AccessDeniedException`**: the execution role is missing `bedrock:InvokeModel` (`Converse` checks the same action). **`ThrottlingException`**: retry with exponential backoff. **A timeout while waiting for the model**: the default Lambda timeout is only **3 seconds**, so raise it, and make longer work asynchronous.
+:::
+
 ## D2: Security (26%)
 
 The core is always: **use roles, not long-term keys**, and **know who is who** (authentication vs authorization).
@@ -101,6 +121,23 @@ When you see "encrypt a large object directly with KMS", be alert: the `Encrypt`
 | "**sign** an API request, block tampering" | **SigV4** (the SDK does it automatically; you only sign manually for raw calls) |
 | "give an external **time-limited** S3 access link" | **Presigned URL** |
 | "get **temporary credentials** cross-account / cross-role" | **STS** (`AssumeRole`, returns a set of expiring temporary keys) |
+
+### AI service security (new in C03)
+
+| Keyword | Answer |
+| --- | --- |
+| "only **approved models** may be used" | `Resource` in the **IAM policy**; an **SCP** if the whole organization must comply |
+| "model calls must use a **private connection**" | An **interface endpoint** for `bedrock-runtime`, not a gateway endpoint |
+| "filter model **inputs and outputs**": harmful content, denied topics, prompt injection | **Bedrock Guardrails** |
+| "keep the conversation, **mask only personal data**" | **`ANONYMIZE`** in Guardrails; use **`BLOCK`** to stop the whole text |
+| "the model is outside Bedrock, but its content must be checked" | **`ApplyGuardrail`** |
+| "limit **which tools** an agent can use, or the amount" | **AgentCore Policy** |
+| "**someone must approve** before payment" | A **Step Functions** task token (never give it to the agent) |
+| "mask personal data in **logs**" | A CloudWatch Logs **data protection policy**, set before you turn on model invocation logging |
+
+:::warning[🚑 The most common trap]
+A rule written in the **system prompt** is not access control, because prompt injection may get around it. Restrict models with **IAM** and tools with **AgentCore Policy**.
+:::
 
 ## D3: Testing and Deployment (22%)
 
@@ -245,6 +282,11 @@ Need to **filter/search traces** means **Annotation**; just **extra debug info**
 | messages may be delivered more than once | **design for idempotency** |
 | keep failed messages, do not lose them | **DLQ** |
 | DynamoDB hot reads needing microsecond latency | **DAX** |
+| an application has to call a generative AI model | **Amazon Bedrock** |
+| filter model inputs and outputs, mask personal data | **Bedrock Guardrails** |
+| limit which tools an AI agent can use | **AgentCore Policy** |
+| use AI to write, review, and test code | **Kiro** |
+| use AI to find the likely root cause in a running system | **CloudWatch investigations** |
 
 :::tip[Exam tips]
 - **Read the final question first** (what it asks you to pick, whether it is multiple-answer), then go back to the stem, so the scenario does not mislead you.

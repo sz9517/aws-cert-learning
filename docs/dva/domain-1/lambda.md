@@ -94,9 +94,48 @@ exports.handler = async (event) => {
 
 :::tip[💡 考試重點：怎麼緩解冷啟動]
 - **Provisioned Concurrency（預置併發）**：預先初始化並保持指定數量的執行環境「隨時待命」，呼叫進來直接是熱的——**要求低延遲、可預測流量**（如面向使用者的 API）時最常考這招。
+- **SnapStart**：發布版本時先拍好快照，冷啟動時直接還原。初始化很慢的 **Java、Python、.NET** 函式可以用，細節見下一段。
 - **把重物搬到 handler 外層**：連線、SDK client、設定只在 Init 建立一次。
 - **選對執行階段與減肥部署套件**：套件越小、相依越少，Init 越快。
 - 注意：**Reserved Concurrency 不會**減少冷啟動，它只是「保留配額」；真正讓環境保持溫熱的是 **Provisioned Concurrency**。別混淆這兩個。
+:::
+
+### SnapStart：先拍好快照，冷啟動直接還原
+
+<Term en="SnapStart" desc="Lambda 在發布版本時先完成初始化並存成快照，冷啟動時從快照還原，縮短等待時間。">SnapStart</Term> 是縮短冷啟動的另一個方法。接著用廚師的比喻：廚師熱好鍋、擺好食材之後，把整個廚房的狀態**存成一份快照**。之後要加開廚房時，直接從這個狀態開始，不用重新熱鍋。
+
+1. **發布版本時**：Lambda 先跑完 Init，把執行環境的記憶體與磁碟內容存成快照。
+2. **冷啟動時**：從快照還原，不必重跑 Init。初始化要好幾秒的函式，常能縮短到一秒以內。
+
+```bash
+# 1) 開啟 SnapStart，等設定更新完成
+aws lambda update-function-configuration \
+  --function-name my-java-function \
+  --snap-start ApplyOn=PublishedVersions
+aws lambda wait function-updated-v2 --function-name my-java-function
+
+# 2) 發布版本，這時候才會建立快照
+#    （等狀態變成 Active 才能呼叫）
+aws lambda publish-version --function-name my-java-function
+```
+
+和 Provisioned Concurrency 比一比：
+
+| | SnapStart | Provisioned Concurrency |
+| --- | --- | --- |
+| **做法** | 冷啟動時從快照還原 | 一直保持 N 個環境待命 |
+| **效果** | 還是有冷啟動，但短很多 | 在設定的數量內沒有冷啟動 |
+| **支援** | Java 11、Python 3.12、.NET 8 以上 | 所有執行階段 |
+| **費用** | Java 的受管執行階段：不另外收費<br/>Python 與 .NET：快照的快取與還原要收費 | 待命期間持續計費 |
+| **適合** | 初始化很慢、呼叫量大或難預測，<br/>而且能接受短暫的冷啟動 | 延遲要求嚴格、流量可預測 |
+
+:::warning[🚑 使用 SnapStart 前要知道的限制]
+- **只對已發布的版本有效**，對 `$LATEST` 沒有作用。呼叫端要指向版本，或指向該版本的別名。
+- **不能和 Provisioned Concurrency 一起用**，也不支援掛載 **EFS**，或把 `/tmp` 設成超過 512 MB。
+- **不支援 Node.js 與 Ruby** 的受管執行階段。
+- **唯一值要在 handler 裡產生**：同一份快照會還原成很多個環境，在 handler 外層產生的亂數或 ID，每個環境都會一樣。
+- **連線與臨時憑證要能更新**：存在快照裡的資料庫連線、臨時憑證，還原後可能已經失效。使用前先確認，失效就重新取得。
+- **還原後要做的事，可以寫成執行期掛鉤（runtime hook）**：Java 的 `afterRestore()` 會在還原之後、handler 執行之前先跑，適合重新連線或重新產生亂數；`beforeCheckpoint()` 則在拍快照之前跑。
 :::
 
 ## 核心三：記憶體、CPU、逾時、環境變數、/tmp、部署限制、Layers
@@ -288,6 +327,7 @@ aws lambda add-permission \
 - [Lambda 函式版本與別名](https://docs.aws.amazon.com/lambda/latest/dg/configuration-versions.html)
 - [Lambda 併發（Reserved / Provisioned Concurrency）](https://docs.aws.amazon.com/lambda/latest/dg/lambda-concurrency.html)
 - [Lambda 執行環境生命週期與冷啟動](https://docs.aws.amazon.com/lambda/latest/dg/lambda-runtime-environment.html)
+- [用 Lambda SnapStart 縮短啟動時間](https://docs.aws.amazon.com/lambda/latest/dg/snapstart.html)
 - [Lambda 錯誤處理與自動重試](https://docs.aws.amazon.com/lambda/latest/dg/invocation-retries.html)
 
 </Refs>
