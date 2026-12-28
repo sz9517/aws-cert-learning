@@ -7,6 +7,8 @@ title: Domain 3 Quiz
 
 Pick your answer first, then click **Show answer & explanation**. This page mirrors the DVA-C03 exam style: **scenario-based stems from a developer deployment point of view**, testing the development details and trade-offs of **testing and deployment** — CI/CD (CodePipeline stages, the CodeBuild buildspec, the CodeDeploy appspec, build permissions, where to put secrets), IaC (CloudFormation change sets and DeletionPolicy, stack updates, when to use SAM vs CDK), deployment strategies (how to choose blue/green, canary, rolling, in-place, Lambda alias weighting, fast rollback), containers (ECR image tags, task definitions, Fargate vs EC2, task role vs execution role), and testing (unit vs integration, mocks, AI-assisted testing still needs human verification). Options are all plausible AWS approaches (distractors are never obviously wrong), and some questions use **qualifiers** like "MOST aligned with best practice / MOST secure / BEST for fast rollback" to force comparison. Includes both **single-answer** and **multiple-response (Choose TWO)** questions. These are **original** content (not real exam questions).
 
+<QuizProgress />
+
 <Quiz
   qnum={1}
   total={20}

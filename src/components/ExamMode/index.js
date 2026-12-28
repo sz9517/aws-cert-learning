@@ -1,5 +1,9 @@
-import React, {useState, useEffect, useRef, useCallback, useMemo} from 'react';
+import React, {useState, useContext, useEffect, useRef, useCallback, useMemo} from 'react';
+import Link from '@docusaurus/Link';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
+import ConfirmButton from '../ConfirmButton';
+import ReviewContext from '../WrongBook/context';
+import {clearPage, getPage, saveExam, submitExam, usePageId} from '../Quiz/progress';
 import ExamContext from './context';
 
 /**
@@ -21,6 +25,7 @@ import ExamContext from './context';
  * - pass：及格的答對百分比（如 72 代表 72%）。
  * - domains：各領域名稱與題號區間（用 qnum 對應），用來算各領域答對率；可省略。
  * 介面文字依網站語系自動中／英。沒被包的 <Quiz> 行為完全不變。
+ * 作答和剩餘時間會存在使用者的瀏覽器，關掉頁面後可以接著做，離開的時間不計時。
  */
 function fmt(sec) {
   const m = Math.floor(sec / 60);
@@ -35,7 +40,9 @@ export default function ExamMode({time = 130, pass = 72, domains = [], children}
   const [started, setStarted] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [reviewWrongOnly, setReviewWrongOnly] = useState(false);
-  const [attempt, setAttempt] = useState(0);
+  const [canResume, setCanResume] = useState(false); // 上次做到一半
+  const review = useContext(ReviewContext); // 被錯題本載入時才有值
+  const page = usePageId();
   const [timeLeft, setTimeLeft] = useState(time * 60);
   const [, tick] = useState(0); // 逼 ExamMode 重算「已作答」計數
 
@@ -47,13 +54,28 @@ export default function ExamMode({time = 130, pass = 72, domains = [], children}
     tick((x) => x + 1);
   }, []);
 
+  // 打開頁面時，接續上次的進度；已經交卷的話，直接顯示上次的成績
+  useEffect(() => {
+    if (review) return;
+    const {exam} = getPage(page);
+    if (!exam) return;
+    if (exam.submitted) {
+      setSubmitted(true);
+    } else {
+      setTimeLeft(exam.left);
+      setCanResume(true);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const doSubmit = useCallback(() => {
+    submitExam(page, dataRef.current);
     setSubmitted(true);
     setStarted(false);
     if (typeof window !== 'undefined') {
       window.scrollTo({top: 0, behavior: 'smooth'});
     }
-  }, []);
+  }, [page]);
 
   // 倒數計時
   useEffect(() => {
@@ -64,6 +86,11 @@ export default function ExamMode({time = 130, pass = 72, domains = [], children}
     return () => clearInterval(id);
   }, [started, submitted]);
 
+  // 每一秒記下剩餘時間，下次才能接著做
+  useEffect(() => {
+    if (started && !submitted) saveExam(page, {left: timeLeft, submitted: false});
+  }, [page, started, submitted, timeLeft]);
+
   // 時間到自動交卷
   useEffect(() => {
     if (started && !submitted && timeLeft === 0) doSubmit();
@@ -72,16 +99,16 @@ export default function ExamMode({time = 130, pass = 72, domains = [], children}
   const start = () => {
     setStarted(true);
     setSubmitted(false);
-    setTimeLeft(time * 60);
+    if (!canResume) setTimeLeft(time * 60);
   };
 
   const reset = () => {
-    dataRef.current = {};
     setSubmitted(false);
     setStarted(false);
+    setCanResume(false);
     setReviewWrongOnly(false);
     setTimeLeft(time * 60);
-    setAttempt((a) => a + 1); // 讓每個 Quiz 清掉已選答案
+    clearPage(page); // 清掉紀錄，每個 Quiz 也會變回空白
     if (typeof window !== 'undefined') window.scrollTo({top: 0, behavior: 'smooth'});
   };
 
@@ -90,8 +117,8 @@ export default function ExamMode({time = 130, pass = 72, domains = [], children}
   const totalQ = entries.length;
 
   const ctx = useMemo(
-    () => ({inExam: true, submitted, reviewWrongOnly, attempt, report}),
-    [submitted, reviewWrongOnly, attempt, report],
+    () => ({inExam: true, submitted, reviewWrongOnly, report}),
+    [submitted, reviewWrongOnly, report],
   );
 
   // 計分（交卷後才算）
@@ -116,6 +143,9 @@ export default function ExamMode({time = 130, pass = 72, domains = [], children}
   }
   const passed = scorePct >= pass;
 
+  // 在錯題本裡只借用題目，不需要計時和計分
+  if (review) return children;
+
   return (
     <ExamContext.Provider value={ctx}>
       {!started && !submitted && (
@@ -123,14 +153,35 @@ export default function ExamMode({time = 130, pass = 72, domains = [], children}
           <div className="exam-start-title">
             {en ? 'Mock Exam Mode' : '模擬考模式'}
           </div>
-          <p className="exam-start-desc">
-            {en
-              ? `${time} minutes · submit once at the end · get your score and per-domain breakdown. The timer starts when you click Start.`
-              : `限時 ${time} 分鐘、全部做完一次交卷，交卷後顯示分數與各領域答對率。按「開始」才開始計時。`}
-          </p>
-          <button className="exam-btn exam-btn-primary" onClick={start}>
-            {en ? `▶ Start (${time} min)` : `▶ 開始作答（${time} 分鐘）`}
-          </button>
+          {canResume ? (
+            <>
+              <p className="exam-start-desc">
+                {en
+                  ? `Last time you answered ${answeredCount} of ${totalQ} questions, with ${fmt(timeLeft)} left. The timer continues when you click Continue.`
+                  : `上次做到 ${answeredCount} / ${totalQ} 題，還剩 ${fmt(timeLeft)}。按「繼續作答」才會接著計時。`}
+              </p>
+              <button className="exam-btn exam-btn-primary" onClick={start}>
+                {en ? '▶ Continue' : '▶ 繼續作答'}
+              </button>{' '}
+              <ConfirmButton
+                className="exam-btn"
+                label={en ? 'Start over' : '從頭開始'}
+                question={en ? 'Clear your answers and start over?' : '要清掉作答，從頭開始嗎？'}
+                onConfirm={reset}
+              />
+            </>
+          ) : (
+            <>
+              <p className="exam-start-desc">
+                {en
+                  ? `${time} minutes · submit once at the end · get your score and per-domain breakdown. The timer starts when you click Start.`
+                  : `限時 ${time} 分鐘、全部做完一次交卷，交卷後顯示分數與各領域答對率。按「開始」才開始計時。`}
+              </p>
+              <button className="exam-btn exam-btn-primary" onClick={start}>
+                {en ? `▶ Start (${time} min)` : `▶ 開始作答（${time} 分鐘）`}
+              </button>
+            </>
+          )}
         </div>
       )}
 
@@ -206,6 +257,9 @@ export default function ExamMode({time = 130, pass = 72, domains = [], children}
             <button className="exam-btn" onClick={reset}>
               {en ? 'Retake' : '重新作答'}
             </button>
+            <Link to="/wrong-answers">
+              {en ? 'Practise wrong answers' : '到錯題本重做'}
+            </Link>
           </div>
         </div>
       )}

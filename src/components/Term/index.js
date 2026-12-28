@@ -32,15 +32,20 @@ export default function Term({children, en, desc}) {
     box.style.top = `${word.bottom + GAP - origin.top}px`;
   };
 
-  // 打開時，畫面轉向或表格左右捲動，解釋框要跟著名詞走。
+  // 打開時，畫面轉向或表格左右捲動，解釋框要跟著名詞走；點別的地方就關掉。
   useLayoutEffect(() => {
     if (!open) return undefined;
     place();
+    const closeOutside = (e) => {
+      if (!term.current.contains(e.target)) setOpen(false);
+    };
     window.addEventListener('resize', place);
     window.addEventListener('scroll', place, true);
+    document.addEventListener('pointerup', closeOutside);
     return () => {
       window.removeEventListener('resize', place);
       window.removeEventListener('scroll', place, true);
+      document.removeEventListener('pointerup', closeOutside);
     };
   }, [open]);
 

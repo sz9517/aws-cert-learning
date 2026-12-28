@@ -133,9 +133,18 @@ AWS 有一整組安全服務，CLF 不會考你怎麼設定，但會考**哪個�
 | **Inspector** | 自動掃描 EC2、容器等的安全漏洞與弱點 |
 | **Security Hub** | 把各種安全檢查結果集中到一個儀表板，一眼看懂整體安全狀態 |
 | **Macie** | 用機器學習自動找出 S3 裡的敏感資料（如個資、信用卡號）並示警 |
+| **Detective** | 收到警示之後，用圖表追查相關的使用者、IP 與資源，找出事件從哪裡開始 |
+| **Firewall Manager** | 在多個帳號之間，統一套用 WAF、Shield 等防護規則 |
+| **ACM**（AWS Certificate Manager） | 申請與管理 HTTPS 需要的 SSL／TLS 憑證 |
+| **CloudHSM** | 用你專屬的硬體設備保管加密金鑰，不和其他客戶共用 |
+| **Cognito** | 替你的網站或 App 處理會員註冊與登入 |
+| **Directory Service** | 在 AWS 上使用 Microsoft Active Directory（公司的帳號目錄） |
+| **RAM**（Resource Access Manager） | 把資源安全地分享給其他 AWS 帳號，不用每個帳號各建一份 |
 
 :::note[小技巧：用關鍵字對應]
 看到「**擋攻擊**」想 WAF／Shield；看到「**找威脅、找漏洞**」想 GuardDuty／Inspector；看到「**集中總覽**」想 Security Hub；看到「**S3 裡的敏感個資**」想 Macie。
+
+看到「**追查事件從哪裡開始**」想 Detective；看到「**多個帳號套用同一組規則**」想 Firewall Manager；看到「**HTTPS 憑證**」想 ACM；看到「**金鑰要放在專屬硬體**」想 CloudHSM（一般情況用 KMS 就好）；看到「**App 的會員登入**」想 Cognito。
 :::
 
 :::info[🤔 為什麼要分這麼多個服務？一個不就好了嗎？]

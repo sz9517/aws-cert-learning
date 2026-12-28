@@ -7,6 +7,8 @@ title: Domain 1 Quiz
 
 Pick your answer first, then click **Show answer & explanation**. This page mirrors the DVA-C03 exam style: **scenario-based stems from a developer point of view**, testing **development details and trade-offs** (concurrency, version aliases, retries, cold starts, integration choices, index design, consistency, event-driven flows) rather than the pure architecture selection of SAA. Options are all plausible AWS approaches (distractors are never obviously wrong), and some questions use **qualifiers** like "with the LEAST code change / MOST aligned with best practice / MOST cost-effectively" to force comparison. Includes both **single-answer** and **multiple-response (Choose TWO)** questions. These are **original** content (not real exam questions).
 
+<QuizProgress />
+
 <Quiz
   qnum={1}
   total={20}

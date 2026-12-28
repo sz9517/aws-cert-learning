@@ -7,6 +7,8 @@ title: Domain 2 Quiz
 
 Pick your answer first, then click **Show answer & explanation**. This page mirrors the DVA-C03 exam style: **scenario-based stems from a developer security point of view**, testing the development details and trade-offs of **identity and access, encryption and secrets, signing and temporary credentials** (IAM roles and instance profiles, AssumeRole and trust-policy direction, least privilege, Cognito User Pool vs Identity Pool, JWT tokens, KMS envelope encryption and GenerateDataKey, Secrets Manager rotation vs Parameter Store, SigV4 and presigned URLs). Options are all plausible AWS approaches (distractors are never obviously wrong), and some questions use **qualifiers** like "MOST aligned with least privilege / MOST aligned with best practice / MOST secure" to force comparison. Includes both **single-answer** and **multiple-response (Choose TWO)** questions. These are **original** content (not real exam questions).
 
+<QuizProgress />
+
 <Quiz
   qnum={1}
   total={20}

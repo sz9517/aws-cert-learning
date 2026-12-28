@@ -206,6 +206,35 @@ title: VPC 虛擬私有雲
 ```
 
 - `answer` 是正解的**索引**，從 0 開始：A=0、B=1、**C=2**、D=3。
+- 同一頁的 `qnum` **不能重複**。作答進度是用「哪一頁＋第幾題」記錄的，重複的話兩題會共用一筆紀錄。
+
+### 練習題的進度列（完成幾題、清除作答、錯題本）
+
+放在練習題頁面的第一題前面，不用填任何東西：
+
+```markdown
+<QuizProgress />
+```
+
+模擬考頁面不用放，`<ExamMode>` 會自己記住作答和剩餘時間。
+
+### 新增一整頁練習題時，也要加到錯題本
+
+錯題本只會去清單上的頁面找題目。新增練習題或模擬考頁面後，在這兩個檔案的 `SOURCES` 各加一行：
+
+- 中文：`src/pages/wrong-answers.mdx`
+- 英文：`i18n/en/docusaurus-plugin-content-pages/wrong-answers.mdx`
+
+```js
+{id: 'saa/domain-1/quiz', title: 'SAA Domain 1 練習題', load: () => import('@site/docs/saa/domain-1/quiz.md')},
+```
+
+- `id` 是頁面路徑，去掉 `docs/` 和 `.md`。
+- 英文版的 `import` 路徑要換成英文檔案的位置，可以照同一頁其他行的寫法。
+
+### 大量改寫題目之後
+
+讀者的作答紀錄存在自己的瀏覽器裡。如果你**調換題目順序或大量改寫**，請打開 `src/components/Quiz/progress.js`，把 `KEY` 最後的 `v1` 改成 `v2`。舊紀錄會失效，才不會對到不同的題目。只改幾個字不用動。
 
 ### 官方資料與延伸閱讀（每篇文末放一個）
 

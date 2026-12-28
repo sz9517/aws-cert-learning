@@ -6,12 +6,14 @@ import Quiz from '@site/src/components/Quiz';
 import {Flashcard, Flashcards} from '@site/src/components/Flashcard';
 import {Analogy, Scenario, Cost, Vocab, Refs} from '@site/src/components/Boxes';
 import ExamMode from '@site/src/components/ExamMode';
+import QuizProgress from '@site/src/components/QuizProgress';
 
 export default {
   ...MDXComponents,
   Term,
   Quiz,
   ExamMode,
+  QuizProgress,
   Flashcard,
   Flashcards,
   Analogy,

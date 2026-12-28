@@ -80,7 +80,7 @@ const config = {
   themeConfig:
     /** @type {import('@docusaurus/preset-classic').ThemeConfig} */
     ({
-      image: 'img/docusaurus-social-card.jpg',
+      image: 'img/social-card.png', // 把連結貼到 LINE、臉書時顯示的預覽圖
       colorMode: {
         respectPrefersColorScheme: true,
       },
@@ -95,6 +95,11 @@ const config = {
             to: '/roadmap',
             position: 'left',
             label: '學習路線圖',
+          },
+          {
+            to: '/wrong-answers',
+            position: 'left',
+            label: '錯題本',
           },
           {
             type: 'localeDropdown',

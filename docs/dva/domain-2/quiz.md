@@ -7,6 +7,8 @@ title: Domain 2 練習題
 
 先自己點選答案，再按「**顯示答案與解析**」。本頁對齊 DVA-C03 官方題型：**情境式題幹、開發者的安全視角**，考的是**身分與存取、加密與機密管理、簽署與臨時憑證**這些開發細節與取捨（IAM 角色與 instance profile、AssumeRole 與信任政策方向、最小權限、Cognito User Pool 與 Identity Pool、JWT 權杖、KMS 信封加密與 GenerateDataKey、Secrets Manager 自動輪替與 Parameter Store、SigV4 與 presigned URL）。選項皆為合理的 AWS 做法（誘答選項不會明顯錯誤），部分題用「**最符合最小權限／最符合最佳實務／最安全**」等**限定詞**逼你比較。包含**單選**與**複選（Choose TWO）**兩種題型。題目為**原創**內容（非真實考題）。
 
+<QuizProgress />
+
 <Quiz
   qnum={1}
   total={20}

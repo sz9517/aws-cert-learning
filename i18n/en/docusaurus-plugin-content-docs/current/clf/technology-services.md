@@ -83,7 +83,7 @@ Key point: these four are **not mutually exclusive**—they're often mixed (e.g.
 
 ## 3. Core Service Categories at a Glance
 
-Now let's organize the most common services by "category." **For now, just recognizing "which service does what" is enough**—leave the deeper selection and configuration for hands-on work or advanced exams.
+Now let's organize the most common services by "category." **For now, just recognizing "which service does what" is enough**—leave the deeper selection and configuration for hands-on work or advanced exams. The other services in the official scope are in the [next chapter](./more-services.md).
 
 ### 🖥️ Compute: where your code "runs"
 
@@ -210,4 +210,4 @@ This domain tests "recognition," not "mastery." Focus on these:
 
 </Refs>
 
-👉 Next domain: [Billing, Pricing & Support](./billing-pricing-support.md)
+👉 Next chapter: [Cloud Technology & Services (2): Other Services on the Exam](./more-services.md)

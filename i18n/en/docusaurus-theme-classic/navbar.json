@@ -14,5 +14,9 @@
   "item.label.學習路線圖": {
     "message": "Roadmap",
     "description": "Navbar item with label 學習路線圖"
+  },
+  "item.label.錯題本": {
+    "message": "Wrong Answers",
+    "description": "Navbar item with label 錯題本"
   }
 }

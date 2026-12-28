@@ -1,6 +1,7 @@
 ---
 slug: /
 title: Welcome
+description: A beginner-friendly site for the AWS CLF, SAA, and DVA certifications, with plain-language lessons, flashcards, original practice questions, and mock exams.
 sidebar_position: 1
 sidebar_label: Home
 ---

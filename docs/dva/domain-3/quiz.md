@@ -7,6 +7,8 @@ title: Domain 3 練習題
 
 先自己點選答案，再按「**顯示答案與解析**」。本頁對齊 DVA-C03 官方題型：**情境式題幹、開發者的部署視角**，考的是**測試與部署**這塊的開發細節與取捨——CI/CD（CodePipeline 階段、CodeBuild 的 buildspec、CodeDeploy 的 appspec、建置權限、機密該放哪）、IaC（CloudFormation 變更集與 DeletionPolicy、堆疊更新、SAM 與 CDK 何時用）、部署策略（藍綠／金絲雀／滾動／就地怎麼選、Lambda 別名加權、快速回復）、容器（ECR 映像標籤、任務定義、Fargate vs EC2、任務角色 vs 執行角色）、測試（單元 vs 整合、mock、AI 輔助測試仍需人工驗證）。選項皆為合理的 AWS 做法（誘答選項不會明顯錯誤），部分題用「**最符合最佳實務／最安全／最能快速回復**」等**限定詞**逼你比較。包含**單選**與**複選（Choose TWO）**兩種題型。題目為**原創**內容（非真實考題）。
 
+<QuizProgress />
+
 <Quiz
   qnum={1}
   total={20}

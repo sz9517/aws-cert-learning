@@ -133,9 +133,18 @@ AWS has a whole set of security services. CLF won't ask you how to configure the
 | **Inspector** | Automatically scans EC2, containers, and more for security vulnerabilities and weaknesses |
 | **Security Hub** | Pulls security findings into a single dashboard so you can see your overall security posture at a glance |
 | **Macie** | Uses machine learning to automatically find sensitive data in S3 (like personal info or credit card numbers) and alert you |
+| **Detective** | After an alert, uses charts to trace the users, IPs, and resources involved and find where the incident began |
+| **Firewall Manager** | Applies WAF, Shield, and other protection rules in the same way across many accounts |
+| **ACM** (AWS Certificate Manager) | Issues and manages the SSL/TLS certificates that HTTPS needs |
+| **CloudHSM** | Keeps encryption keys in hardware reserved for you, not shared with other customers |
+| **Cognito** | Handles member sign-up and sign-in for your website or app |
+| **Directory Service** | Runs Microsoft Active Directory (a company's directory of accounts) on AWS |
+| **RAM** (Resource Access Manager) | Shares resources securely with other AWS accounts, so each account does not need its own copy |
 
 :::note[Tip: map by keyword]
 See "**block attacks**" → think WAF/Shield; see "**find threats, find vulnerabilities**" → think GuardDuty/Inspector; see "**central overview**" → think Security Hub; see "**sensitive personal data in S3**" → think Macie.
+
+See "**trace where an incident began**" → think Detective; see "**the same rules in many accounts**" → think Firewall Manager; see "**HTTPS certificate**" → think ACM; see "**keys must be in dedicated hardware**" → think CloudHSM (KMS is enough in most cases); see "**member sign-in for an app**" → think Cognito.
 :::
 
 :::info[🤔 Why so many separate services? Wouldn't one do?]

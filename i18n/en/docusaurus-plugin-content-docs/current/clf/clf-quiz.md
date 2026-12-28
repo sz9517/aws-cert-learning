@@ -7,6 +7,8 @@ title: "CLF Practice Questions"
 
 Pick your answer first, then click "**Show answer & explanation**". This page mirrors the CLF-C02 official style across the four domains: **Cloud Concepts, Security and Compliance, Technology and Services, and Billing, Pricing, and Support**. It tests **definitions, service purpose, basic judgment, and cloud benefits**, not the complex architecture trade-offs of SAA. It includes both **single-answer** and **multiple-answer (Choose TWO)** questions. All questions are **original** content (not real exam questions).
 
+<QuizProgress />
+
 <Quiz
   qnum={1}
   total={45}

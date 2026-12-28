@@ -7,6 +7,8 @@ title: Practice Questions
 
 Pick your answer first, then click **Show answer & explanation**. This page mirrors the SAA-C03 exam style: **scenario-based stems**, options that are all plausible AWS services (distractors are never obviously wrong), and deliberate **qualifiers** like "MOST securely / with the LEAST operational overhead / MOST cost-effectively" to force trade-off comparisons. Includes both **single-answer** and **multiple-response (Choose TWO)** questions. These are **original** content (not real exam questions).
 
+<QuizProgress />
+
 <Quiz
   qnum={1}
   total={20}

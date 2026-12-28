@@ -1,0 +1,32 @@
+---
+title: Wrong Answers
+description: Questions you got wrong in the practice questions and mock exams are collected here, so you can do them again.
+---
+
+import WrongBook from '@site/src/components/WrongBook';
+
+export const SOURCES = [
+  {id: 'clf/clf-quiz', title: 'CLF Practice Questions', load: () => import('@site/i18n/en/docusaurus-plugin-content-docs/current/clf/clf-quiz.md')},
+  {id: 'clf/clf-mock-exam', title: 'CLF Mock Exam', load: () => import('@site/i18n/en/docusaurus-plugin-content-docs/current/clf/clf-mock-exam.md')},
+  {id: 'clf/clf-mock-exam-2', title: 'CLF Mock Exam B', load: () => import('@site/i18n/en/docusaurus-plugin-content-docs/current/clf/clf-mock-exam-2.md')},
+  {id: 'saa/domain-1/quiz', title: 'SAA Domain 1 Practice Questions', load: () => import('@site/i18n/en/docusaurus-plugin-content-docs/current/saa/domain-1/quiz.md')},
+  {id: 'saa/domain-2/quiz', title: 'SAA Domain 2 Practice Questions', load: () => import('@site/i18n/en/docusaurus-plugin-content-docs/current/saa/domain-2/quiz.md')},
+  {id: 'saa/domain-3/quiz', title: 'SAA Domain 3 Practice Questions', load: () => import('@site/i18n/en/docusaurus-plugin-content-docs/current/saa/domain-3/quiz.md')},
+  {id: 'saa/domain-4/quiz', title: 'SAA Domain 4 Practice Questions', load: () => import('@site/i18n/en/docusaurus-plugin-content-docs/current/saa/domain-4/quiz.md')},
+  {id: 'saa/exam-prep/mock-exam', title: 'SAA Mock Exam', load: () => import('@site/i18n/en/docusaurus-plugin-content-docs/current/saa/exam-prep/mock-exam.md')},
+  {id: 'saa/exam-prep/mock-exam-2', title: 'SAA Mock Exam B', load: () => import('@site/i18n/en/docusaurus-plugin-content-docs/current/saa/exam-prep/mock-exam-2.md')},
+  {id: 'dva/domain-1/quiz', title: 'DVA Domain 1 Practice Questions', load: () => import('@site/i18n/en/docusaurus-plugin-content-docs/current/dva/domain-1/quiz.md')},
+  {id: 'dva/domain-2/quiz', title: 'DVA Domain 2 Practice Questions', load: () => import('@site/i18n/en/docusaurus-plugin-content-docs/current/dva/domain-2/quiz.md')},
+  {id: 'dva/domain-3/quiz', title: 'DVA Domain 3 Practice Questions', load: () => import('@site/i18n/en/docusaurus-plugin-content-docs/current/dva/domain-3/quiz.md')},
+  {id: 'dva/domain-4/quiz', title: 'DVA Domain 4 Practice Questions', load: () => import('@site/i18n/en/docusaurus-plugin-content-docs/current/dva/domain-4/quiz.md')},
+  {id: 'dva/exam-prep/mock-exam', title: 'DVA Mock Exam', load: () => import('@site/i18n/en/docusaurus-plugin-content-docs/current/dva/exam-prep/mock-exam.md')},
+  {id: 'dva/exam-prep/mock-exam-2', title: 'DVA Mock Exam B', load: () => import('@site/i18n/en/docusaurus-plugin-content-docs/current/dva/exam-prep/mock-exam-2.md')},
+];
+
+# Wrong Answers
+
+Questions you get wrong in the practice questions and mock exams are collected here. Do them again: **a correct answer removes the question, a wrong one keeps it here**.
+
+The record is kept only in this browser. It is gone if you switch devices or clear your browsing data.
+
+<WrongBook sources={SOURCES} />

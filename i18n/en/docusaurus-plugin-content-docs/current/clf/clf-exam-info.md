@@ -68,12 +68,12 @@ You don't need to go find separate materials — the content already on this sit
 
 **Step one: the Getting Started essentials.** Work through the "Getting Started" section once. This section is dedicated to building the overall picture of the cloud, which maps perfectly to what CLF values most at the foundational level: what the cloud actually is, AWS's global infrastructure (Regions and Availability Zones), the shared responsibility model (which security AWS handles and which is on you), the design spirit of the Well-Architected Framework, and a map of AWS services so you know what the common ones each do. After this section, you'll have a basic outline of what the cloud looks like as a whole.
 
-**Step two: the four articles in this section.** The next four articles in the CLF section each map to one of CLF's four domains — Cloud Concepts, Security and Compliance, Cloud Technology and Services, and Billing, Pricing and Support. They distill the key exam points of each domain to help you aim the concepts from Getting Started squarely at the exam questions.
+**Step two: the five articles in this section.** The next five articles in the CLF section map to CLF's four domains — Cloud Concepts, Security and Compliance, Cloud Technology and Services (in two parts), and Billing, Pricing and Support. They distill the key exam points of each domain to help you aim the concepts from Getting Started squarely at the exam questions.
 
 **Step three: practice questions.** Finally, test yourself with the CLF practice questions, which simulate the real scenario-based single-choice and multiple-response format, so you can find weak spots and go back to shore them up. When you practice, don't just check right or wrong — understand which concept each question is really testing.
 
 :::note[In one sentence]
-Getting Started builds the base, the four CLF articles aim at the exam points, and practice questions wrap it up. Follow this order and you'll find CLF is actually a very gentle on-ramp.
+Getting Started builds the base, the five CLF articles aim at the exam points, and practice questions wrap it up. Follow this order and you'll find CLF is actually a very gentle on-ramp.
 :::
 
 👉 Start the first domain: [Cloud Concepts](./cloud-concepts.md)

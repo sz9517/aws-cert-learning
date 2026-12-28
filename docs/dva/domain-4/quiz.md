@@ -7,6 +7,8 @@ title: Domain 4 練習題
 
 先自己點選答案，再按「**顯示答案與解析**」。本頁對齊 DVA-C03 官方題型：**情境式題幹、開發者的維運與最佳化視角**，考的是**疑難排解與最佳化**這塊的開發細節與取捨——可觀測性（CloudWatch 自訂指標／告警、Logs Insights 查詢、日誌保留、CloudWatch vs CloudTrail）、分散式追蹤（X-Ray 的 annotation vs metadata、用 service map 找慢段、怎麼啟用追蹤）、錯誤處理（指數退避加抖動、冪等、遇到 429／Throttling 怎麼辦、DLQ、Lambda 部分批次失敗回報、可重試 vs 不可重試）、效能最佳化（Lambda 記憶體調校、連線放 handler 外、冷啟動、快取層怎麼選、DynamoDB 避免 Scan）、除錯（403 權限問題 vs 程式 bug、IAM policy simulator、AI 輔助除錯仍需人工驗證）。選項皆為合理的 AWS 做法（誘答選項不會明顯錯誤），部分題用「**最符合最佳實務／最有效／最可能的原因**」等**限定詞**逼你比較。包含**單選**與**複選（Choose TWO）**兩種題型。題目為**原創**內容（非真實考題）。
 
+<QuizProgress />
+
 <Quiz
   qnum={1}
   total={20}

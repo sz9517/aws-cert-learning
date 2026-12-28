@@ -7,6 +7,8 @@ title: Domain 4 Quiz
 
 Pick your answer first, then click **Show answer & explanation**. This page mirrors the DVA-C03 exam style: **scenario-based stems from a developer operations and optimization point of view**, testing the development details and trade-offs of **troubleshooting and optimization** — observability (CloudWatch custom metrics/alarms, Logs Insights queries, log retention, CloudWatch vs CloudTrail), distributed tracing (X-Ray annotation vs metadata, using the service map to find the slow segment, how to enable tracing), error handling (exponential backoff with jitter, idempotency, what to do about 429/Throttling, DLQ, Lambda partial batch failure reporting, retryable vs non-retryable), performance optimization (Lambda memory tuning, placing connections outside the handler, cold starts, choosing a caching layer, avoiding DynamoDB Scan), and debugging (403 permission issue vs code bug, IAM policy simulator, AI-assisted debugging still needs human verification). Options are all plausible AWS approaches (distractors are never obviously wrong), and some questions use **qualifiers** like "MOST aligned with best practice / MOST effective / MOST likely cause" to force comparison. Includes both **single-answer** and **multiple-response (Choose TWO)** questions. These are **original** content (not real exam questions).
 
+<QuizProgress />
+
 <Quiz
   qnum={1}
   total={20}

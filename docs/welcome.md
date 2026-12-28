@@ -1,6 +1,7 @@
 ---
 slug: /
 title: 歡迎
+description: 給新手的 AWS 證照中文學習站，涵蓋 CLF、SAA、DVA，有白話課文、閃卡、原創練習題和模擬考。
 sidebar_position: 1
 sidebar_label: 首頁
 ---

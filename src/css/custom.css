@@ -15,6 +15,20 @@
   --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.1);
   --ifm-font-family-base: -apple-system, 'Segoe UI', 'Microsoft JhengHei',
     'PingFang TC', 'Noto Sans TC', sans-serif;
+
+  /* 橘色的文字、連結和按鈕。主色配白色太淡（對比 2.7），一般標準是 4.5，
+     所以改用深一點的橘色（對比 5.2）。外框、底線這類裝飾仍然用主色。 */
+  --text-orange: #a85607;
+  --button-orange: #a85607;
+  --button-orange-hover: #8f4906;
+  --ifm-link-color: var(--text-orange);
+  --ifm-menu-color-active: var(--text-orange);
+  --ifm-navbar-link-hover-color: var(--text-orange);
+  --ifm-breadcrumb-color-active: var(--text-orange);
+}
+.table-of-contents__link:hover,
+.table-of-contents__link--active {
+  color: var(--text-orange);
 }
 
 [data-theme='dark'] {
@@ -25,6 +39,7 @@
   --ifm-color-primary-light: #ffab52;
   --ifm-color-primary-lighter: #ffb261;
   --ifm-color-primary-lightest: #ffca8f;
+  --text-orange: #ff9f33; /* 深色背景用亮橘色才清楚 */
   --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.3);
 }
 
@@ -70,9 +85,14 @@ table .term-gloss .term-tip {
 .term-gloss .term-tip strong {
   color: #ffce80;
 }
-.term-gloss:hover .term-tip,
 .term-gloss.open .term-tip {
   display: block;
+}
+/* 手機點過之後會一直停在 hover 狀態，所以只有用滑鼠時才靠 hover 顯示 */
+@media (hover: hover) {
+  .term-gloss:hover .term-tip {
+    display: block;
+  }
 }
 
 /* ---------- 閃卡 <Flashcards> / <Flashcard> ---------- */
@@ -96,7 +116,7 @@ table .term-gloss .term-tip {
 }
 .flashcard-term {
   font-weight: 700;
-  color: var(--ifm-color-primary-darker);
+  color: var(--text-orange);
 }
 [data-theme='dark'] .flashcard-term {
   color: var(--ifm-color-primary);
@@ -144,6 +164,16 @@ table .term-gloss .term-tip {
 .quiz-opt:hover {
   border-color: var(--ifm-color-primary);
 }
+/* 真正的單選／複選鈕藏起來，只留外框；鍵盤和螢幕報讀器仍然能用 */
+.quiz-opt input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.quiz-opt:has(input:focus-visible) {
+  outline: 3px solid var(--ifm-color-primary);
+  outline-offset: 2px;
+}
 .quiz.revealed .quiz-opt {
   cursor: default;
 }
@@ -179,7 +209,7 @@ html[lang='en'] .quiz-opt.wrong::after {
   content: ' ✗ Your pick';
 }
 .quiz-btn {
-  background: var(--ifm-color-primary);
+  background: var(--button-orange);
   color: #fff;
   border: none;
   padding: 9px 18px;
@@ -190,7 +220,7 @@ html[lang='en'] .quiz-opt.wrong::after {
   margin-top: 6px;
 }
 .quiz-btn:hover {
-  background: var(--ifm-color-primary-dark);
+  background: var(--button-orange-hover);
 }
 .quiz-explain {
   margin-top: 14px;
@@ -199,6 +229,48 @@ html[lang='en'] .quiz-opt.wrong::after {
   border-radius: 8px;
   border-left: 4px solid #2e8555;
   font-size: 15px;
+}
+
+.quiz-after {
+  margin-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  font-size: 14px;
+}
+/* 看起來像連結的小按鈕：再做一次、清除作答 */
+.quiz-link-btn {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--ifm-link-color);
+  font: inherit;
+  cursor: pointer;
+}
+.quiz-link-btn:hover {
+  text-decoration: underline;
+}
+.confirm {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+}
+
+/* ---------- 作答進度 <QuizProgress> 與錯題本 <WrongBook> ---------- */
+.quiz-progress {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 20px 0;
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: var(--ifm-color-emphasis-100);
+  font-size: 15px;
+}
+/* 錯題本載入的是原本的整頁，只留下題目，標題和說明先藏起來 */
+.wrongbook-page > *:not(.quiz) {
+  display: none;
 }
 
 /* ---------- 模擬考模式 <ExamMode> ---------- */
@@ -214,7 +286,7 @@ html[lang='en'] .quiz-opt.wrong::after {
 .exam-start-title {
   font-size: 20px;
   font-weight: 800;
-  color: var(--ifm-color-primary);
+  color: var(--text-orange);
 }
 .exam-start-desc {
   margin: 8px auto 16px;
@@ -267,13 +339,13 @@ html[lang='en'] .quiz-opt.wrong::after {
   background: var(--ifm-color-emphasis-300);
 }
 .exam-btn-primary {
-  background: var(--ifm-color-primary);
+  background: var(--button-orange);
   color: #fff;
-  border-color: var(--ifm-color-primary);
+  border-color: var(--button-orange);
   font-size: 15px;
 }
 .exam-btn-primary:hover {
-  background: var(--ifm-color-primary-dark);
+  background: var(--button-orange-hover);
 }
 
 /* 成績卡片 */
@@ -383,7 +455,7 @@ html[lang='en'] .quiz-opt.wrong::after {
   border: 1px dashed var(--ifm-color-primary);
 }
 .cbox--analogy .cbox__title {
-  color: var(--ifm-color-primary-darker);
+  color: var(--text-orange);
 }
 [data-theme='dark'] .cbox--analogy .cbox__title {
   color: var(--ifm-color-primary);
@@ -443,7 +515,7 @@ li.sidebar-primary > .menu__list-item-collapsible > .menu__link,
 li.sidebar-primary > .menu__link {
   font-weight: 800;
   font-size: 1.05rem;
-  color: var(--ifm-color-primary-darker);
+  color: var(--text-orange);
 }
 [data-theme='dark'] li.sidebar-primary > .menu__list-item-collapsible > .menu__link,
 [data-theme='dark'] li.sidebar-primary > .menu__link {
@@ -561,7 +633,7 @@ a.roadmap-card:hover {
   font-size: 11px;
   font-weight: 800;
   color: #fff;
-  background: var(--ifm-color-primary);
+  background: var(--button-orange);
   border-radius: 999px;
   padding: 2px 9px;
   margin-bottom: 2px;
@@ -573,7 +645,7 @@ a.roadmap-card:hover {
 .roadmap-arrow {
   text-align: center;
   font-weight: 700;
-  color: var(--ifm-color-primary-dark);
+  color: var(--text-orange);
   margin: 12px 0;
   font-size: 0.9rem;
 }
