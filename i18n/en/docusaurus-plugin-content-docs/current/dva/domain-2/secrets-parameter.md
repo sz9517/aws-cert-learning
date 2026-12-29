@@ -170,8 +170,32 @@ This is a high-frequency DVA-C03 Domain 2 topic. Read the comparison first, then
 
 :::tip[💡 Exam point: one-line selection rule]
 - Need **automatic rotation**, deep integration with **RDS or database credentials**, or **cross-account sharing** of secrets → **Secrets Manager**.
-- Just storing **ordinary config values** (table names, feature flags, endpoints), or you **want to save money** and do not need rotation → **Parameter Store** (`String` for config, `SecureString` for the few secrets).
+- Just storing **ordinary config values** (table names, endpoints), or you **want to save money** and do not need rotation → **Parameter Store** (`String` for config, `SecureString` for the few secrets).
 - A common mix: **non-sensitive config in Parameter Store (free), and database passwords that need rotation in Secrets Manager**.
+:::
+
+## Settings that change often but must not break anything: AWS AppConfig
+
+Parameter Store only **stores** settings. When you change a value, programs get the new one the next time they read it, and if the value is wrong, everyone is affected at once. **AWS AppConfig** adds a **release** step:
+
+- **Checks before release**: a JSON Schema or a Lambda function validates the settings, so a badly formatted version never goes out.
+- **Gradual rollout**: you choose a deployment strategy, for example 10% of targets first, then everyone after a period of observation.
+- **Automatic rollback**: if a CloudWatch alarm goes off during the deployment, the previous version comes back.
+- **Feature flags**: switch a feature on or off without redeploying code.
+
+Programs get the settings through the **AppConfig Agent** (on Lambda, an extension). It keeps the settings locally and refreshes them on a schedule, so not every request has to call the API.
+
+### Where should a setting live?
+
+| What you are storing | Pick this |
+| --- | --- |
+| A database password that needs **automatic rotation** | **Secrets Manager** |
+| An ordinary setting that **rarely changes**, and you want to save money | **Parameter Store** |
+| Settings or feature switches that **change often** and need checks, gradual rollout, and automatic rollback | **AppConfig** |
+| Used by only one Lambda function, and updating the function configuration is fine | Lambda **environment variables** |
+
+:::info[🔑 To switch a feature off in an emergency, do not roll out gradually]
+Gradual rollout suits everyday changes. When a payment provider fails and a feature must be turned off **right away**, choose `AppConfig.AllAtOnce` so that all targets get the new setting at once. A gradual rollout would only make the outage last longer.
 :::
 
 ## Hands-on: create a secret → retrieve and cache it with the SDK
@@ -242,6 +266,8 @@ In the code, use the TTL-cached `getDbSecret()` from **Core 2**, and grant the L
 - [Working with parameters in SSM Parameter Store](https://docs.aws.amazon.com/systems-manager/latest/userguide/systems-manager-parameter-store.html)
 - [AWS Parameters and Secrets Lambda Extension (caching)](https://docs.aws.amazon.com/secretsmanager/latest/userguide/retrieving-secrets_lambda.html)
 - [Choosing and integrating Secrets Manager with Parameter Store](https://docs.aws.amazon.com/systems-manager/latest/userguide/integration-ps-secretsmanager.html)
+- [What is AWS AppConfig](https://docs.aws.amazon.com/appconfig/latest/userguide/what-is-appconfig.html)
+- [AppConfig deployment strategies](https://docs.aws.amazon.com/appconfig/latest/userguide/appconfig-creating-deployment-strategy.html)
 
 </Refs>
 

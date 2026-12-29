@@ -127,12 +127,14 @@ Selection questions often throw in a scenario where the answer is "actually, not
 | **Large historical data for analytics/reporting/OLAP, complex aggregations** | <Term en="Amazon Redshift" desc="AWS cloud data warehouse optimized for large-scale analytical (OLAP) queries, using columnar storage for complex aggregations.">Redshift</Term> | Data warehouse, columnar storage, optimized to **scan large data for analytics** (not real-time OLTP) |
 | **Graph relationships: social graphs, recommendations, fraud detection** | Amazon Neptune | Graph database, built for "relationship traversal" |
 | **Document-style JSON, MongoDB compatible** | Amazon DocumentDB | Document database, MongoDB compatible |
+| **Already using Apache Cassandra** | Amazon Keyspaces | Managed and Cassandra compatible; existing code and CQL queries keep working |
 | **Time series: IoT sensors, monitoring metrics** | Amazon Timestream for InfluxDB | Optimized for time-series data (the original Timestream for LiveAnalytics no longer takes new customers) |
 
 :::tip[💡 Exam key point: do not get locked onto the word "database"]
 - See **"offload the database, ultra-low latency, cache sessions/leaderboards/hot products"** → **ElastiCache** (not adding Read Replicas, not switching to DynamoDB).
 - See **"analytics, reporting, OLAP, complex aggregations over TB-PB of history"** → **Redshift** (not an OLTP transactional store like RDS/Aurora).
 - Key distinction: **OLTP (online transactions, touching a few rows at a time) = RDS/Aurora/DynamoDB; OLAP (analytics, scanning huge volumes) = Redshift**.
+- The question names **an open-source database in use** and says "no code changes": **MongoDB** → DocumentDB, **Cassandra** → Keyspaces, **MySQL/PostgreSQL** → RDS or Aurora.
 :::
 
 ## Read traffic too heavy? Offload with Read Replicas

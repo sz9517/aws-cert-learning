@@ -72,6 +72,14 @@ In one line: **use RDS for day-to-day transactions, Redshift for large-scale ana
 | **OpenSearch** | **Log search and analytics** — great for full-text search, real-time log queries, and operational metrics |
 | **EMR** | Big-data clusters running **Hadoop / Spark**, for very large-scale custom processing |
 | **Kinesis** | Ingesting and processing **real-time streaming** data (covered in the dedicated [Streaming & Decoupling](/saa/domain-3/streaming-decoupling) page, not repeated here) |
+| **MSK** | Managed **Kafka**, for companies that already use Kafka (also covered in [Streaming & Decoupling](/saa/domain-3/streaming-decoupling)) |
+| **Lake Formation** | Manages **permissions for the whole data lake** in one place, down to "who can see which columns and rows" |
+| **Data Exchange** | Subscribe to **data sets that others provide**, such as market or weather data, and load them straight into S3 (AWS has announced that it will shut down on February 28, 2028) |
+| **Data Pipeline** | An older service for moving data on a schedule, closed to new customers since July 25, 2024; new systems use Glue or Step Functions |
+
+:::info[🔑 When permissions must go down to the column]
+IAM and bucket policies can only decide who may read **which file**. If analysts may query orders but **must not see the credit card column**, use **Lake Formation** to set permissions on columns and rows. Athena, Redshift Spectrum, and Glue follow them when they read the data.
+:::
 
 ## Why pick it? A tradeoff comparison of the four services
 

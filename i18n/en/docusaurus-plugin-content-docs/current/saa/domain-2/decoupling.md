@@ -183,6 +183,22 @@ This is one of SAA's most classic combination questions — be sure you get "why
 - **<Term en="Visibility Timeout" desc="A period during which a message, once pulled by one receiver, is temporarily hidden from others to avoid duplicate pickup.">Visibility Timeout</Term>**: when a server pulls a message and starts processing it, the message goes "invisible" for a while so other servers don't pull and process the same one. **Too short** → the first server hasn't finished and the message becomes visible again, gets pulled by another → **duplicate processing**; **too long** → on failure it takes ages to reappear.
 - **<Term en="Dead-Letter Queue" desc="A separate queue that collects messages which keep failing, so you can inspect them later and avoid a bad message retrying forever and clogging the line.">DLQ (Dead-Letter Queue)</Term>**: if a message fails many retries (e.g. malformed), move it to a dedicated "dead-letter queue" to isolate it — easy to inspect later, and it stops the bad message retrying forever and clogging the whole line.
 
+## When the answer is not SQS or SNS: other integration services
+
+| Service | What it does | How a question describes it |
+| --- | --- | --- |
+| **Amazon EventBridge** | An **event bus**: it receives events, matches their content against rules, and sends them to different targets; it can also trigger on a schedule | Receive **events from AWS services or SaaS**, route them by content, or run something at a fixed time every day |
+| **AWS Step Functions** | Links several steps into a **workflow** and handles order, branches, parallel runs, and retries | Steps have an **order**, a failure must be retried or take another path, and you need to see the progress |
+| **Amazon MQ** | Managed **ActiveMQ** and **RabbitMQ** | An existing system uses **standard interfaces** such as AMQP, MQTT, or JMS and must move to the cloud **without code changes** |
+| **Amazon AppFlow** | Moves data between **SaaS** (such as Salesforce) and AWS without any code | Copy Salesforce data into S3 or Redshift on a schedule |
+
+:::info[🔑 How to tell them apart]
+- A **new system** needs a queue → SQS; an **existing system** already uses ActiveMQ or RabbitMQ → Amazon MQ.
+- **Broadcast** one message to many subscribers → SNS; receive events from AWS services or SaaS and **route them by content** → EventBridge.
+- Work only has to **wait in line** → SQS; you must **manage the order of a whole workflow** → Step Functions.
+- Amazon MQ must survive the loss of an Availability Zone: choose an **active/standby** deployment for ActiveMQ or a **cluster** deployment for RabbitMQ, not a single instance.
+:::
+
 ## Real-world application: not just for the exam
 
 <Scenario title="Real scenario: smoothing an order peak">
@@ -236,6 +252,8 @@ Both SQS and SNS have a **Free Tier** (1 million requests per month each), so or
 - [Amazon SNS Developer Guide](https://docs.aws.amazon.com/sns/latest/dg/welcome.html)
 - [SQS Visibility Timeout](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html)
 - [SNS + SQS fanout scenario](https://docs.aws.amazon.com/sns/latest/dg/sns-common-scenarios.html)
+- [Amazon EventBridge User Guide](https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-what-is.html)
+- [AWS Step Functions Developer Guide](https://docs.aws.amazon.com/step-functions/latest/dg/welcome.html)
 
 </Refs>
 

@@ -134,6 +134,24 @@ ACM auto-renewal only holds when you used **DNS validation and the validation CN
   <div className="flow-node">Your app</div>
 </div>
 
+## When you need to protect more: Network Firewall and Firewall Manager
+
+WAF only looks at HTTP requests that reach a website. To inspect **all traffic in and out of a VPC**, or to apply the same rules to **many accounts**, use these two services:
+
+| Service | What it does | Typical scenario |
+| --- | --- | --- |
+| **AWS Network Firewall** | A managed network firewall that inspects traffic in and out of a VPC. It tracks connections, matches intrusion signatures (IPS), and can allow or block by **domain name** | Hosts in private subnets may reach only approved domains; traffic between VPCs must be inspected |
+| **AWS Firewall Manager** | It does not inspect traffic itself. It **applies rules across every account in your organization**: WAF, Shield Advanced, security groups, and Network Firewall | The ALBs in dozens of accounts must all use the same WAF rules, and new ones must get them automatically |
+
+:::info[🔑 Which firewall to pick]
+- Block **SQL injection or limit the request rate** → WAF.
+- Control connections to **one host** or **one subnet** → security groups, NACLs.
+- Inspect **all traffic in and out of a VPC**, or filter by **domain** → Network Firewall.
+- Only block **DNS queries for malicious domains** → DNS Firewall in Route 53.
+- Apply the same rules to **many accounts** and fix resources that lack them automatically → Firewall Manager (it needs AWS Organizations and AWS Config).
+- You must keep a **third-party firewall** → put it behind a Gateway Load Balancer.
+:::
+
 ## Real-world application
 
 ### 🛠️ Hands-on: put HTTPS on an ALB (ACM)
@@ -186,6 +204,8 @@ Say you already have an ALB (your site sits behind it) and you want WAF to block
 - [AWS WAF Developer Guide](https://docs.aws.amazon.com/waf/latest/developerguide/what-is-aws-waf.html)
 - [How AWS Shield works](https://docs.aws.amazon.com/waf/latest/developerguide/ddos-overview.html)
 - [AWS Certificate Manager (ACM)](https://docs.aws.amazon.com/acm/latest/userguide/acm-overview.html)
+- [AWS Firewall Manager](https://docs.aws.amazon.com/waf/latest/developerguide/fms-chapter.html)
+- [AWS security services overview (includes Network Firewall)](https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html)
 
 </Refs>
 

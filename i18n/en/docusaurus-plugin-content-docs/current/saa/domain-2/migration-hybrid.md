@@ -172,6 +172,31 @@ aws dms describe-replication-tasks \
 
 If on-prem teams or partners are used to transferring files over **SFTP / FTPS / FTP**, **AWS Transfer Family** provides **managed SFTP/FTPS/FTP endpoints**, with files landing directly in **S3** (or EFS) — no need to maintain your own file-transfer server. The exam occasionally frames this as "keep the existing SFTP workflow, but store files in S3".
 
+## Moving whole servers: take stock first, then move
+
+The tools above move files and databases. To move **whole servers** to the cloud, you use these two services:
+
+| Service | What it does | Status |
+| --- | --- | --- |
+| **Application Discovery Service** | **Before** the move, lists the servers in your data center, their size and usage, and how they connect to each other | Closed to new customers since November 7, 2025 and will shut down in 2027; **AWS Transform** takes over |
+| **Application Migration Service** (MGN for short) | Continuously **replicates** physical servers, virtual machines, or servers from other clouds to AWS, then starts them on **EC2** at cutover | Now called **AWS Transform MGN**; the exam scope still uses the old name |
+
+<div className="flow">
+  <div className="flow-node">List the servers</div>
+  <div className="flow-arrow">→</div>
+  <div className="flow-node">Replicate to AWS</div>
+  <div className="flow-arrow">→</div>
+  <div className="flow-node">Start test servers</div>
+  <div className="flow-arrow">→</div>
+  <div className="flow-node">Cut over to EC2</div>
+</div>
+
+:::info[🔑 How to tell them apart]
+- Servers must move to EC2 **exactly as they are** (rehost) with little downtime → **Application Migration Service**.
+- You are moving a **database** → DMS, plus SCT if the engine changes; you are moving **files** → DataSync.
+- Servers keep running in the data center and **switch to AWS only in a disaster** → **Elastic Disaster Recovery**. Like MGN it replicates servers continuously, but its purpose is backup, not relocation.
+:::
+
 ## Decision table (pick the right tool at a glance)
 
 | Your scenario | Choose this | Key reason |
@@ -180,6 +205,7 @@ If on-prem teams or partners are used to transferring files over **SFTP / FTPS /
 | On-prem data center **keeps using** cloud files / block / tape | **Storage Gateway** | Hybrid storage; on-prem interfaces plug into the cloud seamlessly |
 | **Online** move / periodic sync of bulk files (NAS ↔ S3/EFS/FSx) | **DataSync** | Incremental, scheduled, automated, fast |
 | Moving a **database** (especially **changing engines**) | **DMS (+ SCT)** | Handles homogeneous and heterogeneous; near-zero downtime |
+| Moving **whole servers** to EC2 as they are | **Application Migration Service (MGN)** | Continuous replication, very short downtime at cutover |
 | Keep an existing **SFTP / FTPS** workflow to S3 | **Transfer Family** | Managed file-transfer endpoint |
 
 ### One table: what each of the four solves, and when to use which
@@ -232,6 +258,7 @@ Matching against the decision table: for (1), large data plus limited bandwidth 
 - [AWS Database Migration Service (DMS)](https://docs.aws.amazon.com/dms/latest/userguide/Welcome.html)
 - [AWS Schema Conversion Tool (SCT)](https://docs.aws.amazon.com/SchemaConversionTool/latest/userguide/CHAP_Welcome.html)
 - [AWS Transfer Family](https://docs.aws.amazon.com/transfer/latest/userguide/what-is-aws-transfer-family.html)
+- [Application Discovery Service availability change](https://docs.aws.amazon.com/application-discovery/latest/userguide/application-discovery-service-availability-change.html)
 
 </Refs>
 

@@ -149,6 +149,32 @@ The traditional approach is to **create a batch of IAM users in every account**.
 - "Delegate role creation to a developer but **don't let them make a role with more power than themselves**" → **Permission Boundary**.
 :::
 
+## More services you will need once there are many accounts
+
+| Service | What it does | When to pick it |
+| --- | --- | --- |
+| **AWS Control Tower** | Builds a complete multi-account environment (a landing zone) for you: it sets up Organizations, Identity Center, and an account that collects logs, and applies ready-made **controls** (formerly called guardrails) | You want a multi-account environment **quickly**, with every new account following company rules from day one |
+| **AWS RAM** (Resource Access Manager) | **Shares** one resource with other accounts, so each account does not have to build its own | Several accounts use the **subnets** of one VPC, or one **Transit Gateway** |
+| **AWS Directory Service** | Lets AWS services use accounts from **Microsoft Active Directory (AD)** | The company manages staff accounts in AD, or services such as FSx for Windows and RDS for SQL Server must join AD |
+| **Amazon Cognito** | Lets **the users of your app** sign up and sign in, including with a Google or Apple account | The people signing in are customers, not employees |
+
+### Directory Service: Managed Microsoft AD or AD Connector?
+
+| | **AWS Managed Microsoft AD** | **AD Connector** |
+| --- | --- | --- |
+| What it is | **A real AD** that AWS runs for you | **A relay** that passes sign-in requests to the AD in your data center |
+| Where the accounts are | In the AD on AWS; it can also trust your on-premises AD | Only on premises; nothing is stored on AWS |
+| Good for | Many applications on AWS need AD, and you do not want to depend on the link to the data center | You keep using on-premises accounts and **do not want to run domain controllers on AWS** |
+| Watch out | You pay for the domain controllers all the time | Nobody can sign in when the link to the data center is down |
+
+The third option, **Simple AD**, is a basic AD-compatible directory. It has been closed to new customers since July 30, 2026.
+
+:::info[🔑 How to tell them apart]
+- **Employees** sign in to many AWS accounts → IAM Identity Center; **customers** sign in to your app → Cognito.
+- **Limit** what an account can do → SCP; **share** a resource with another account → RAM; **build** a whole multi-account environment at once → Control Tower.
+- People from another account should **operate** your resources → cross-account role; another account should **create its own resources inside your subnets** → RAM.
+:::
+
 ## Real-world application
 
 ### 🛠️ Hands-on: assume a cross-account role via CLI
@@ -223,6 +249,9 @@ When you see this `AccessDenied on sts:AssumeRole`, check **both sides**: whethe
 - [IAM roles](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles.html)
 - [Service control policies (SCPs) — AWS Organizations](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html)
 - [What is IAM Identity Center](https://docs.aws.amazon.com/singlesignon/latest/userguide/what-is.html)
+- [What is AWS Control Tower](https://docs.aws.amazon.com/controltower/latest/userguide/what-is-control-tower.html)
+- [What is AWS RAM](https://docs.aws.amazon.com/ram/latest/userguide/what-is.html)
+- [What is AWS Directory Service](https://docs.aws.amazon.com/directoryservice/latest/admin-guide/what_is.html)
 
 </Refs>
 

@@ -164,6 +164,25 @@ KMS 的金鑰預設是**對稱（Symmetric）**，但也能建**非對稱（Asym
 | **SSE-KMS** | Server-Side Encryption with KMS | 用 KMS（可用你的 CMK） | 可控制權限、可稽核，考題要「稽核／控制」時選它 |
 | **SSE-C** | Server-Side Encryption with Customer keys | **你自己提供並保管金鑰** | AWS 不幫你存鑰匙，鑰匙丟了資料就沒了；新貯體預設停用，要先開啟 |
 
+## 規定要用專屬硬體時：CloudHSM
+
+KMS 的金鑰也放在 <Term en="Hardware Security Module" desc="硬體安全模組：專門產生、保管金鑰並執行加解密的防竄改設備。">HSM</Term> 裡，但這些設備由 AWS 管理，由很多客戶共用。少數公司的法規或合約要求「**HSM 只能給自己用，金鑰也由自己管理**」，這時才改用 **AWS CloudHSM**。
+
+| | **KMS** | **CloudHSM** |
+| --- | --- | --- |
+| HSM 設備 | AWS 管理，多個客戶共用 | **單一租戶**，只給你使用，放在你的 VPC 裡 |
+| 誰管理金鑰 | 你設定權限，AWS 負責保管 | **完全由你管理**，AWS 拿不到，忘了密碼也無法幫你救回 |
+| 和 AWS 服務整合 | S3、EBS、RDS 等服務可以直接使用 | 程式要透過 PKCS#11、JCE 等標準介面使用 |
+| 高可用 | 內建 | 要自己在**至少兩個可用區**各放一台 HSM |
+| 費用 | 客戶託管金鑰每把每月 1 美元，加上呼叫費 | 每台 HSM 按小時計費，貴很多 |
+
+:::tip[💡 考試重點]
+- 題目提到「**單一租戶的 HSM**」「**自己完全掌控金鑰**」「用 HSM 分擔網站的 TLS 運算」→ **CloudHSM**。
+- 金鑰要放在 CloudHSM，但又想讓 S3、EBS 直接使用 → 在 KMS 建立 **CloudHSM 金鑰存放區**（custom key store）。
+- 沒有特別要求專屬硬體 → 選 **KMS**，省事又便宜。
+- 舊教材會用「FIPS 140-2 第 3 級」判斷要選 CloudHSM。KMS 的 HSM 現在也通過 FIPS 140-3 第 3 級驗證，所以要看的是**是否專屬、由誰管理**。
+:::
+
 ## 實務應用
 
 ### 🛠️ 動手做：讓 S3 貯體預設用 KMS 加密
@@ -259,6 +278,8 @@ $ aws kms schedule-key-deletion \
 <Refs>
 
 - [AWS KMS 開發人員指南](https://docs.aws.amazon.com/kms/latest/developerguide/overview.html)
+- [KMS 的金鑰存放區（含 CloudHSM）](https://docs.aws.amazon.com/kms/latest/developerguide/key-store-overview.html)
+- [KMS 與 CloudHSM 怎麼選](https://aws.amazon.com/blogs/security/aws-kms-or-aws-cloudhsm-choose-the-right-key-management-solution/)
 
 </Refs>
 

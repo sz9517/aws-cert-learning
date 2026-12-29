@@ -113,12 +113,24 @@ You need to "score each transaction's risk in real time, while also storing the 
 
 </Scenario>
 
+### What if you already use Kafka, or the data is video?
+
+**Apache Kafka** is an open-source streaming platform that many companies run themselves. It does much the same job as Kinesis Data Streams, but its programming interface is different. **Amazon MSK** is Kafka managed by AWS: existing code and tools keep working, and you only change the connection settings.
+
+| Your situation | Pick this |
+| --- | --- |
+| Already using Kafka and **do not want to change code** | **Amazon MSK** |
+| Using Kafka and **do not want to estimate capacity** | **MSK Serverless** |
+| A new system that should work with AWS services and need the least upkeep | **Kinesis Data Streams** |
+| The source is **video**, such as security cameras or smart doorbells | **Kinesis Video Streams**: it takes in and stores the video for playback or analysis (older questions add Rekognition to analyze the live video; that feature has been closed to new customers since April 30, 2026) |
+
 :::tip[💡 Exam key point]
 Match the keyword straight to the answer — nearly free points:
 - Question mentions **real-time streaming, multiple consumers reading the same data, replay, preserving order** → **Kinesis Data Streams**
 - Question mentions **auto-loading stream data into S3 / Redshift, near real-time, no code** → **Amazon Data Firehose**
 - Question mentions **a plain task queue, one consumer deletes after processing, absorbing spikes so the backend isn't crushed** → **SQS**
 - Question mentions **millions of events per second of telemetry / click-stream** → **Kinesis**
+- Question mentions **an existing Kafka system whose code cannot change** → **Amazon MSK**
 :::
 
 ## How it works (diagram)
@@ -184,6 +196,7 @@ SQS is **billed per request**, with a large monthly free tier (millions of reque
 - [Amazon Data Firehose overview](https://docs.aws.amazon.com/firehose/latest/dev/what-is-this-service.html)
 - [Kinesis Data Streams: shards and capacity](https://docs.aws.amazon.com/streams/latest/dev/key-concepts.html)
 - [SQS standard vs FIFO queues](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-queue-types.html)
+- [What is Amazon MSK](https://docs.aws.amazon.com/msk/latest/developerguide/what-is-msk.html)
 
 </Refs>
 

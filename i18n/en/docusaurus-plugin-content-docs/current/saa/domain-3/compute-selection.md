@@ -164,6 +164,35 @@ Normally when you launch EC2, AWS places it wherever. But some workloads are sen
 See **"HPC", "ultra-low latency between nodes", "tightly coupled parallel computing"** → the answer combo is **cluster placement group + compute-optimized C series + enhanced networking**. See **"avoid a single point of failure, spread the risk"** → **spread placement group**.
 :::
 
+## Which other compute services are there?
+
+### Services that prepare the underlying resources for you
+
+| Service | What it does | When to pick it |
+| --- | --- | --- |
+| **AWS Batch** | You put jobs in a **job queue**. It starts EC2 or Fargate to run them and shuts everything down afterwards; you can set dependencies and retries | Large, long-running **batch computing**, such as hundreds of three-hour analysis jobs every night |
+| **AWS Elastic Beanstalk** | You upload code. It builds the EC2 instances, load balancer, and Auto Scaling, and you can still see and change them | You want a **website online quickly** without building the environment yourself |
+| **Amazon ECR** | Stores **container images** and can scan them for vulnerabilities | Used together with ECS, EKS, and Lambda |
+
+### Services that run somewhere other than a normal Region
+
+| Service | Where it runs | When to pick it |
+| --- | --- | --- |
+| **AWS Outposts** | **Your own data center**, on hardware that AWS supplies and maintains | Data must not leave the company, or you need extremely low latency |
+| **Local Zone** | An AWS site **near a large city** | Users are concentrated in a city far from any Region |
+| **AWS Wavelength** | Inside a **telecom carrier's 5G network** | 5G devices such as phones and vehicles need extremely low latency |
+| **ECS Anywhere** | **Your own servers**; the control plane stays in AWS | Manage containers in the cloud and on premises with the same ECS |
+| **EKS Anywhere** | **Your own servers**; the control plane is on premises too | Run Kubernetes on premises, even without an internet connection |
+| **VMware Cloud on AWS** | A VMware environment on AWS | Keep using VMware while moving to the cloud (sold by Broadcom since April 30, 2024) |
+
+One more name to recognize is **EKS Distro**: the Kubernetes version that EKS uses. AWS lets anyone download it for free, but you install and maintain it yourself.
+
+:::info[🔑 How to tell them apart]
+- A small job that finishes in minutes → Lambda; **hundreds of jobs that take hours each** → Batch.
+- Your data center should use **AWS hardware** → Outposts; containers should run on **your own servers** → ECS Anywhere or EKS Anywhere.
+- "**5G devices**" → Wavelength; "users in **one large city**" → Local Zone; "data **must not leave the building**" → Outposts.
+:::
+
 ## Compute selection diagram
 
 <div className="flow">
@@ -238,6 +267,10 @@ Continuing from above, that "once-a-month, runs for 3 hours" reporting batch kee
 - [AWS Fargate User Guide](https://docs.aws.amazon.com/AmazonECS/latest/userguide/what-is-fargate.html)
 - [EC2 Placement Groups](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/placement-groups.html)
 - [Amazon ECS Developer Guide](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/Welcome.html)
+- [AWS Batch compute environments](https://docs.aws.amazon.com/batch/latest/userguide/compute_environments.html)
+- [AWS Elastic Beanstalk Developer Guide](https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/Welcome.html)
+- [How AWS Outposts racks work](https://docs.aws.amazon.com/outposts/latest/userguide/how-racks-work.html)
+- [Running EKS in the cloud and on premises](https://docs.aws.amazon.com/eks/latest/userguide/eks-deployment-options.html)
 
 </Refs>
 

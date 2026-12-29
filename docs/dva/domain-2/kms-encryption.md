@@ -59,6 +59,25 @@ title: KMS 與加密（開發者視角）
 「我的 S3 走 HTTPS 上傳，所以資料加密了」——**只對一半**。HTTPS 只保護**傳輸中**；檔案**落到 S3 硬碟後**靠的是 S3 的靜態加密（SSE）。S3 現在預設就會用 SSE-S3 加密每個新物件，要用自己的 KMS 金鑰才需要另外設定。這是兩件不同的事，缺一不可。考題常用這個區分當陷阱。
 :::
 
+### 傳輸中加密要用的憑證：ACM 與 AWS Private CA
+
+HTTPS 需要一張**憑證**，用來證明網站的身分，並建立加密連線。AWS 有兩個相關的服務：
+
+| | **AWS Certificate Manager（ACM）** | **AWS Private CA** |
+| --- | --- | --- |
+| 做什麼 | 申請、部署並**自動更新**憑證 | 建立公司自己的**私有憑證授權單位（CA）**，簽發內部用的憑證 |
+| 誰會信任 | 公有憑證：所有瀏覽器都信任 | 只有安裝了公司根憑證的裝置和程式 |
+| 典型用途 | 對外的網站，掛在 ALB、CloudFront、API Gateway | 內部服務之間的 TLS 或 mTLS、IoT 裝置 |
+| 費用 | 公有憑證免費（可匯出的除外） | 私有 CA 按月計費，簽發憑證也要付費 |
+
+兩個可以一起用：先用 Private CA 建立私有 CA，再由 **ACM 申請、部署和自動更新**它簽發的憑證。如果直接呼叫 Private CA 的 API 簽發，私密金鑰和更新就要自己處理。
+
+:::tip[💡 考試重點]
+- 網站要用 HTTPS，又**不想記得更新憑證** → ACM，並選 **DNS 驗證**。驗證用的 CNAME 記錄要一直留著，才會自動更新。
+- 給 **CloudFront** 用的 ACM 憑證要建在 **`us-east-1`**；給 ALB 或區域型 API Gateway 用的，要建在**同一個區域**。
+- 「**內部**微服務互相驗證（mTLS）」「不對外公開的網域名稱」→ **AWS Private CA**。
+:::
+
 ## 核心二：用 SDK 直接 Encrypt / Decrypt（但只能到 4KB）
 
 最簡單的用法是直接把資料丟給 KMS 加密。KMS 幫你用金鑰算出密文、回傳給你；要用時再丟密文回去請它解密。
@@ -280,6 +299,8 @@ aws kms generate-data-key \
 - [對稱 vs 非對稱 KMS 金鑰](https://docs.aws.amazon.com/kms/latest/developerguide/symmetric-asymmetric.html)
 - [金鑰政策與存取控制](https://docs.aws.amazon.com/kms/latest/developerguide/key-policies.html)
 - [S3 伺服器端加密（SSE-KMS）](https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingKMSEncryption.html)
+- [AWS Certificate Manager（ACM）](https://docs.aws.amazon.com/acm/latest/userguide/acm-overview.html)
+- [ACM 與 AWS Private CA 怎麼選](https://docs.aws.amazon.com/privateca/latest/userguide/service-options.html)
 
 </Refs>
 

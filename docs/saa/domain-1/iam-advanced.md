@@ -149,6 +149,32 @@ title: IAM 進階：跨帳號、STS、SCP、Identity Center
 - 「委派開發者建角色，但**不准他做出權限比自己大的角色**」→ **權限邊界**。
 :::
 
+## 帳號變多以後，還會用到這些服務
+
+| 服務 | 做什麼 | 什麼時候選它 |
+| --- | --- | --- |
+| **AWS Control Tower** | 自動建好一套多帳號環境（landing zone）：設定 Organizations、Identity Center 和集中存放日誌的帳號，並套用預設的**控制項**（以前叫護欄） | 要**快速建立**多帳號環境，而且新帳號一開出來就符合公司規定 |
+| **AWS RAM**（Resource Access Manager） | 把一個資源**分享**給其他帳號直接使用，不用每個帳號各建一份 | 多個帳號共用同一個 VPC 的**子網路**，或同一個 **Transit Gateway** |
+| **AWS Directory Service** | 讓 AWS 的服務使用 **Microsoft Active Directory（AD）** 的帳號 | 公司用 AD 管理員工帳號，或 FSx for Windows、RDS for SQL Server 等服務要加入 AD |
+| **Amazon Cognito** | 讓**你的 App 的使用者**註冊和登入，也能用 Google、Apple 帳號登入 | 登入的是顧客，不是員工 |
+
+### Directory Service：Managed Microsoft AD 還是 AD Connector？
+
+| | **AWS Managed Microsoft AD** | **AD Connector** |
+| --- | --- | --- |
+| 是什麼 | AWS 幫你執行的**真正的 AD** | **轉接站**，把登入請求轉給公司機房的 AD |
+| 帳號放在哪裡 | AWS 上的 AD，也可以和地端的 AD 建立信任關係 | 只在地端，AWS 上不存放帳號 |
+| 適合 | AWS 上有很多應用要使用 AD，不想依賴機房連線 | 沿用地端帳號，又**不想在 AWS 執行網域控制站** |
+| 要注意 | 網域控制站持續計費 | 和機房的連線中斷時就不能登入 |
+
+第三個選項 **Simple AD** 是相容 AD 的簡易版，從 2026 年 7 月 30 日起不再開放新客戶。
+
+:::info[🔑 怎麼分]
+- **員工**登入很多個 AWS 帳號 → IAM Identity Center；**顧客**登入你的 App → Cognito。
+- **限制**帳號能做什麼 → SCP；把資源**分享**給別的帳號 → RAM；**一次建好**整套多帳號環境 → Control Tower。
+- 讓別的帳號的人**操作**你的資源 → 跨帳號角色；讓別的帳號在**你的子網路裡建立**他們自己的資源 → RAM。
+:::
+
 ## 實務應用
 
 ### 🛠️ 動手做：用 CLI 擔任跨帳號角色
@@ -223,6 +249,9 @@ sts:AssumeRole on resource: arn:aws:iam::222222222222:role/CrossAccountReadOnly
 - [IAM 角色（Roles）](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles.html)
 - [服務控制政策 SCP（AWS Organizations）](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html)
 - [IAM Identity Center 是什麼](https://docs.aws.amazon.com/singlesignon/latest/userguide/what-is.html)
+- [AWS Control Tower 是什麼](https://docs.aws.amazon.com/controltower/latest/userguide/what-is-control-tower.html)
+- [AWS RAM 是什麼](https://docs.aws.amazon.com/ram/latest/userguide/what-is.html)
+- [AWS Directory Service 是什麼](https://docs.aws.amazon.com/directoryservice/latest/admin-guide/what_is.html)
 
 </Refs>
 

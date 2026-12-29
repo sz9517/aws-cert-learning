@@ -254,6 +254,8 @@ SAM = 無伺服器專用的 CFN 簡寫；CDK = 用程式語言產出 CFN。兩�
 | 解耦、緩衝、削峰、保證處理 | **SQS** |
 | 依事件內容**路由**、SaaS 事件、排程 | **EventBridge** |
 | 多步驟工作流、要狀態/重試/等待/人工審核 | **Step Functions** |
+| 資料一直進來、多個消費者即時讀、要重讀 | **Kinesis Data Streams** |
+| 串流資料自動存進 S3、不寫讀取程式 | **Data Firehose** |
 | 臨時給外部存取 S3、有時效 | **Presigned URL** |
 | 大檔上傳、要續傳、`>5 GB` | **Multipart Upload** |
 | 消除冷啟動、低延遲可預測流量 | **Provisioned Concurrency** |
@@ -263,6 +265,9 @@ SAM = 無伺服器專用的 CFN 簡寫；CDK = 用程式語言產出 CFN。兩�
 | 流量難預測/突發、不想預估容量 | **On-Demand 容量模式** |
 | 需要自動輪替的 DB 憑證/API 金鑰 | **Secrets Manager** |
 | 只存設定值、要省錢 | **Parameter Store** |
+| 設定常改，要驗證、逐步發布、自動回復；功能旗標 | **AppConfig** |
+| 對外網站的 HTTPS 憑證，要自動更新 | **ACM** |
+| 內部服務的私有憑證、mTLS | **AWS Private CA** |
 | 加密大於 4 KB 的資料 | **KMS 信封加密** |
 | 要登入/註冊/社群登入 | **Cognito User Pool** |
 | 登入後要直接存取 AWS 資源 | **Cognito Identity Pool** |

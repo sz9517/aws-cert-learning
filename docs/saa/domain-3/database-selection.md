@@ -127,12 +127,14 @@ RDS／Aurora 的寫入**本質上是垂直擴展**（靠換更大機型、單一
 | **大量歷史資料做分析／報表／OLAP、複雜聚合查詢** | <Term en="Amazon Redshift" desc="AWS 的雲端資料倉儲，為大規模分析查詢（OLAP）最佳化，用欄式儲存跑複雜聚合。">Redshift</Term> | 資料倉儲，欄式儲存、為**掃大量資料做分析**最佳化（不是即時交易 OLTP） |
 | **圖形關聯：社群關係、推薦、詐欺偵測** | Amazon Neptune | 圖形資料庫，為「關係遍歷」而生 |
 | **文件型 JSON、相容 MongoDB** | Amazon DocumentDB | 文件資料庫，MongoDB 相容 |
+| **已經在用 Apache Cassandra** | Amazon Keyspaces | 託管、相容 Cassandra，原本的程式和 CQL 查詢可以沿用 |
 | **時間序列：IoT 感測、監控指標** | Amazon Timestream for InfluxDB | 為時序資料最佳化（原本的 Timestream for LiveAnalytics 已不收新客戶） |
 
 :::tip[💡 考試重點：別被「資料庫」三個字綁死]
 - 看到 **「減輕資料庫負載、極低延遲、session／排行榜／熱門商品快取」** → **ElastiCache**（不是加 Read Replica，也不是換 DynamoDB）。
 - 看到 **「分析、報表、OLAP、對 TB～PB 歷史資料跑複雜聚合」** → **Redshift**（不是 RDS／Aurora 這種 OLTP 交易庫）。
 - 關鍵分辨：**OLTP（線上交易，一次動幾筆）= RDS／Aurora／DynamoDB；OLAP（分析，一次掃海量）= Redshift**。
+- 看到**現有的開源資料庫名稱**，又說「不改程式」：**MongoDB** → DocumentDB，**Cassandra** → Keyspaces，**MySQL／PostgreSQL** → RDS 或 Aurora。
 :::
 
 ## 讀取流量太大？用讀取複本分攤

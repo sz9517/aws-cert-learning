@@ -134,6 +134,24 @@ ACM 自動續約**只在「DNS 驗證」且驗證用的 CNAME 一直留著**時�
   <div className="flow-node">你的應用</div>
 </div>
 
+## 保護範圍更大時：Network Firewall 與 Firewall Manager
+
+WAF 只看進到網站的 HTTP 請求。如果要檢查**整個 VPC 進出的流量**，或要把同一套規則套用到**很多個帳號**，就要用下面兩個服務：
+
+| 服務 | 做什麼 | 典型情境 |
+| --- | --- | --- |
+| **AWS Network Firewall** | 託管的網路防火牆，檢查進出 VPC 的流量。它會記住連線狀態、比對入侵特徵（IPS），也能依**網域名稱**放行或封鎖 | 私有子網路的主機只能連到核准的網域；檢查 VPC 之間的流量 |
+| **AWS Firewall Manager** | 自己不檢查流量，而是**把規則統一套用到組織裡的所有帳號**，包含 WAF、Shield Advanced、Security Group 和 Network Firewall | 幾十個帳號的 ALB 都要套用同一組 WAF 規則，之後新建的也要自動補上 |
+
+:::info[🔑 防火牆怎麼選]
+- 擋 **SQL injection、限制請求速率** → WAF。
+- 控制**一台主機**或**一個子網路**的連線 → Security Group、NACL。
+- 檢查**整個 VPC 的進出流量**，或依**網域**過濾 → Network Firewall。
+- 只要擋**惡意網域的 DNS 查詢** → Route 53 的 DNS Firewall。
+- **很多帳號**要套用同一套規則，還要自動修正沒套用的資源 → Firewall Manager（要先使用 AWS Organizations，並啟用 AWS Config）。
+- 必須沿用**第三方防火牆** → 把它放在 Gateway Load Balancer 後面。
+:::
+
 ## 實務應用
 
 ### 🛠️ 動手做：幫 ALB 上 HTTPS（ACM）
@@ -186,6 +204,8 @@ ACM 自動續約**只在「DNS 驗證」且驗證用的 CNAME 一直留著**時�
 - [AWS WAF 開發人員指南](https://docs.aws.amazon.com/waf/latest/developerguide/what-is-aws-waf.html)
 - [AWS Shield 運作方式](https://docs.aws.amazon.com/waf/latest/developerguide/ddos-overview.html)
 - [AWS Certificate Manager（ACM）](https://docs.aws.amazon.com/acm/latest/userguide/acm-overview.html)
+- [AWS Firewall Manager](https://docs.aws.amazon.com/waf/latest/developerguide/fms-chapter.html)
+- [AWS 安全服務總覽（含 Network Firewall）](https://docs.aws.amazon.com/whitepapers/latest/aws-overview/security-services.html)
 
 </Refs>
 

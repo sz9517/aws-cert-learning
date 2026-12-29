@@ -170,8 +170,32 @@ Parameter Store **不會**自動輪替機密。你當然可以自己寫 Lambda�
 
 :::tip[💡 考試重點：一句話選型口訣]
 - 需要**自動輪替** / 和 **RDS 等資料庫憑證**深度整合 / 要**跨帳號共享**機密 → **Secrets Manager**。
-- 只是存**一般設定值**（資料表名、功能開關、endpoint）或**想省錢**、不需要輪替 → **Parameter Store**（設定用 `String`，少量機密用 `SecureString`）。
+- 只是存**一般設定值**（資料表名、endpoint）或**想省錢**、不需要輪替 → **Parameter Store**（設定用 `String`，少量機密用 `SecureString`）。
 - 常見混搭：**不敏感設定放 Parameter Store（免費）、需要輪替的資料庫密碼放 Secrets Manager**。
+:::
+
+## 設定常常改，又怕改壞：AWS AppConfig
+
+Parameter Store 只負責**存放**設定。你改了值，程式下次讀取就會拿到新值；如果新值有錯，也會馬上影響所有人。**AWS AppConfig** 多了**發布**的步驟：
+
+- **發布前先檢查**：用 JSON Schema 或 Lambda 函式驗證，格式錯誤就不會發布出去。
+- **逐步發布**：選擇部署策略，例如先讓 10% 的目標拿到新設定，觀察一段時間再給全部。
+- **出錯自動回復**：部署期間 CloudWatch 警報響起，就自動換回前一版。
+- **功能旗標（feature flag）**：不用重新部署程式，就能開啟或關閉一項功能。
+
+程式透過 **AppConfig Agent** 取得設定（在 Lambda 是加上 extension）。它會把設定存在本機並定時更新，不用每個請求都呼叫 API。
+
+### 設定該放在哪裡？
+
+| 你要存的東西 | 選這個 |
+| --- | --- |
+| 資料庫密碼，而且要**自動輪替** | **Secrets Manager** |
+| 一般設定值，**不常改**，想省錢 | **Parameter Store** |
+| **常常改**的設定或功能開關，要檢查、逐步發布、能自動回復 | **AppConfig** |
+| 只有一個 Lambda 用到，改了更新函式設定也沒關係 | Lambda **環境變數** |
+
+:::info[🔑 要緊急關閉功能時，不要逐步發布]
+平常的變更適合逐步發布。如果是支付商故障，要**立刻**停用某項功能，就選 `AppConfig.AllAtOnce`，讓所有目標一次拿到新設定。這時逐步發布反而會拖長故障的時間。
 :::
 
 ## 動手做：建立機密 → 用 SDK 取用並快取
@@ -242,6 +266,8 @@ aws secretsmanager get-secret-value --secret-id prod/db/credentials \
 - [SSM Parameter Store 使用參數](https://docs.aws.amazon.com/systems-manager/latest/userguide/systems-manager-parameter-store.html)
 - [AWS Parameters and Secrets Lambda Extension（快取）](https://docs.aws.amazon.com/secretsmanager/latest/userguide/retrieving-secrets_lambda.html)
 - [Secrets Manager 與 Parameter Store 的選擇與整合](https://docs.aws.amazon.com/systems-manager/latest/userguide/integration-ps-secretsmanager.html)
+- [AWS AppConfig 是什麼](https://docs.aws.amazon.com/appconfig/latest/userguide/what-is-appconfig.html)
+- [AppConfig 的部署策略](https://docs.aws.amazon.com/appconfig/latest/userguide/appconfig-creating-deployment-strategy.html)
 
 </Refs>
 

@@ -112,6 +112,25 @@ title: 稽核與監控：CloudTrail / Config / GuardDuty
 
 *圖：這幾個服務常常串在一起——CloudTrail 提供紀錄、GuardDuty 分析、EventBridge 觸發告警。*
 
+## 還有四個安全偵測服務，怎麼分？
+
+除了 GuardDuty，考試也常把下面四個服務放進選項。它們都會列出「發現項目」（finding），差別在**看的東西不一樣**：
+
+| 服務 | 看什麼 | 找出什麼 |
+| --- | --- | --- |
+| **Amazon Inspector** | EC2 執行個體、ECR 裡的容器映像檔、Lambda 函式 | 還沒修補的**軟體漏洞**，以及不該對外開放的網路路徑 |
+| **Amazon Macie** | S3 貯體裡的物件 | **敏感資料**放在哪裡，例如信用卡號、個人資料；也會指出公開或分享給外部帳號的貯體 |
+| **Amazon Detective** | CloudTrail、VPC Flow Logs、GuardDuty 的發現項目 | 把相關的身分、IP 和資源**畫成關聯圖**，幫你查出事件的原因與影響範圍 |
+| **AWS Security Hub** | 各項安全服務的發現項目，以及資源的設定 | 集中在一處查看並排出優先順序；其中的 **Security Hub CSPM** 會依 CIS 等標準持續檢查設定，並給出 0 到 100 的分數 |
+
+:::info[🔑 怎麼分]
+- **正在發生**的可疑行為 → GuardDuty；**還沒被利用**的軟體漏洞 → Inspector。
+- 要知道**哪些檔案含有個人資料** → Macie。
+- 已經收到警示，要**往回查原因和範圍** → Detective。
+- 工具和帳號很多，要**在一個地方看全部**，或要依標準**打分數** → Security Hub。
+- 要查某個資源**當時的設定**，或它改過什麼 → 還是 AWS Config。
+:::
+
 ## 實務應用
 
 ### 🛠️ 動手做：開啟 CloudTrail 記錄帳號的管理操作
@@ -209,6 +228,9 @@ $ aws configservice get-compliance-details-by-config-rule \
 - [AWS CloudTrail 使用者指南](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-user-guide.html)
 - [AWS Config 是什麼](https://docs.aws.amazon.com/config/latest/developerguide/WhatIsConfig.html)
 - [Amazon GuardDuty 是什麼](https://docs.aws.amazon.com/guardduty/latest/ug/what-is-guardduty.html)
+- [Amazon Inspector 是什麼](https://docs.aws.amazon.com/inspector/latest/user/what-is-inspector.html)
+- [Security Hub 與 Security Hub CSPM 的差別](https://docs.aws.amazon.com/securityhub/latest/userguide/what-are-securityhub-services.html)
+- [AWS 安全、身分與治理服務怎麼選](https://docs.aws.amazon.com/decision-guides/latest/security-on-aws-how-to-choose/choosing-aws-security-services.html)
 
 </Refs>
 

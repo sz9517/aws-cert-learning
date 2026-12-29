@@ -248,6 +248,12 @@ Both "plug an on-prem data center into AWS"; the difference is **which road they
 - **The standard interim solution**: when the need is "ultimately we want DX's stable private line, but **we need connectivity now**" → **use a VPN to connect immediately, then cut over to the DX line once it's built** (and optionally keep the VPN as backup). Treating DX as the only option while ignoring its lead time is a classic wrong answer.
 :::
 
+### When people connect, not a data center: AWS Client VPN
+
+Site-to-Site VPN and Direct Connect link up **a whole data center**. When **employees working elsewhere** need to reach a VPC from their laptops, use **AWS Client VPN**: they install VPN software (compatible with OpenVPN), sign in, and can use the internal systems in the VPC. If the VPC is already linked to the data center, they can reach that too.
+
+AWS runs the server side and scales it as more people connect, so you do not run a VPN server yourself.
+
 ## One master comparison table: pick the service by scenario
 
 | Your need / scenario | Pick |
@@ -259,6 +265,7 @@ Both "plug an on-prem data center into AWS"; the difference is **which road they
 | On-prem data center needs a **cheap, fast** link into AWS (jitter acceptable) | **Site-to-Site VPN** |
 | On-prem data center needs a **stable, low-latency, high-bandwidth** private line | **Direct Connect** |
 | Need a stable private line plus a cheap backup | **Direct Connect (primary) + VPN (backup)** |
+| **Employees** at home or traveling must reach a VPC from their laptops | **Client VPN** |
 
 ## Common exam angles (reflex on the keywords)
 

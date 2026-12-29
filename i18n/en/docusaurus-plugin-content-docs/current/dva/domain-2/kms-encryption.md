@@ -59,6 +59,25 @@ This is the most confused pair of concepts, and DVA loves to test whether you ca
 "My S3 upload uses HTTPS, so the data is encrypted" is **only half right**. HTTPS protects only data **in transit**; once the file **lands on S3 disks** it relies on S3 at-rest encryption (SSE). S3 now encrypts every new object with SSE-S3 by default, and you configure something extra only to use your own KMS key. These are two different things and you need both. Exams often use this distinction as a trap.
 :::
 
+### Certificates for encryption in transit: ACM and AWS Private CA
+
+HTTPS needs a **certificate** that proves who the website is and sets up the encrypted connection. AWS has two services for this:
+
+| | **AWS Certificate Manager (ACM)** | **AWS Private CA** |
+| --- | --- | --- |
+| What it does | Requests, deploys, and **automatically renews** certificates | Creates your company's own **private certificate authority (CA)** and issues internal certificates |
+| Who trusts it | Public certificates: every browser | Only devices and programs that have your company's root certificate installed |
+| Typical use | Public websites, attached to an ALB, CloudFront, or API Gateway | TLS or mTLS between internal services, IoT devices |
+| Cost | Public certificates are free (except exportable ones) | A monthly fee per private CA, plus a fee per certificate |
+
+They also work together: create a private CA with Private CA, then let **ACM request, deploy, and automatically renew** the certificates it issues. If you issue certificates by calling the Private CA API directly, you handle the private key and the renewal yourself.
+
+:::tip[💡 Exam key point]
+- A website needs HTTPS and **nobody should have to remember renewals** → ACM with **DNS validation**. Keep the validation CNAME record in place, or the renewal will not be automatic.
+- An ACM certificate for **CloudFront** must be created in **`us-east-1`**. One for an ALB or a Regional API Gateway endpoint must be in **the same Region** as that resource.
+- "**Internal** microservices authenticate each other (mTLS)," "domain names that are not public" → **AWS Private CA**.
+:::
+
 ## Part 2: Calling Encrypt / Decrypt directly via the SDK (but only up to 4KB)
 
 The simplest approach is to hand the data straight to KMS to encrypt. KMS encrypts it with the key and returns ciphertext; when you need it, you send the ciphertext back and ask KMS to decrypt.
@@ -282,6 +301,8 @@ aws kms generate-data-key \
 - [Symmetric vs asymmetric KMS keys](https://docs.aws.amazon.com/kms/latest/developerguide/symmetric-asymmetric.html)
 - [Key policies and access control](https://docs.aws.amazon.com/kms/latest/developerguide/key-policies.html)
 - [S3 server-side encryption (SSE-KMS)](https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingKMSEncryption.html)
+- [AWS Certificate Manager (ACM)](https://docs.aws.amazon.com/acm/latest/userguide/acm-overview.html)
+- [Choosing between ACM and AWS Private CA](https://docs.aws.amazon.com/privateca/latest/userguide/service-options.html)
 
 </Refs>
 

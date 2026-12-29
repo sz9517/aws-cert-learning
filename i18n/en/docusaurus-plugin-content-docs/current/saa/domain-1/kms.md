@@ -164,6 +164,25 @@ When a question asks "how to encrypt S3", remember the difference between these 
 | **SSE-KMS** | Server-Side Encryption with KMS | Uses KMS (can use your CMK) | Permission control & auditing; pick this when the question wants "audit/control" |
 | **SSE-C** | Server-Side Encryption with Customer keys | **You provide and keep the key** | AWS doesn't store your key — lose it and the data is gone; disabled by default on new buckets, enable it first |
 
+## When the rules demand dedicated hardware: CloudHSM
+
+KMS keys also live in an <Term en="Hardware Security Module" desc="A tamper-resistant device built to generate keys, store them, and run encryption with them.">HSM</Term>, but AWS runs those devices and many customers share them. A few companies have a regulation or contract that says "**the HSM must be ours alone, and we manage the keys ourselves**." Only then do you move to **AWS CloudHSM**.
+
+| | **KMS** | **CloudHSM** |
+| --- | --- | --- |
+| HSM hardware | Run by AWS, shared by many customers | **Single-tenant**: yours alone, inside your VPC |
+| Who manages the keys | You set permissions; AWS keeps the keys safe | **You manage everything**. AWS cannot reach the keys, and cannot recover them if you lose the password |
+| Works with AWS services | S3, EBS, RDS, and others can use it directly | Your code uses it through standard interfaces such as PKCS#11 and JCE |
+| High availability | Built in | You place an HSM in **at least two Availability Zones** yourself |
+| Cost | $1 per customer managed key per month, plus request fees | Charged per HSM per hour, far more expensive |
+
+:::tip[💡 Exam key point]
+- The question says "**single-tenant HSM**," "**full control of the keys**," or "offload the website's TLS work to an HSM" → **CloudHSM**.
+- Keys must stay in CloudHSM, but S3 and EBS should use them directly → create a **CloudHSM key store** (a custom key store) in KMS.
+- No requirement for dedicated hardware → pick **KMS**, which is simpler and cheaper.
+- Older material uses "FIPS 140-2 Level 3" as the reason to pick CloudHSM. KMS HSMs are now validated at FIPS 140-3 Level 3 too, so look at **whether the hardware is dedicated and who manages it**.
+:::
+
 ## Real-world application
 
 ### 🛠️ Hands-on: make an S3 bucket encrypt with KMS by default
@@ -259,6 +278,8 @@ $ aws kms schedule-key-deletion \
 <Refs title="📚 Official docs & further reading">
 
 - [AWS KMS Developer Guide](https://docs.aws.amazon.com/kms/latest/developerguide/overview.html)
+- [KMS key stores (including CloudHSM)](https://docs.aws.amazon.com/kms/latest/developerguide/key-store-overview.html)
+- [AWS KMS or AWS CloudHSM: how to choose](https://aws.amazon.com/blogs/security/aws-kms-or-aws-cloudhsm-choose-the-right-key-management-solution/)
 
 </Refs>
 

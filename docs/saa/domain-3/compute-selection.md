@@ -164,6 +164,35 @@ EC2 不是只有一種機器，而是分成好幾個「家族」，每個家族�
 看到 **「HPC」「節點間超低延遲」「緊密耦合的平行運算」** → 答案組合是 **cluster placement group ＋ 運算最佳化 C 系列 ＋ 加強網路**。看到 **「要避免單點故障、分散風險」** → **spread placement group**。
 :::
 
+## 還有哪些運算服務？
+
+### 幫你把底層準備好
+
+| 服務 | 做什麼 | 什麼時候選它 |
+| --- | --- | --- |
+| **AWS Batch** | 把工作丟進**作業佇列**，它會自動開 EC2 或 Fargate 執行，做完就關掉；可以設定先後順序和重試 | 大量又耗時的**批次運算**，例如每晚執行幾百個 3 小時的分析作業 |
+| **AWS Elastic Beanstalk** | 上傳程式碼，它會建好 EC2、負載平衡器和 Auto Scaling；底層資源仍然看得到、改得了 | 想**快速上線網站**，又不想自己架環境 |
+| **Amazon ECR** | 存放**容器映像檔**，也能掃描漏洞 | 搭配 ECS、EKS、Lambda 使用 |
+
+### 執行的地點不是一般的 Region
+
+| 服務 | 在哪裡執行 | 什麼時候選它 |
+| --- | --- | --- |
+| **AWS Outposts** | **你的機房**，設備由 AWS 提供和維護 | 資料不能離開公司，或一定要極低延遲 |
+| **Local Zone** | AWS 設在**大城市附近**的機房 | 使用者集中在離 Region 很遠的城市 |
+| **AWS Wavelength** | **電信業者的 5G 網路**裡 | 手機、車輛等 5G 裝置要極低延遲 |
+| **ECS Anywhere** | **你自己的伺服器**，控制平面仍在 AWS | 用同一套 ECS 管理雲端和地端的容器 |
+| **EKS Anywhere** | **你自己的伺服器**，控制平面也在地端 | 在地端執行 Kubernetes，甚至要能斷網運作 |
+| **VMware Cloud on AWS** | AWS 上的 VMware 環境 | 沿用 VMware 搬上雲（2024 年 4 月 30 日起改由 Broadcom 銷售） |
+
+順帶認得 **EKS Distro**：它是 EKS 使用的 Kubernetes 版本，AWS 開放免費下載，但要自己安裝和維護。
+
+:::info[🔑 怎麼分]
+- 幾分鐘就做完的小工作 → Lambda；**一次好幾百個、每個好幾小時** → Batch。
+- 機房要用 **AWS 的設備** → Outposts；用**自己的伺服器**跑容器 → ECS Anywhere、EKS Anywhere。
+- 「**5G 裝置**」→ Wavelength；「**某個大城市**的使用者」→ Local Zone；「資料**不能離開這棟大樓**」→ Outposts。
+:::
+
 ## 運算選型流程圖解
 
 <div className="flow">
@@ -238,6 +267,10 @@ $ aws lambda get-function-configuration \
 - [AWS Fargate 使用者指南](https://docs.aws.amazon.com/AmazonECS/latest/userguide/what-is-fargate.html)
 - [EC2 放置群組（Placement Groups）](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/placement-groups.html)
 - [Amazon ECS 開發人員指南](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/Welcome.html)
+- [AWS Batch 的運算環境](https://docs.aws.amazon.com/batch/latest/userguide/compute_environments.html)
+- [AWS Elastic Beanstalk 開發人員指南](https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/Welcome.html)
+- [AWS Outposts 機架的運作方式](https://docs.aws.amazon.com/outposts/latest/userguide/how-racks-work.html)
+- [在雲端與地端執行 EKS 的選項](https://docs.aws.amazon.com/eks/latest/userguide/eks-deployment-options.html)
 
 </Refs>
 

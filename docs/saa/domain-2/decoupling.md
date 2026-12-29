@@ -183,6 +183,22 @@ title: 解耦架構（SQS 與 SNS）
 - **可見逾時（<Term en="Visibility Timeout" desc="訊息被某個接收方拉走處理時，暫時對其他人「隱形」的一段時間，避免被重複領取。">Visibility Timeout</Term>）**：某台伺服器拉走一則訊息開始處理時，這則訊息會先「隱形」一段時間，避免別台也拉到同一則、重複處理。**設太短** → 第一台還沒做完，訊息又變可見被別人拉走 → **重複處理**；**設太長** → 處理失敗時要等很久才會重新出現。
 - **死信佇列（<Term en="Dead-Letter Queue" desc="專門收那些一直處理失敗的訊息的獨立佇列，方便事後排查，避免壞訊息無限重試卡住整條佇列。">DLQ, Dead-Letter Queue</Term>）**：某則訊息重試很多次都失敗（例如格式壞掉），就把它丟到一個專用的「死信佇列」隔離起來，方便你事後查，也避免它無限重試卡住整條線。
 
+## 答案不是 SQS、SNS 的時候：其他整合服務
+
+| 服務 | 做什麼 | 題目會怎麼描述 |
+| --- | --- | --- |
+| **Amazon EventBridge** | **事件匯流排**：收到事件後，依內容比對規則，再轉送到不同的目的地；也能定時觸發 | 要接收 **AWS 服務或 SaaS 發出的事件**、依內容轉送，或每天固定時間執行 |
+| **AWS Step Functions** | 把多個步驟串成**流程**，管理順序、分支、平行執行和重試 | 步驟有**先後順序**，失敗要重試或改走另一條路，還要看得到進度 |
+| **Amazon MQ** | 託管的 **ActiveMQ** 和 **RabbitMQ** | 現有系統使用 AMQP、MQTT、JMS 等**標準介面**，要搬上雲但**不能改程式** |
+| **Amazon AppFlow** | 不用寫程式，就能在 **SaaS**（例如 Salesforce）和 AWS 之間搬資料 | 定期把 Salesforce 的資料放進 S3 或 Redshift |
+
+:::info[🔑 怎麼分]
+- **新系統**要用佇列 → SQS；**舊系統**已經在用 ActiveMQ 或 RabbitMQ → Amazon MQ。
+- 同一則訊息**廣播**給很多訂閱者 → SNS；要接收 AWS 服務或 SaaS 的事件，再**依內容轉送** → EventBridge。
+- 工作只是**排隊等處理** → SQS；要**管理整個流程**的順序 → Step Functions。
+- Amazon MQ 要撐過一個可用區故障：ActiveMQ 選**主動／待命**部署，RabbitMQ 選**叢集**部署，不要選單一執行個體。
+:::
+
 ## 實務應用：不只是考試
 
 <Scenario title="真實情境：訂單尖峰削峰">
@@ -236,6 +252,8 @@ SQS 與 SNS 都有**免費方案額度**（各每月 100 萬次請求），一�
 - [Amazon SNS 開發人員指南](https://docs.aws.amazon.com/sns/latest/dg/welcome.html)
 - [SQS Visibility Timeout 說明](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html)
 - [SNS + SQS 扇出（Fanout）模式](https://docs.aws.amazon.com/sns/latest/dg/sns-common-scenarios.html)
+- [Amazon EventBridge 使用者指南](https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-what-is.html)
+- [AWS Step Functions 開發人員指南](https://docs.aws.amazon.com/step-functions/latest/dg/welcome.html)
 
 </Refs>
 

@@ -112,6 +112,25 @@ In plain English, chained together:
 
 *Diagram: these services are often chained — CloudTrail provides records, GuardDuty analyzes, EventBridge triggers the alert.*
 
+## Four more security detection services: how to tell them apart
+
+Besides GuardDuty, the exam often puts these four services among the options. They all report findings. The difference is **what they look at**:
+
+| Service | What it looks at | What it finds |
+| --- | --- | --- |
+| **Amazon Inspector** | EC2 instances, container images in ECR, Lambda functions | **Software vulnerabilities** that have not been patched, and network paths that should not be open |
+| **Amazon Macie** | Objects in S3 buckets | Where **sensitive data** is, such as credit card numbers and personal data; it also points out buckets that are public or shared with outside accounts |
+| **Amazon Detective** | CloudTrail, VPC Flow Logs, GuardDuty findings | It **maps the links** between identities, IP addresses, and resources, so you can trace the cause and scope of an incident |
+| **AWS Security Hub** | Findings from your security services, and resource settings | It shows everything in one place and ranks it by priority. Its **Security Hub CSPM** part continuously checks settings against standards such as CIS and gives a score from 0 to 100 |
+
+:::info[🔑 How to tell them apart]
+- Suspicious activity that is **happening now** → GuardDuty; a software vulnerability that **nobody has exploited yet** → Inspector.
+- You need to know **which files contain personal data** → Macie.
+- You already have an alert and must **trace its cause and scope** → Detective.
+- You have many tools and accounts and want to **see everything in one place**, or want a **score** against a standard → Security Hub.
+- You need a resource's **settings at a point in time**, or what changed → still AWS Config.
+:::
+
 ## Real-world application
 
 ### 🛠️ Hands-on: enable CloudTrail to record the account's management activity
@@ -209,6 +228,9 @@ You've now covered the main topics of Domain 1, "Design Secure Architectures":
 - [AWS CloudTrail User Guide](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-user-guide.html)
 - [What is AWS Config](https://docs.aws.amazon.com/config/latest/developerguide/WhatIsConfig.html)
 - [What is Amazon GuardDuty](https://docs.aws.amazon.com/guardduty/latest/ug/what-is-guardduty.html)
+- [What is Amazon Inspector](https://docs.aws.amazon.com/inspector/latest/user/what-is-inspector.html)
+- [Security Hub and Security Hub CSPM](https://docs.aws.amazon.com/securityhub/latest/userguide/what-are-securityhub-services.html)
+- [Choosing AWS security, identity, and governance services](https://docs.aws.amazon.com/decision-guides/latest/security-on-aws-how-to-choose/choosing-aws-security-services.html)
 
 </Refs>
 

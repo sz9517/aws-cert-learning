@@ -113,12 +113,24 @@ Firehose 以前叫 Kinesis Data Firehose，所以最容易混。關鍵一句話�
 
 </Scenario>
 
+### 已經在用 Kafka，或資料是影片，怎麼辦？
+
+**Apache Kafka** 是很多公司自己架設的開源串流平台，用途和 Kinesis Data Streams 很像，但程式介面不同。**Amazon MSK** 是 AWS 託管的 Kafka，原本的程式和工具可以沿用，只要調整連線設定。
+
+| 你的情況 | 選這個 |
+| --- | --- |
+| 已經用 Kafka，**不想改程式** | **Amazon MSK** |
+| 用 Kafka，又**不想預估容量** | **MSK Serverless** |
+| 新系統，想要和 AWS 服務整合、維運最少 | **Kinesis Data Streams** |
+| 來源是**影片**，例如監視器、智慧門鈴 | **Kinesis Video Streams**：接收並保存影片，供播放或分析（舊題目會再接 Rekognition 分析即時影片，這項功能從 2026 年 4 月 30 日起不再開放新客戶） |
+
 :::tip[💡 考試重點]
 看到關鍵字直接對應，幾乎是送分：
 - 題目講 **即時串流、多個消費者要讀同一份、要可重播、要保有順序** → **Kinesis Data Streams**
 - 題目講 **把串流資料自動載入到 S3／Redshift、近即時、免寫程式** → **Amazon Data Firehose**
 - 題目講 **單純任務佇列、一個消費者處理後刪除、吸收尖峰讓後端不被打爆** → **SQS**
 - 題目講 **每秒上百萬事件的遙測／點擊流（click-stream）** → **Kinesis**
+- 題目講 **已經使用 Kafka、不能改程式** → **Amazon MSK**
 :::
 
 ## 運作流程圖解
@@ -184,6 +196,7 @@ SQS **按請求數計費**，每月有一大筆免費額度（百萬級請求）
 - [Amazon Data Firehose 說明](https://docs.aws.amazon.com/firehose/latest/dev/what-is-this-service.html)
 - [Kinesis Data Streams：分片與容量](https://docs.aws.amazon.com/streams/latest/dev/key-concepts.html)
 - [SQS 標準佇列與 FIFO 佇列比較](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-queue-types.html)
+- [Amazon MSK 是什麼](https://docs.aws.amazon.com/msk/latest/developerguide/what-is-msk.html)
 
 </Refs>
 

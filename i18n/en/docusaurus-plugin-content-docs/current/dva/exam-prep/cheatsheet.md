@@ -254,6 +254,8 @@ Need to **filter/search traces** means **Annotation**; just **extra debug info**
 | decouple, buffer, absorb spikes, guaranteed processing | **SQS** |
 | **route** by event content, SaaS events, scheduling | **EventBridge** |
 | multi-step workflow needing state/retry/wait/human approval | **Step Functions** |
+| data keeps arriving, several consumers read it in real time, must be replayable | **Kinesis Data Streams** |
+| store streaming data in S3 automatically, no consumer code | **Data Firehose** |
 | temporary external access to S3, time-limited | **Presigned URL** |
 | large file upload, resumable, over 5 GB | **Multipart Upload** |
 | eliminate cold starts, low-latency predictable traffic | **Provisioned Concurrency** |
@@ -263,6 +265,9 @@ Need to **filter/search traces** means **Annotation**; just **extra debug info**
 | unpredictable/bursty traffic, no capacity forecasting | **On-Demand capacity mode** |
 | DB credentials / API keys needing automatic rotation | **Secrets Manager** |
 | just store config values, save money | **Parameter Store** |
+| settings change often and need validation, gradual rollout, automatic rollback; feature flags | **AppConfig** |
+| HTTPS certificate for a public website, renewed automatically | **ACM** |
+| private certificates for internal services, mTLS | **AWS Private CA** |
 | encrypt data larger than 4 KB | **KMS envelope encryption** |
 | need sign-in/sign-up/social login | **Cognito User Pool** |
 | directly access AWS resources after login | **Cognito Identity Pool** |

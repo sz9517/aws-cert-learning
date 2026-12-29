@@ -5,7 +5,7 @@ title: 事件驅動與解耦
 
 # 事件驅動與解耦：讓服務之間「不綁死、不互相拖垮」
 
-> 這篇從**開發者視角**講 SQS / SNS / EventBridge / Step Functions：訊息怎麼送、怎麼不重複處理、失敗怎麼辦、多個服務怎麼協調。這是 DVA-C03 Domain 1（用 AWS 服務開發）的超高頻考點。
+> 這篇從**開發者視角**講 SQS / SNS / EventBridge / Step Functions，以及 Kinesis 串流：訊息怎麼送、怎麼不重複處理、失敗怎麼辦、多個服務怎麼協調。這是 DVA-C03 Domain 1（用 AWS 服務開發）的超高頻考點。
 
 <Vocab title="📌 先認識這篇會出現的名詞（完全沒碰過也能懂）">
 
@@ -228,6 +228,31 @@ EventBridge 比 SNS 更聰明：它是一個**事件匯流排（event bus）**�
 - 別把「協調（Step Functions）」和「緩衝（SQS）」、「廣播（SNS）」搞混，它們解決的是不同問題。
 :::
 
+## 資料源源不斷時：Kinesis Data Streams 與 Data Firehose
+
+點擊紀錄、感測器數值這類資料會一直進來，而且常常有好幾個程式要讀**同一份**資料。SQS 的訊息處理完就刪除，不適合這種情況，要改用**串流**：
+
+| | **Kinesis Data Streams** | **Amazon Data Firehose** |
+| --- | --- | --- |
+| 用途 | 把資料保留一段時間，讓**多個程式**各自讀取，也能重讀 | 把資料**自動送到目的地**，例如 S3、Redshift、OpenSearch |
+| 你要寫的程式 | 寫入端和讀取端（讀取常用 Lambda） | 只有寫入端；要改資料內容時，再加一個 Lambda 轉換 |
+| 延遲 | 幾乎即時 | **近即時**：通常會先累積一批才送出 |
+| 容量 | 分片（shard），或選隨需模式 | 自動擴展，沒有分片 |
+| 資料保留 | 預設 24 小時，最長 365 天 | 送出後就不保留 |
+
+### 寫程式時要知道的四件事
+
+- **分區鍵（partition key）決定資料進哪一個分片**。同一個鍵的資料會依序處理；如果大部分資料都用同一個鍵，就會擠在同一個分片（熱分片）。
+- **`PutRecords` 可能只成功一部分**。就算回應是 HTTP 200，也要檢查 `FailedRecordCount`，只重送失敗的紀錄。
+- **Lambda 追不上資料量時**，`IteratorAge` 會持續上升。可以提高事件來源映射的 `ParallelizationFactor`，或增加分片。
+- **一筆壞掉的紀錄會卡住整個分片**。要設定重試次數、失敗時拆分批次，並把失敗目的地設為 S3，之後才看得到原始內容。
+
+:::info[🔑 怎麼分]
+- 「**即時**處理」「多個消費者」「之後要**重讀**」→ Kinesis Data Streams。
+- 「把串流資料**存進 S3**」「**不想寫讀取程式**」「存之前轉成 **Parquet**」→ Data Firehose。
+- 兩種都要 → 資料先進 Data Streams，再把 Firehose 接在後面。
+:::
+
 ## 四者選型深潛：優缺點、選誰、什麼時候別用
 
 前面各別介紹了四個服務，這段把它們**攤開對照**，講清楚「為什麼選它、它的短處、以及什麼情況反而別用它」。這正是 DVA 情境題最愛考的判斷。
@@ -281,6 +306,8 @@ EventBridge 比 SNS 更聰明：它是一個**事件匯流排（event bus）**�
 | 依事件內容做複雜路由／過濾、接 AWS 服務事件、定時排程 | **EventBridge** |
 | 多步驟流程要有順序、分支、重試、稽核 | **Step Functions** |
 | 強調順序不能亂、訊息不能重複 | **SQS FIFO** |
+| 資料一直進來，多個程式要即時讀取同一份 | **Kinesis Data Streams** |
+| 把串流資料自動存進 S3、Redshift，不寫讀取程式 | **Data Firehose** |
 
 ## 實務應用：建一個 SQS 佇列並送收訊息
 
@@ -335,6 +362,8 @@ SQS、SNS、EventBridge 都有**免費方案額度**（SQS/SNS 各每月 100 萬
 - [Amazon SNS 開發人員指南](https://docs.aws.amazon.com/sns/latest/dg/welcome.html)
 - [Amazon EventBridge 使用者指南](https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-what-is.html)
 - [AWS Step Functions 開發人員指南](https://docs.aws.amazon.com/step-functions/latest/dg/welcome.html)
+- [Amazon Data Firehose 是什麼](https://docs.aws.amazon.com/firehose/latest/dev/what-is-this-service.html)
+- [以 Lambda 處理 Kinesis Data Streams 的紀錄](https://docs.aws.amazon.com/lambda/latest/dg/with-kinesis.html)
 
 </Refs>
 

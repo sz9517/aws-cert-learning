@@ -172,6 +172,31 @@ aws dms describe-replication-tasks \
 
 如果地端或合作夥伴習慣用 **SFTP／FTPS／FTP** 傳檔，**AWS Transfer Family** 提供**代管的 SFTP/FTPS/FTP 端點**，檔案直接落地到 **S3**（或 EFS），不用自己維護檔案傳輸伺服器。考試偶爾會以「要保留既有 SFTP 流程、又想把檔案存到 S3」的角度出現。
 
+## 搬整台伺服器：先盤點，再搬移
+
+前面的工具搬的是檔案和資料庫。要把**整台伺服器**搬上雲，會用到這兩個服務：
+
+| 服務 | 做什麼 | 現況 |
+| --- | --- | --- |
+| **Application Discovery Service** | 搬遷**之前**，盤點機房有哪些伺服器、規格和使用率，以及它們之間怎麼連線 | 從 2025 年 11 月 7 日起不再開放新客戶，2027 年會停止服務，由 **AWS Transform** 接手 |
+| **Application Migration Service**（簡稱 MGN） | 把實體機、虛擬機或其他雲的伺服器持續**複寫**到 AWS，切換時直接在 **EC2** 啟動 | 已改名 **AWS Transform MGN**，考試範圍還是寫舊名稱 |
+
+<div className="flow">
+  <div className="flow-node">盤點伺服器</div>
+  <div className="flow-arrow">→</div>
+  <div className="flow-node">持續複寫到 AWS</div>
+  <div className="flow-arrow">→</div>
+  <div className="flow-node">啟動測試機檢查</div>
+  <div className="flow-arrow">→</div>
+  <div className="flow-node">切換到 EC2</div>
+</div>
+
+:::info[🔑 怎麼分]
+- 伺服器要**原封不動搬到 EC2**（rehost），停機時間又要短 → **Application Migration Service**。
+- 搬的是**資料庫** → DMS，換引擎再加 SCT；搬的是**檔案** → DataSync。
+- 平常仍在機房執行，**出事才切換到 AWS** → **Elastic Disaster Recovery**。它和 MGN 一樣會持續複寫伺服器，但目的是備援，不是搬家。
+:::
+
 ## 選型決策表（一眼挑對工具）
 
 | 你的情境 | 選這個 | 關鍵理由 |
@@ -180,6 +205,7 @@ aws dms describe-replication-tasks \
 | 地端機房**持續要用**雲端檔案／區塊／磁帶 | **Storage Gateway** | 混合儲存，地端介面無縫接雲 |
 | **線上**搬／定期同步大量檔案（NAS ↔ S3/EFS/FSx） | **DataSync** | 增量、排程、自動化、快 |
 | 搬**資料庫**（尤其**換引擎**） | **DMS（＋SCT）** | 同質／異質皆可，近乎零停機 |
+| 把**整台伺服器**原樣搬到 EC2 | **Application Migration Service（MGN）** | 持續複寫，切換時停機很短 |
 | 要保留既有 **SFTP／FTPS** 流程傳檔到 S3 | **Transfer Family** | 代管檔案傳輸端點 |
 
 ### 一張表看懂「四個服務各解決什麼、何時用哪個」
@@ -232,6 +258,7 @@ aws dms describe-replication-tasks \
 - [AWS Database Migration Service（DMS）](https://docs.aws.amazon.com/dms/latest/userguide/Welcome.html)
 - [AWS Schema Conversion Tool（SCT）](https://docs.aws.amazon.com/SchemaConversionTool/latest/userguide/CHAP_Welcome.html)
 - [AWS Transfer Family](https://docs.aws.amazon.com/transfer/latest/userguide/what-is-aws-transfer-family.html)
+- [Application Discovery Service 停收新客戶的說明](https://docs.aws.amazon.com/application-discovery/latest/userguide/application-discovery-service-availability-change.html)
 
 </Refs>
 

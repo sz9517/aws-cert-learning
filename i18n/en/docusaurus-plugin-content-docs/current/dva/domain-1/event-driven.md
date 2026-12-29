@@ -5,7 +5,7 @@ title: Event-Driven and Decoupling
 
 # Event-Driven and Decoupling: so services never block or drag each other down
 
-> This article takes a **developer's view** of SQS / SNS / EventBridge / Step Functions: how messages are sent, how to avoid processing them twice, what happens on failure, and how to coordinate multiple services. It is a very high-frequency topic in DVA-C03 Domain 1 (Development with AWS Services).
+> This article takes a **developer's view** of SQS / SNS / EventBridge / Step Functions, plus Kinesis streams: how messages are sent, how to avoid processing them twice, what happens on failure, and how to coordinate multiple services. It is a very high-frequency topic in DVA-C03 Domain 1 (Development with AWS Services).
 
 <Vocab title="📌 Terms you will meet here (friendly, even if this is all new)">
 
@@ -228,6 +228,31 @@ When a flow has **order, branches, retries, and parallelism**, rather than cramm
 - Do not confuse "orchestration (Step Functions)" with "buffering (SQS)" or "broadcast (SNS)"; they solve different problems.
 :::
 
+## When data never stops arriving: Kinesis Data Streams and Data Firehose
+
+Data such as clicks and sensor readings keeps arriving, and several programs often need to read **the same** data. An SQS message is deleted once it has been processed, so it does not fit here. Use a **stream** instead:
+
+| | **Kinesis Data Streams** | **Amazon Data Firehose** |
+| --- | --- | --- |
+| Purpose | Keeps the data for a while so that **several programs** can each read it, and read it again | **Delivers the data automatically** to a destination such as S3, Redshift, or OpenSearch |
+| Code you write | The producer and the consumers (often Lambda) | Only the producer; add a Lambda function if the data must be transformed |
+| Latency | Almost real time | **Near real time**: it usually collects a batch before sending |
+| Capacity | Shards, or on-demand mode | Scales automatically, with no shards |
+| Retention | 24 hours by default, up to 365 days | Nothing is kept after delivery |
+
+### Four things to know when you write the code
+
+- **The partition key decides which shard a record goes to.** Records with the same key are processed in order. If most records use one key, they crowd into a single shard (a hot shard).
+- **`PutRecords` can succeed only in part.** Even when the response is HTTP 200, check `FailedRecordCount` and resend only the failed records.
+- **When Lambda cannot keep up**, `IteratorAge` keeps rising. Raise `ParallelizationFactor` on the event source mapping, or add shards.
+- **One bad record blocks its whole shard.** Set the number of retries, split the batch on failure, and use S3 as the on-failure destination so that you can still see the original content later.
+
+:::info[🔑 How to tell them apart]
+- "Process in **real time**," "several consumers," "**read it again** later" → Kinesis Data Streams.
+- "Store streaming data **in S3**," "**no consumer code**," "convert to **Parquet** before storing" → Data Firehose.
+- You need both → send the data to Data Streams first, then connect Firehose behind it.
+:::
+
 ## Deep dive on choosing among the four: pros, cons, and when NOT to use
 
 Having introduced each service, this section lays them **side by side** and spells out "why pick it, its weaknesses, and when you should NOT use it". This is exactly the judgment DVA scenario questions love to test.
@@ -281,6 +306,8 @@ Having introduced each service, this section lays them **side by side** and spel
 | Complex routing/filtering by event content, AWS service events, scheduling | **EventBridge** |
 | Multi-step flow needing order, branches, retries, auditing | **Step Functions** |
 | Order must not change, messages must not duplicate | **SQS FIFO** |
+| Data keeps arriving and several programs read the same data in real time | **Kinesis Data Streams** |
+| Store streaming data in S3 or Redshift automatically, with no consumer code | **Data Firehose** |
 
 ## In practice: create an SQS queue and send/receive a message
 
@@ -335,6 +362,8 @@ SQS, SNS, and EventBridge all have a **free tier** (SQS/SNS one million requests
 - [Amazon SNS Developer Guide](https://docs.aws.amazon.com/sns/latest/dg/welcome.html)
 - [Amazon EventBridge User Guide](https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-what-is.html)
 - [AWS Step Functions Developer Guide](https://docs.aws.amazon.com/step-functions/latest/dg/welcome.html)
+- [What is Amazon Data Firehose](https://docs.aws.amazon.com/firehose/latest/dev/what-is-this-service.html)
+- [Processing Kinesis Data Streams records with Lambda](https://docs.aws.amazon.com/lambda/latest/dg/with-kinesis.html)
 
 </Refs>
 

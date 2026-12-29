@@ -72,6 +72,14 @@ title: 資料分析服務：Athena、Glue、Redshift、Quick Sight
 | **OpenSearch** | **日誌搜尋與分析**，適合全文搜尋、即時查日誌、看營運指標 |
 | **EMR** | 跑 **Hadoop／Spark** 的大數據處理叢集，適合超大規模自訂運算 |
 | **Kinesis** | **即時串流**資料的接收與處理（已於 [串流與解耦](/saa/domain-3/streaming-decoupling) 專篇說明，這裡不重講） |
+| **MSK** | 託管的 **Kafka**，適合已經在用 Kafka 的公司（同樣在 [串流與解耦](/saa/domain-3/streaming-decoupling) 說明） |
+| **Lake Formation** | 統一管理**資料湖的權限**，可以細到「誰能看哪幾欄、哪幾列」 |
+| **Data Exchange** | 訂閱**別人提供的資料集**，例如市場或天氣資料，直接放進 S3（AWS 已宣布 2028 年 2 月 28 日停止服務） |
+| **Data Pipeline** | 舊的定時搬資料服務，從 2024 年 7 月 25 日起不再開放新客戶，新系統改用 Glue 或 Step Functions |
+
+:::info[🔑 權限要細到「欄」的時候]
+IAM 和貯體政策只能決定誰能讀**哪個檔案**。如果分析人員可以查訂單，但**不能看到信用卡號那一欄**，就用 **Lake Formation** 設定欄、列層級的權限，Athena、Redshift Spectrum 和 Glue 讀取資料時都會照著執行。
+:::
 
 ## 為什麼選它？四個服務的取捨對照
 
