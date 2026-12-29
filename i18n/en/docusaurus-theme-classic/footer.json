@@ -23,6 +23,10 @@
     "message": "DVA Exam Info",
     "description": "The label of footer link with label=DVA 考試資訊 linking to /dva/dva-exam-info"
   },
+  "link.item.label.MLA 考試資訊": {
+    "message": "MLA Exam Info",
+    "description": "The label of footer link with label=MLA 考試資訊 linking to /mla/mla-exam-info"
+  },
   "link.item.label.名詞與服務對照表": {
     "message": "Glossary & Services",
     "description": "The label of footer link with label=名詞與服務對照表 linking to /glossary"

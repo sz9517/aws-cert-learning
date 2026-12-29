@@ -242,5 +242,29 @@
   "sidebar.tutorialSidebar.category.Domain 3 · 部署與編排 (24%).link.generated-index.description": {
     "message": "Weight 24%. Choosing an inference option, deploying foundation models, building RAG and AI agents, and automating training and deployment with Pipelines and CI/CD.",
     "description": "The generated-index page description for category 'Domain 3 · 部署與編排 (24%)' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.Domain 4 · 維運、監控與安全 (24%)": {
+    "message": "Domain 4 · Operations, Monitoring, and Security (24%)",
+    "description": "The label for category 'Domain 4 · 維運、監控與安全 (24%)' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.Domain 4 · 維運、監控與安全 (24%).link.generated-index.title": {
+    "message": "Domain 4: Operating, Monitoring, and Securing ML and AI Solutions",
+    "description": "The generated-index page title for category 'Domain 4 · 維運、監控與安全 (24%)' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.Domain 4 · 維運、監控與安全 (24%).link.generated-index.description": {
+    "message": "Weight 24%. Detecting drift, observing generative AI and agents, controlling cost, and protecting data, models, and endpoints.",
+    "description": "The generated-index page description for category 'Domain 4 · 維運、監控與安全 (24%)' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.MLA 考前衝刺與模擬考": {
+    "message": "MLA Exam Prep & Mock Exam",
+    "description": "The label for category 'MLA 考前衝刺與模擬考' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.MLA 考前衝刺與模擬考.link.generated-index.title": {
+    "message": "MLA Exam Prep & Mock Exam",
+    "description": "The generated-index page title for category 'MLA 考前衝刺與模擬考' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.MLA 考前衝刺與模擬考.link.generated-index.description": {
+    "message": "After the four domains, review the most important choices with the cheat sheet, and then take a full mock exam with 65 questions.",
+    "description": "The generated-index page description for category 'MLA 考前衝刺與模擬考' in sidebar 'tutorialSidebar'"
   }
 }

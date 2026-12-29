@@ -122,6 +122,7 @@ const config = {
               {label: 'CLF 考試資訊', to: '/clf/clf-exam-info'},
               {label: 'SAA 考試資訊', to: '/saa/exam-info'},
               {label: 'DVA 考試資訊', to: '/dva/dva-exam-info'},
+              {label: 'MLA 考試資訊', to: '/mla/mla-exam-info'},
               {label: '名詞與服務對照表', to: '/glossary'},
             ],
           },

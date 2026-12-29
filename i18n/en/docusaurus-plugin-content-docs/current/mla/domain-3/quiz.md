@@ -493,4 +493,4 @@ AWS documentation: [Deploying prompts with versions](https://docs.aws.amazon.com
 
 ---
 
-👉 If some terms are still new, go through the [Domain 3 flashcards](./flashcards.md) once more.
+👉 Next, read Domain 4: [the Domain 4 lessons](../domain-4/model-monitoring.md)

@@ -493,4 +493,4 @@ Model Registry 的狀態改變會送出 **EventBridge** 事件。用規則接住
 
 ---
 
-👉 還有不熟的名詞，回到[Domain 3 閃卡](./flashcards.md)再翻一次。
+👉 接著讀 Domain 4：[Domain 4 的課文](../domain-4/model-monitoring.md)

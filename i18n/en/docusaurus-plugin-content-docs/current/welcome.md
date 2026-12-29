@@ -1,7 +1,7 @@
 ---
 slug: /
 title: Welcome
-description: A beginner-friendly site for the AWS CLF, SAA, and DVA certifications, with plain-language lessons, flashcards, original practice questions, and mock exams.
+description: A beginner-friendly site for the AWS CLF, SAA, DVA, and MLA certifications, with plain-language lessons, flashcards, original practice questions, and mock exams.
 sidebar_position: 1
 sidebar_label: Home
 ---
@@ -30,6 +30,7 @@ This site is designed for people who have **never touched AWS, or even the cloud
   - [CLF Exam Info & Study Map](./clf/clf-exam-info.md): the entry level, no coding needed
   - [SAA Exam Info & Study Plan](./saa/exam-info.md): the architect path
   - [DVA Exam Info & Study Plan](./dva/dva-exam-info.md): the developer path
+  - [MLA Exam Info & Study Plan](./mla/mla-exam-info.md): the machine learning and generative AI path
 - Begin the first topic 👉 [Domain 1: IAM — Identity and Access Management](./saa/domain-1/iam.md)
 
 :::info[About the content]
