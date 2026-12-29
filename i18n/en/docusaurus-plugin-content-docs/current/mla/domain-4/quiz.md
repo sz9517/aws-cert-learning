@@ -132,22 +132,22 @@ AWS documentation: [Alternatives after the change in Model Monitor availability]
 <Quiz
   qnum={6}
   total={20}
-  question="At the start of every minute, a support system sends 30 summary requests to Amazon Bedrock at the same time. Each has 1,000 input tokens and produces about 200, and max_tokens is set to 8,000. The quota is 200,000 tokens per minute. Real usage is below 20% of the quota, yet InvocationThrottles keeps rising. The team wants a solution today without extra cost. Which approach fits best?"
+  question="A support system sends about 150 summary requests per minute to Amazon Bedrock. Every request has different content, with about 1,000 input tokens and a summary of about 250 tokens, and max_tokens is set to 300. The quota is 200,000 tokens per minute, and InvocationThrottles has started to appear. Next month, another department joins, and the number of requests is expected to double. The team does not want higher fixed costs. Which approach fits best?"
   options={[
-    'Lower max_tokens to about the real length of a summary',
-    'Turn on prompt caching for the system prompt of each request',
     'Request a higher quota of tokens per minute for this model',
     'Buy Provisioned Throughput for this model',
+    'Lower max_tokens to about the real length of a summary',
+    'Turn on prompt caching for the system prompt of each request',
   ]}
   answer={0}>
 
 **Correct: A**
 
-When a request **starts**, Bedrock deducts input plus `max_tokens`. That is 30 × 9,000 = **270,000**, more than the quota of 200,000, although only 30 × 1,200 = 36,000 are really used. With `max_tokens` at 400, the start needs only 30 × 1,400 = 42,000.
+The use is really close to the limit: 150 × (1,000 + 300) = **195,000**, and it will double next month. The settings leave nothing to save, so the team should **request a higher quota**. The On-Demand price stays the same. Approval takes time, so the request should come before the growth.
 
-- **Prompt caching**: It reduces the quota used by input. Here most of the quota is taken by the 8,000 tokens reserved for output.
-- **Higher quota**: A higher quota would also let the requests pass, but it has to be reviewed first and may not be ready today. The cause would remain.
-- **Provisioned Throughput**: It gives a fixed capacity but is paid by the hour. With real usage below 20% of the quota, this expense is not needed.
+- **Provisioned Throughput**: It guarantees throughput but is billed by the hour, even without requests, which adds a fixed cost.
+- **Lower max_tokens**: 300 is already close to the real 250. A lower value would save very little quota and might cut off summaries.
+- **Prompt caching**: Tokens read from the cache do not count toward the quota, but the content differs every time, so there is no long common beginning to cache.
 
 AWS documentation: [How tokens are counted in Amazon Bedrock](https://docs.aws.amazon.com/bedrock/latest/userguide/quotas-token-burndown.html), [Amazon Bedrock runtime metrics](https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-runtime-metrics.html)
 
@@ -167,10 +167,10 @@ AWS documentation: [How tokens are counted in Amazon Bedrock](https://docs.aws.a
 
 **Correct: B**
 
-A `messageStop` event means that the stream **ended normally** and the model stopped by itself. Long contracts need longer summaries, and these are cut off at the **max_tokens** limit. The **stopReason** in the event confirms it.
+A `messageStop` event means that the stream **arrived completely** and the connection did not break. Long contracts need longer summaries, and these are cut off at the **max_tokens** limit. A **stopReason** of `max_tokens` in the event confirms it.
 
 - **Closed connection**: With a broken connection, the final `messageStop` event would not arrive.
-- **Context window exceeded**: The stem says that only 30% is used, which is far from the limit of the context window.
+- **Context window exceeded**: The question says that only 30% is used, which is far from the limit of the context window.
 - **Quota used up**: A request above the quota is rejected with a throttling error. It does not return half of an answer.
 
 AWS documentation: [Amazon Bedrock runtime metrics](https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-runtime-metrics.html), [How tokens are counted in Amazon Bedrock](https://docs.aws.amazon.com/bedrock/latest/userguide/quotas-token-burndown.html)
@@ -180,24 +180,24 @@ AWS documentation: [Amazon Bedrock runtime metrics](https://docs.aws.amazon.com/
 <Quiz
   qnum={8}
   total={20}
-  question="A team runs a LangGraph agent in AgentCore Runtime and has already enabled CloudWatch Transaction Search. The generative AI observability page shows the number of sessions, latency, and error rates, but not how long each single model or tool call takes. What is still missing?"
+  question="A team runs an agent in AgentCore Runtime. The auditors require that the complete prompt and the complete response of every Bedrock model call be stored in S3 for three years. So far, CloudWatch shows only the number of calls, the latency, and the token counts. The team does not want to change the code of the agent. What should it do?"
   options={[
     'Move the agent to the Strands Agents framework',
-    'Turn on data events in CloudTrail',
     'Instrument the code of the agent with ADOT',
     'Turn on model invocation logging in Bedrock',
+    'Turn on data events in CloudTrail',
   ]}
   answer={2}>
 
 **Correct: C**
 
-AgentCore provides **metrics** by itself. The **traces and spans** inside an agent only appear after the code has been instrumented with the **AWS Distro for OpenTelemetry (ADOT)**.
+**Model invocation logging** is an account setting of Bedrock. Once it is on, it writes the **complete input and output** of every call to S3 or CloudWatch Logs without any code changes. It is off by default, so it records only calls made after it is turned on. An S3 lifecycle rule takes care of the three years.
 
-- **Other framework**: AgentCore works with LangGraph. The agent does not have to be rewritten to get traces.
-- **CloudTrail data events**: They record who called which API, for audits. They do not show the inner steps of an agent and their duration.
-- **Model invocation logging**: It stores the input and output of model calls. Tool calls are missing, and the steps of one request are not linked.
+- **Another framework**: The agent would have to be rewritten, and this alone would not store any content in S3.
+- **ADOT**: It records the order and duration of each step to show what is slow, and it requires changes to the code of the agent.
+- **CloudTrail data events**: They record who made a call and when, not the content of prompts and responses.
 
-AWS documentation: [Sessions, traces, and spans in AgentCore](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/observability-telemetry.html)
+AWS documentation: [Monitoring Amazon Bedrock](https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring.html)
 
 </Quiz>
 
@@ -228,22 +228,22 @@ AWS documentation: [AgentCore Evaluations](https://docs.aws.amazon.com/bedrock-a
 <Quiz
   qnum={10}
   total={20}
-  question="An image classification model receives a steady 4 requests per second all day, and each must be answered within 300 milliseconds. Load tests show: ml.c7i.xlarge costs 0.25 dollars per hour, answers in 180 milliseconds, and handles up to 8 requests per second. ml.g5.xlarge costs 1.40 dollars per hour, answers in 15 milliseconds, and handles up to 200. The service must survive the failure of any single Availability Zone. Which setup meets the requirements at the lowest cost?"
+  question="An image classification model receives a steady 60 requests per second all day, and each needs an answer within 300 milliseconds. Load tests show the following: ml.c7i.xlarge costs 0.25 dollars per hour, answers in 180 milliseconds, and handles up to 8 requests per second. ml.g5.xlarge costs 1.40 dollars per hour, answers in 15 milliseconds, and handles up to 200 requests per second. If any Availability Zone fails, the remaining instances must handle all traffic. Which option meets the requirements at the lowest cost?"
   options={[
-    'One ml.g5.xlarge with auto scaling',
     'Two ml.c7i.xlarge in two Availability Zones',
-    'One ml.c7i.xlarge with auto scaling',
     'Two ml.g5.xlarge in two Availability Zones',
+    'One ml.c7i.xlarge with auto scaling',
+    'One ml.g5.xlarge with auto scaling',
   ]}
   answer={1}>
 
 **Correct: B**
 
-Both types are fast enough, and one instance of either could carry the whole load. To survive the loss of an Availability Zone, **two** instances are needed: 2 × 0.25 = **0.50 dollars** with CPUs, and 2 × 1.40 = 2.80 dollars with GPUs. At this load, the speed of the GPU is wasted.
+The CPU type handles only 8 requests per second, so one Availability Zone needs 60 ÷ 8, which means 8 instances. Two zones need 16, for 4.00 dollars per hour. One GPU instance handles all traffic, so one in each of two zones costs 2 × 1.40 = **2.80 dollars**. With enough traffic, **the type with the higher price per hour is cheaper**.
 
-- **One GPU instance**: If its Availability Zone fails, the service is down until a new instance has started.
-- **One CPU instance**: It is the cheapest choice, but the service stops when its Availability Zone fails.
-- **Two GPU instances**: This meets every requirement, but it costs 2.80 dollars per hour, more than five times as much.
+- **Two CPU instances**: Together, they handle only 16 requests per second, far below 60.
+- **One CPU instance**: The traffic needs 8 instances all day. That would cost less than two GPUs, but after the failure of one zone, too few would be left.
+- **One GPU instance**: It handles normal traffic, but if its zone fails, the service stops, and auto scaling needs several minutes to replace it.
 
 AWS documentation: [Inference options in SageMaker AI](https://docs.aws.amazon.com/sagemaker/latest/dg/deploy-model-options.html)
 
@@ -276,22 +276,22 @@ AWS documentation: [Savings Plans types](https://docs.aws.amazon.com/savingsplan
 <Quiz
   qnum={12}
   total={20}
-  question="A team turned on prompt caching for a system prompt of 4,000 tokens, with a checkpoint at its end. After a week, CacheReadInputTokenCount is almost 0, while CacheWriteInputTokenCount is high. The first line of the system prompt contains the current date and time to the second. About 50 requests arrive per minute, and the model needs at least 1,024 tokens to cache a prefix. What should be changed?"
+  question="An internal assistant uses prompt caching for a system prompt of 4,000 tokens, with a checkpoint at its end and the default lifetime. The first line of the system prompt contains the date of the day, and the rest never changes. There are few users, with one request every 20 minutes on average. After a week, CacheReadInputTokenCount is almost 0, while CacheWriteInputTokenCount is high. This model caches prompts from 1,024 tokens and also supports a longer lifetime. What should be changed?"
   options={[
-    'Change the lifetime of the cache to 1 hour',
-    'Add another checkpoint in the middle of the system prompt',
+    'Move the date into the user message',
     'Add more examples to the system prompt',
-    'Move the time into the user message',
+    'Add another checkpoint in the middle of the system prompt',
+    'Change the lifetime of the cache to 1 hour',
   ]}
   answer={3}>
 
 **Correct: D**
 
-The cache compares **everything from the start to the checkpoint**, and a single different character counts as a new prefix. The seconds in the first line change each time, so every request writes a new entry. When the time comes after the system prompt, the prefix stays **identical**.
+By default, a cache entry expires after **5 minutes** without a read, but requests arrive only every 20 minutes, so each one writes the cache again. With a lifetime of **1 hour**, which starts again with every read, most requests can use the cache.
 
-- **Longer lifetime**: With 50 requests per minute, 5 minutes are enough. When each prefix is different, a longer lifetime does not create hits.
-- **Another checkpoint**: A checkpoint in the middle would also include the time in the first line, so it would change with each request.
-- **Longer prompt**: With 4,000 tokens, the prompt is already above the minimum. More text would only make each write more expensive.
+- **Moving the date**: The date changes once a day, so it invalidates the cache once a day at most. It is not the main cause.
+- **More examples**: 4,000 tokens are already above the minimum of 1,024. A longer prompt would only make each write more expensive.
+- **More checkpoints**: However many checkpoints there are, the cache still expires after 5 minutes without requests.
 
 AWS documentation: [Prompt caching](https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html)
 
@@ -324,24 +324,24 @@ AWS documentation: [Per-request metadata tagging](https://docs.aws.amazon.com/be
 <Quiz
   qnum={14}
   total={20}
-  question="A research agent sometimes gets stuck in a loop and uses tokens worth more than a hundred dollars within ten minutes. The company has set up AWS Budgets, but the alerts always arrive hours later. The team must make sure that the model costs of any single task never exceed 5 dollars. Which approach fits best?"
+  question="More than ten teams in a development account call Amazon Bedrock with many different tools, including a lot of third-party software that cannot be changed. The company wants to keep the monthly model cost of the whole account at about 2,000 dollars. At the limit, new calls should stop automatically, without anyone stepping in. A delay of a few hours and a slightly higher cost are acceptable. Which approach fits best?"
   options={[
-    'Add up tokens in the agent loop and stop the task at the limit',
-    'Move the model to Provisioned Throughput',
     'Add a budget action in AWS Budgets that applies a deny policy',
+    'Move the model to Provisioned Throughput',
+    'Add up tokens in the agent loop and stop the task at the limit',
     'Turn on Cost Anomaly Detection and notify the team through SNS',
   ]}
   answer={0}>
 
 **Correct: A**
 
-A budget looks at the spend of the **whole account** and does so with a delay, so it cannot control a single task. Only a check **at run time** can really stop it: add up the tokens after each step, convert them into costs, and **end the task** at the limit.
+The limit applies to **the monthly total of the whole account**, and the programs cannot be changed. This is a case for a **budget action in AWS Budgets**: when the cost reaches the threshold, a policy that denies model calls is attached to the IAM roles automatically. If a delay of hours is not acceptable, AI cost budgets are updated faster.
 
-- **Provisioned Throughput**: The hourly price would be fixed and also due without any task. It does not limit a single task.
-- **Budget action**: Its cost data is hours old. Even an AI cost budget, which is updated within minutes, blocks requests of the whole account, not the one task that exceeds 5 dollars.
-- **Cost Anomaly Detection**: It finds unusual spending, but it also reports afterward and does not stop a task.
+- **Provisioned Throughput**: It has a fixed price per hour and does not stop other On-Demand calls.
+- **Counting tokens in the code**: It controls a single task exactly, but every program would have to be changed, which is impossible for third-party software.
+- **Cost Anomaly Detection**: It finds unusual spending and informs people. It does not stop calls and is not a fixed limit.
 
-AWS documentation: [AWS Budgets](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html), [What is Amazon Bedrock AgentCore?](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/what-is-bedrock-agentcore.html)
+AWS documentation: [AWS Budgets](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html)
 
 </Quiz>
 
@@ -396,24 +396,24 @@ AWS documentation: [Give training jobs access to resources in your VPC](https://
 <Quiz
   qnum={17}
   total={20}
-  question="An auditor wants to know which IAM roles call the fraud detection endpoint. In the CloudTrail event history, the team only finds records such as CreateEndpoint and UpdateEndpoint. Data capture is already turned on for the endpoint. What creates a record of the callers from now on?"
+  question="The law requires a bank to keep the input features and the output score of every single decision of its fraud detection endpoint for seven years, so that it can explain them later. Data capture is already turned on for this SageMaker AI endpoint, with a sampling rate of 20%. What does the bank have to do to comply from now on?"
   options={[
-    'Create a CloudTrail trail and keep management events for a year',
-    'Turn on data events for the endpoint in a CloudTrail trail',
+    'Create a CloudTrail trail and keep management events for seven years',
     'Change data capture of the endpoint to store every request',
-    'Look at the Invocations metric of the endpoint in CloudWatch',
+    'Turn on data events for the endpoint in a CloudTrail trail',
+    'Keep the Invocations metric of the endpoint in CloudWatch',
   ]}
   answer={1}>
 
 **Correct: B**
 
-`InvokeEndpoint` is a **data event**, and CloudTrail **does not record it by default**. Once it is turned on for the endpoint in a trail, each call leaves the role, the time, and the source IP address.
+**Data capture** writes the content of requests and responses to S3. With a rate of 20%, four out of five decisions leave no record, so the rate has to be **100%**. An S3 lifecycle rule then keeps the files for seven years.
 
-- **Management events**: They would be kept longer, but they still only cover the creation and change of endpoints.
-- **Data capture**: It stores the content of requests and predictions, not the identity of the caller.
-- **Invocations metric**: It shows the number of calls, but not who made them.
+- **Management events**: They record the creation and changes of endpoints, not single predictions.
+- **Data events**: They record which role made a call and when, but neither the features nor the score.
+- **Invocations metric**: It contains only the number of calls, not their content.
 
-AWS documentation: [Logging SageMaker AI API calls with CloudTrail](https://docs.aws.amazon.com/sagemaker/latest/dg/logging-using-cloudtrail.html)
+AWS documentation: [Alternatives after the change in Model Monitor availability](https://docs.aws.amazon.com/sagemaker/latest/dg/model-monitor-availability-change.html), [Logging SageMaker AI API calls with CloudTrail](https://docs.aws.amazon.com/sagemaker/latest/dg/logging-using-cloudtrail.html)
 
 </Quiz>
 

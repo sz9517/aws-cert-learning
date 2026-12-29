@@ -12,22 +12,22 @@ These 20 questions cover Domain 1: where data comes from, how to store and trans
 <Quiz
   qnum={1}
   total={20}
-  question="A 3 TB set of training images is stored in S3, already packed into TFRecord files of about 200 MB each, and training reads them sequentially. Every SageMaker AI training job now spends a long time downloading the data first and needs a huge disk. The team wants training to start right away, without creating a file system or connecting to a VPC. Which approach fits best?"
+  question="The training data consists of large simulation files, 60 GB in total, stored in S3. The training program jumps to random places in the files to read small parts, for 80 epochs and about 30 hours. The SageMaker AI training job fails right after the start, and the log shows that the disk was full while the data was being downloaded. In a test, the complete download took only 5 minutes. The team wants to change as little as possible. Which approach fits best?"
   options={[
     'Import the data into FSx for Lustre and mount it for the training job',
-    'Use Fast file mode and leave the data in S3',
     'Keep File mode and use a larger disk',
+    'Use Fast file mode and leave the data in S3',
     'Copy the data to Amazon EFS and mount it for the training job',
   ]}
   answer={1}>
 
 **Correct: B**
 
-**Fast file mode** streams the data from S3 during training while the script reads it like local files. There is no download to wait for, and the disk does not have to hold the whole dataset. Large files that are read sequentially are exactly what it handles best.
+File mode first **downloads the data to the local disk**, and random reads are fast after that. Five minutes hardly matter next to 30 hours of training, so the job only needs a disk that can hold the **60 GB**.
 
-- **FSx for Lustre**: It is fast enough, but it needs a file system and a VPC connection. It suits many small files or random reads, and neither applies here.
-- **File mode**: It downloads all 3 TB before training starts, so the waiting time does not get shorter.
-- **Amazon EFS**: The 3 TB would first have to be copied, and a VPC connection is required. Mounting EFS makes sense when the data is already there.
+- **FSx for Lustre**: Reads would be fast, but it means another file system to create and maintain, plus a VPC configuration. A local disk is enough for 60 GB.
+- **Fast file mode**: It needs no download and suits data that is read in order. This program jumps around, so every small part would be requested from S3, which is slow over 80 epochs.
+- **Amazon EFS**: The data has to be copied, a VPC has to be configured, and every read goes over the network. It also means more changes.
 
 AWS documentation: [Choosing an input mode and a storage unit](https://docs.aws.amazon.com/sagemaker/latest/dg/model-access-training-data-best-practices.html)
 
@@ -157,22 +157,22 @@ AWS documentation: [What is AWS Glue DataBrew?](https://docs.aws.amazon.com/data
 <Quiz
   qnum={7}
   total={20}
-  question="An insurance company wants its data scientists to join policy data and claims data. Both use the national ID number as the key, but the data scientists must not see the real numbers. When a suspicious case is found, a few authorized investigators must be able to recover the original number. How should this column be processed?"
+  question="An insurance company wants its data scientists to join policy data and claims data, which both use the national ID number. The legal department requires that the data they receive can never be turned back into the original numbers, and nobody inside the company needs to do so either. The same person must get the same value in both files. How should this column be treated?"
   options={[
     'Mask the column and keep only the last four characters',
-    'Use probabilistic encryption and give only the investigators access to the key',
-    'Use deterministic encryption and give only the investigators access to the key',
-    'Use a hash with a salt that the security team keeps',
+    'Use probabilistic encryption and give only the security team access to the key',
+    'Use a hash with one random salt for both files, and destroy the salt afterward',
+    'Use deterministic encryption and give only the security team access to the key',
   ]}
   answer={2}>
 
 **Correct: C**
 
-**Deterministic encryption** always turns the same value into the same ciphertext, so the two datasets can still be joined. People with the key can decrypt it, and everyone else sees only meaningless characters.
+A **hash** is a one-way calculation. The same input with **the same salt** always gives the same result, so the two files can still be joined. The number of possible ID numbers is limited, and without a salt someone could try them all. Destroying the salt afterward closes this path for everyone.
 
-- **Masking**: Many people share the same last four characters, so the join would be wrong, and the full number could not be recovered.
-- **Probabilistic encryption**: The investigators could decrypt it. The same number, however, gets a different ciphertext every time, so the datasets could not be joined.
-- **Salted hash**: The datasets could be joined, but a hash works in one direction only, so the investigators could not recover the number.
+- **Masking**: Many people share the same last four characters, so different people would be matched.
+- **Probabilistic encryption**: The same number gives a different result each time, so the files cannot be joined, and anyone with the key could restore the numbers.
+- **Deterministic encryption**: The files could be joined, but anyone with the key could restore the numbers, which the legal department does not allow.
 
 AWS documentation: [DataBrew: identifying and handling PII](https://docs.aws.amazon.com/databrew/latest/dg/personal-information-protection.html)
 
@@ -195,7 +195,7 @@ AWS documentation: [DataBrew: identifying and handling PII](https://docs.aws.ama
 XGBoost is based on **decision trees**. Each split only asks whether a feature is above or below a value, so the scale of the numbers hardly matters. **New clues**, such as how long ago the last order was, give the model something it did not know before.
 
 - **Log transformation**: A logarithm does not change the order of the values, so a tree model would still form the same groups.
-- **Standardization**: It helps algorithms that work with distances or gradients. In a tree model, the split points simply move along, and the result is almost the same.
+- **Standardization**: It helps algorithms that compare distances or are trained with gradient descent, such as KNN or neural networks. In a tree model, the split points simply move along, and the result is almost the same.
 - **Normalization**: It only changes the range of the numbers. It adds no information, and the splits of a tree model are not affected.
 
 AWS documentation: [SageMaker Feature Store](https://docs.aws.amazon.com/sagemaker/latest/dg/feature-store.html)
@@ -205,7 +205,7 @@ AWS documentation: [SageMaker Feature Store](https://docs.aws.amazon.com/sagemak
 <Quiz
   qnum={9}
   total={20}
-  question="A data scientist first calculates the mean and standard deviation over all data and standardizes every column. The data is then split at random into a training set and a test set, and a KNN model is trained. The test result is very good, but the model does noticeably worse in production, although new data is distributed like the old data. How should this be fixed?"
+  question="A data scientist first calculates the mean and standard deviation over all data and standardizes every column. The data is then split at random into a training set and a test set, and a KNN model is trained. The test result is very good, but a colleague reviews the script and says that it cannot be trusted. How should this be fixed?"
   options={[
     'Drop the standardization and train the KNN model on the original numbers',
     'Use a larger test set and calculate the statistics over all data again',
@@ -301,22 +301,22 @@ AWS documentation: [Pre-training bias metrics](https://docs.aws.amazon.com/sagem
 <Quiz
   qnum={13}
   total={20}
-  question="Every night a food delivery platform loads its orders into a data lake with an AWS Glue job, and the model is retrained the next day. The number of orders grows every month. One day last week, the source sent only half of the orders. The job still reported success, and the model was trained on incomplete data. The team wants loading to stop in such cases, without adjusting a threshold from time to time. Which approach fits best?"
+  question="Each of the 320 stores of a supermarket chain sends one summary record per night. An AWS Glue job loads them into the data lake for the demand forecast of the next day. Last week, one store sent nothing. The job still succeeded, and the forecast left out one store. The number of stores changes only once or twice per year. If even one store is missing, the load should stop. Which approach fits best?"
   options={[
-    'Add a dynamic rule of Glue Data Quality to the job',
-    'Monitor the number of failed jobs with a CloudWatch alarm',
     'Add a rule with a fixed row count of Glue Data Quality to the job',
     'Create a data profile report with Glue DataBrew after the job',
+    'Add a dynamic rule of Glue Data Quality to the job',
+    'Monitor the number of failed jobs with a CloudWatch alarm',
   ]}
   answer={0}>
 
 **Correct: A**
 
-A **dynamic rule** in DQDL compares the current value with the **average of recent runs**, for example `RowCount > avg(last(10)) * 0.8`. The threshold rises with the number of orders, and a rule inside the ETL job can stop the job when it fails.
+The right number of rows is **known and fixed**, so `RowCount = 320` is the most exact rule. One missing row fails it, and the job can stop the load. When the number of stores changes, only the number in the rule has to be edited.
 
-- **Alarm on failed jobs**: The job reported success that day, so this alarm would not go off.
-- **Fixed row count**: It can stop the job, but the number of orders grows every month, so the threshold soon becomes too low and needs constant changes.
-- **DataBrew profile**: The report shows the lower number, but by then the data is loaded, and someone has to read the report first.
+- **Data profile report**: It is created after the load, when the incomplete data is already in the data lake.
+- **Dynamic rule**: It compares with recent runs and suits data whose volume changes naturally. One missing store is a difference of only 0.3%, which easily passes as normal.
+- **Alarm on failed jobs**: The job succeeds, so this alarm would stay silent.
 
 AWS documentation: [AWS Glue Data Quality](https://docs.aws.amazon.com/glue/latest/dg/glue-data-quality.html)
 
@@ -325,22 +325,22 @@ AWS documentation: [AWS Glue Data Quality](https://docs.aws.amazon.com/glue/late
 <Quiz
   qnum={14}
   total={20}
-  question="A chip factory has 500,000 photos of wafers and has trained a first model on 5,000 labeled ones. The inspectors can label at most 500 more photos per week. The team wants the model to improve as fast as possible with the same effort. Which photos should go to the inspectors every week?"
+  question="A semiconductor plant has 500,000 wafer photos and has trained a model with some of them. The plant manager wants to know roughly how accurate the model is over all 500,000 photos. This week, the inspectors can label 500 photos as the ground truth for this evaluation. Which photos should they receive?"
   options={[
-    'Photos with the highest confidence score of the first model',
+    'Photos with the lowest confidence score of the model',
     'Photos taken during the most recent week',
+    'Photos with the highest confidence score of the model',
     'Photos chosen at random from the whole collection',
-    'Photos with the lowest confidence score of the first model',
   ]}
   answer={3}>
 
 **Correct: D**
 
-Labeling photos that the model already handles with confidence teaches it nothing new. Photos with the **lowest confidence** bring the most information per label. This is called **active learning**.
+A sample for an evaluation has to **represent all photos**. A random sample prefers no kind of photo, so the accuracy on these 500 is close to the overall result.
 
-- **Highest confidence**: The model mostly gets these right already. Labeling them only confirms the answers and hardly helps.
-- **Most recent photos**: The date says nothing about whether the model gets a photo wrong. New photos come first when production has changed and drift is suspected.
-- **Random sample**: It is the right way to build a test set. For training, most of the photos would be easy ones the model already knows, so progress is slower.
+- **Lowest confidence**: They are a good choice for the next training data and help the model improve faster. In an evaluation, they are all difficult, so the accuracy would look too low.
+- **Most recent week**: They show only recent products and machine conditions, not the whole collection.
+- **Highest confidence**: The model is already sure about them, so the accuracy would look too high.
 
 AWS documentation: [Automated labeling and active learning (Ground Truth, closed to new customers)](https://docs.aws.amazon.com/sagemaker/latest/dg/sms-automated-labeling.html)
 
@@ -373,22 +373,22 @@ AWS documentation: [How content chunking works for knowledge bases](https://docs
 <Quiz
   qnum={16}
   total={20}
-  question="The support knowledge base of a network equipment company holds the manuals of 40 routers, with almost the same chapters and wording. When a customer asks how to reset one model, the system often finds passages about another model. After login, the system knows which model the customer bought. Which change solves the problem best?"
+  question="The support knowledge base of a network equipment company holds the manuals of 40 routers. Sales staff often ask questions such as “Which models support Wi-Fi 7?” There are 14 such models, but the assistant lists only four or five each time. A check shows that every manual has one passage about supported standards and that these passages are very similar to the question, but the system retrieves only 5 passages per query. Which change solves the problem best?"
   options={[
+    'Return more passages per query and let the model decide',
     'Add the model name as metadata and filter by it in every query',
     'Switch to an embedding model with more dimensions and rebuild the index',
-    'Return more passages per query and let the model decide',
     'Name the model in the system prompt and ask for answers about it only',
   ]}
   answer={0}>
 
 **Correct: A**
 
-The manuals are so similar that their embeddings are very close, and similarity alone cannot tell them apart. With **metadata** for the model, the search is **filtered first**, and the other manuals are never compared.
+The answer is spread over **fourteen manuals**. With 5 passages, the model can see five models at most. If the query returns enough passages to cover all models, for example 50, the model can give the complete list.
 
-- **More dimensions**: The text is almost the same, so even finer vectors stay close together, and wrong models would still be found.
-- **More passages**: This brings back even more passages about other models, which confuses the model and costs more tokens.
-- **System prompt**: The model can only answer from the passages it receives. If they are about another model, it answers wrongly or finds nothing.
+- **Metadata filter**: It suits questions about one router. This question compares all models, and a filter would hide the others.
+- **More dimensions**: The right passages already have a high similarity. The problem is that too few are returned.
+- **Model name in the prompt**: It limits the assistant to one router, which is the opposite of what this question needs.
 
 AWS documentation: [Amazon Bedrock Knowledge Bases](https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base.html)
 
@@ -411,7 +411,7 @@ AWS documentation: [Amazon Bedrock Knowledge Bases](https://docs.aws.amazon.com/
 **S3 Vectors** needs no servers, charges for storage and queries, and has the **lowest storage cost**, with answers in under a second. Many vectors and few queries are exactly what it is made for.
 
 - **Amazon MemoryDB**: It keeps vectors in memory and answers extremely fast. Holding 40 million of them is expensive, and that speed is not needed.
-- **Aurora with pgvector**: It fits best when vectors are queried together with relational data. That is not needed here, and database capacity would have to be kept ready.
+- **Aurora with pgvector**: It fits best when vectors are queried together with relational data. That is not needed here, and an index for 40 million vectors takes up database storage and memory, which costs more.
 - **OpenSearch Service**: It suits systems with many queries, low latency, or hybrid search. With 100 queries per day, its nodes would still run all day and need management.
 
 AWS documentation: [Amazon S3 Vectors](https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-vectors.html), [Prerequisites for using a vector store](https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-setup.html)
@@ -470,22 +470,22 @@ AWS documentation: [Prepare your training data](https://docs.aws.amazon.com/bedr
 <Quiz
   qnum={20}
   total={20}
-  question="In a set of loan data, 12% of the applicants did not enter their annual income. Analysis shows that these applicants default twice as often as the others. Such applicants will keep coming, and the model has to score them too. The team uses logistic regression, which does not accept empty values. How should annual income be handled?"
+  question="In a credit data set, the annual income is missing for 12% of the applicants. An investigation shows that the values were lost at random when a system was replaced. The loss has nothing to do with the applicants, and their default rate is the same as that of the others. Income has a strong influence on the result, and it can be estimated accurately from job, years of employment, and age. The team uses logistic regression, which does not accept empty columns. What is the best way to treat the income?"
   options={[
     'Remove the applicants without an income from the training set',
     'Fill in 0 for every income that is missing',
-    'Add a column that marks missing values, and fill in the median of the training set',
     'Predict the income from columns such as job and age, and fill in the predicted value',
+    'Add a column that marks missing values, and fill in the median of the training set',
   ]}
   answer={2}>
 
 **Correct: C**
 
-Applicants without an income default more often, so **the missing value itself is a clue**. An extra column records whether it was missing, and the median fills the gap. The algorithm can use the record without losing that clue.
+The loss is **random**, so an empty value carries no information, and other columns **estimate the income accurately**. A predicted value comes closest to reality and keeps the differences between people. The model for the estimate may only use the training set, so that nothing leaks from the test set.
 
-- **Removing applicants**: This drops the group with the most defaults, and the model would still have to score such applicants in production.
-- **Filling in 0**: The model would treat them as people with no income at all, mix them with real low incomes, and learn a distorted relationship.
-- **Predicted value**: The number looks reasonable, but the model can no longer see that the applicant left it empty, and the most important clue is lost.
+- **Removing applicants**: It throws away 12% of the data, including the information in all other columns.
+- **Filling in 0**: The model would believe that these people have no income at all and treat them as very risky.
+- **Marker and median**: This suits cases in which a missing value is a signal in itself. Here, the loss is random, and one number for everyone would erase the differences in income.
 
 AWS documentation: [Preparing data with Data Wrangler in SageMaker Canvas](https://docs.aws.amazon.com/sagemaker/latest/dg/canvas-data-prep.html)
 

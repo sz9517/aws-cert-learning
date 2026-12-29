@@ -82,7 +82,7 @@ AgentCore works with any framework and any model, and you can use just some of i
 | Option | Good for |
 | --- | --- |
 | **AgentCore Runtime** | Conversations must be isolated from each other, the agent may work for several hours without a break, and you do not want to manage servers |
-| **AWS Lambda** | Simple agents that finish quickly, with no more than 15 minutes per run |
+| **AWS Lambda** | Simple agents that finish quickly, with no more than 30 minutes per run (older material often says 15) |
 | **ECS or EKS** | The company already has a container platform and wants to manage everything the same way |
 
 :::note[📌 Bedrock Agents in older material]

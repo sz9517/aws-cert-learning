@@ -75,7 +75,7 @@ Older material uses Role Manager to create roles for different jobs. It has been
 | Resource | Setting | Effect |
 | --- | --- | --- |
 | **Studio domain** | Choose `VpcOnly` as the network access type | All traffic goes through your VPC, and nothing connects to the internet directly |
-| **Notebook instance** | Turn off direct internet access, and also root access | Users cannot download whatever they want, and they cannot change the system |
+| **Notebook instance** | Turn off direct internet access (this can only be set at creation), and also root access | Users cannot download whatever they want, and they cannot change the system |
 | **Training jobs and models** | Set `VpcConfig` with private subnets and security groups | They can reach databases inside the VPC |
 | **The most sensitive models** | Turn on **network isolation** | The container cannot open outgoing connections, so data cannot be carried out |
 | **Connections to AWS services** | Gateway endpoints for S3 and DynamoDB, interface endpoints for other services | The traffic does not go over the internet, and you do not need a NAT gateway |
@@ -102,7 +102,7 @@ A **customer managed key** in KMS is a key that you manage yourself. The advanta
 | Who deleted the endpoint? Who changed the model? | **CloudTrail** management events. They are there by default, and you can look back 90 days |
 | Who **called** the endpoint? | CloudTrail **data events**. You have to turn them on separately, and they cost extra |
 | What content was sent with the call? | **Data capture** of the endpoint. CloudTrail does not record the content |
-| Does any notebook have direct internet access? Are the endpoints encrypted? | **AWS Config** rules check this continuously, and they send a notification or correct the setting automatically when it does not comply |
+| Does any notebook have direct internet access? Are the endpoints encrypted? | **AWS Config** rules check this regularly. When something does not comply, they send a notification or stop the notebook automatically |
 | Is there personal data in S3 that nobody has taken care of? | **Amazon Macie** |
 | Is there suspicious activity in the account? | **Amazon GuardDuty** |
 | How can you see all security problems in one place? | **AWS Security Hub** |
@@ -236,7 +236,7 @@ The second command lists who has deleted endpoints in the last 90 days.
 - "The training data must not travel over the internet" → private subnets plus a VPC endpoint for S3.
 - "The container must not send any data to the outside" → network isolation.
 - "Who updated the endpoint last month?" → CloudTrail.
-- "Check continuously that direct internet access is turned off for notebooks, and correct it automatically" → AWS Config.
+- "Check regularly whether notebooks have direct internet access, and stop those that break the rule automatically" → AWS Config.
 - "Reduce permissions based on what has really been used" → IAM Access Analyzer.
 - "Different teams may see only different columns of the same table" → Lake Formation.
 - "The traffic between nodes must be encrypted during distributed training" → inter-container traffic encryption.

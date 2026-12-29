@@ -64,7 +64,7 @@ Common step types: **Processing** (processes data, evaluates), **Training**, **T
 If you already have a Python function, add the `@step` decorator, and it becomes a step in the pipeline. You do not have to rewrite it.
 
 :::info[🔑 Caching and parameters]
-- **Caching**: after you turn on caching for a step, it uses the result of the last run directly as long as its input and settings have not changed. If you change the evaluation code, you do not have to spend three hours on training again.
+- **Caching**: after you turn on caching for a step, it uses the result of the last run directly as long as its input and settings have not changed. If you change the evaluation code, you do not have to spend three hours on training again. The cache only compares the arguments of a step, such as an S3 path. It does not notice new data behind the same path, so put new data in a new path or let the cache expire sooner.
 - **Parameters**: make the location of the data, the instance type, and the threshold into parameters. You can then use the same pipeline for development and for production.
 :::
 

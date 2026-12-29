@@ -132,22 +132,22 @@ title: Domain 4 練習題
 <Quiz
   qnum={6}
   total={20}
-  question="客服系統在每分鐘開始時，同時送出 30 個摘要請求到 Amazon Bedrock。每個請求輸入 1,000 個權杖，摘要約 200 個，max_tokens 設為 8,000。配額是每分鐘 20 萬個權杖。實際用量不到配額的兩成，InvocationThrottles 卻持續增加。團隊希望今天就解決，而且不增加費用。哪個做法最合適？"
+  question="客服系統每分鐘送出約 150 個摘要請求到 Amazon Bedrock，每個請求的內容都不同，輸入約 1,000 個權杖，摘要約 250 個，max_tokens 設為 300。配額是每分鐘 20 萬個權杖，InvocationThrottles 已經開始出現。公司下個月會有新的部門加入，請求預計增加一倍。團隊不想增加固定費用。哪個做法最合適？"
   options={[
-    '將 max_tokens 降到接近摘要的實際長度',
-    '為每個請求的系統提示開啟提示快取',
     '申請提高這個模型的每分鐘權杖配額',
     '購買這個模型的 Provisioned Throughput',
+    '將 max_tokens 降到接近摘要的實際長度',
+    '為每個請求的系統提示開啟提示快取',
   ]}
   answer={0}>
 
 **正解：A**
 
-Bedrock 在請求**開始時**，就先扣除「輸入 ＋ `max_tokens`」。30 × 9,000 = **27 萬**，超過 20 萬的配額，雖然實際只用了 30 × 1,200 = 3.6 萬。把 `max_tokens` 降到 400，一開始就只需要 30 × 1,400 = 4.2 萬。
+用量真的接近上限：150 × (1,000 + 300) = **195,000**，下個月還會加倍。設定裡已經沒有可以省的地方，就應該**申請提高配額**，隨需的單價不會改變。審核需要時間，所以要在流量增加之前提出。
 
-- **提示快取**：它減少輸入占用的配額。這裡占用最多的是預留給輸出的 8,000 個權杖。
-- **提高配額**：配額提高後也能通過，但申請需要審核時間，今天不一定能完成，問題的原因也還在。
-- **Provisioned Throughput**：它提供固定的處理量，卻要按小時付費。實際用量只有配額的兩成，不需要這筆支出。
+- **Provisioned Throughput**：它能保證處理量，但要依時間付費，沒有請求時也一樣，會增加固定費用。
+- **降低 max_tokens**：300 已經接近實際的 250，再降低只能省下很少的配額，還可能截斷摘要。
+- **提示快取**：從快取讀取的權杖不計入配額，但這裡的內容都不同，沒有夠長的共同開頭可以快取。
 
 官方文件：[Bedrock 怎麼計算權杖配額](https://docs.aws.amazon.com/bedrock/latest/userguide/quotas-token-burndown.html)、[Bedrock 的執行期指標](https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-runtime-metrics.html)
 
@@ -167,7 +167,7 @@ Bedrock 在請求**開始時**，就先扣除「輸入 ＋ `max_tokens`」。30 
 
 **正解：B**
 
-有收到 `messageStop`，代表串流**正常結束**，模型是自己停下來的。長合約需要比較長的摘要，碰到 **max_tokens** 的上限就會被截斷。檢查事件裡的 **stopReason** 就能確認。
+有收到 `messageStop`，代表串流**完整送達**，中途沒有斷線。長合約需要比較長的摘要，碰到 **max_tokens** 的上限就會被截斷。事件裡的 **stopReason** 是 `max_tokens`，就能確認。
 
 - **連線中斷**：如果是這個原因，就不會收到結尾的 `messageStop`。
 - **超過內容視窗**：題目說明只用到三成，離內容視窗的上限還很遠。
@@ -180,24 +180,24 @@ Bedrock 在請求**開始時**，就先扣除「輸入 ＋ `max_tokens`」。30 
 <Quiz
   qnum={8}
   total={20}
-  question="團隊把 LangGraph 代理部署在 AgentCore Runtime，並已經啟用 CloudWatch Transaction Search。生成式 AI 可觀測性頁面看得到工作階段數、延遲和錯誤率，卻看不到每一次模型和工具呼叫各花了多少時間。還需要做什麼？"
+  question="團隊把代理部署在 AgentCore Runtime。稽核部門要求，每一次 Bedrock 模型呼叫的完整提示和完整回應，都要保存在 S3，保留三年。目前在 CloudWatch 只看得到呼叫次數、延遲和權杖數量。團隊不想修改代理的程式。應該怎麼做？"
   options={[
     '在 Runtime 改用 Strands Agents 框架',
-    '在 CloudTrail 啟用資料事件',
     '在代理的程式中加入 ADOT',
     '在 Bedrock 啟用模型呼叫日誌',
+    '在 CloudTrail 啟用資料事件',
   ]}
   answer={2}>
 
 **正解：C**
 
-AgentCore 會自動提供**指標**，但代理內部的**追蹤和區段**，要在程式裡加上 **AWS Distro for OpenTelemetry（ADOT）** 才會產生。
+**模型呼叫日誌**是 Bedrock 的帳戶設定，開啟之後會把每次呼叫的**完整輸入和輸出**寫到 S3 或 CloudWatch Logs，不用修改程式。它預設是關閉的，所以只會從開啟之後開始記錄。保留三年可以用 S3 的生命週期規則設定。
 
-- **更換框架**：AgentCore 可以搭配 LangGraph，不需要為了追蹤而重寫代理。
-- **CloudTrail 資料事件**：它記錄誰呼叫了哪個 API，用在稽核，不會顯示代理內部的步驟和時間。
-- **模型呼叫日誌**：它保存每次的輸入和輸出內容，不包含工具呼叫，也不會把同一次請求的步驟串起來。
+- **更換框架**：要重寫代理，也不會因此把內容保存到 S3。
+- **ADOT**：它記錄每一步的順序和時間，用來找出慢在哪裡，而且要修改代理的程式。
+- **CloudTrail 資料事件**：它記錄誰在什麼時候呼叫，不會保存提示和回應的內容。
 
-官方文件：[AgentCore 的工作階段、追蹤與區段](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/observability-telemetry.html)
+官方文件：[監控 Amazon Bedrock](https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring.html)
 
 </Quiz>
 
@@ -228,22 +228,22 @@ AgentCore 會自動提供**指標**，但代理內部的**追蹤和區段**，�
 <Quiz
   qnum={10}
   total={20}
-  question="影像分類模型全天穩定收到每秒 4 個請求，每個請求要在 300 毫秒內回應。壓力測試的結果：ml.c7i.xlarge 每小時 0.25 美元，延遲 180 毫秒，每秒最多 8 個請求；ml.g5.xlarge 每小時 1.40 美元，延遲 15 毫秒，每秒最多 200 個請求。任何一個可用區故障時，服務都不能中斷。符合要求而且費用最低的是哪一種？"
+  question="影像分類模型全天穩定收到每秒 60 個請求，每個請求要在 300 毫秒內回應。壓力測試的結果：ml.c7i.xlarge 每小時 0.25 美元，延遲 180 毫秒，每秒最多 8 個請求；ml.g5.xlarge 每小時 1.40 美元，延遲 15 毫秒，每秒最多 200 個請求。任何一個可用區故障時，剩下的執行個體都要能處理全部流量。符合要求而且費用最低的是哪一種？"
   options={[
-    '一台 ml.g5.xlarge，並設定自動擴展',
     '兩台 ml.c7i.xlarge，分散在兩個可用區',
-    '一台 ml.c7i.xlarge，並設定自動擴展',
     '兩台 ml.g5.xlarge，分散在兩個可用區',
+    '一台 ml.c7i.xlarge，並設定自動擴展',
+    '一台 ml.g5.xlarge，並設定自動擴展',
   ]}
   answer={1}>
 
 **正解：B**
 
-兩種機型的延遲都合格，而且一台就能處理全部流量。要能承受可用區故障，至少要**兩台**：CPU 是 2 × 0.25 = **0.50 美元**，GPU 是 2 × 1.40 = 2.80 美元。流量這麼小，GPU 的速度用不到。
+CPU 機型每秒只能處理 8 個請求，一個可用區就要 60 ÷ 8，也就是 8 台，兩個可用區共 16 台，每小時 4.00 美元。GPU 一台就能處理全部流量，兩個可用區各一台是 2 × 1.40 = **2.80 美元**。流量夠大時，**單價高的機型反而便宜**。
 
-- **一台 GPU**：它所在的可用區故障時，服務會中斷，直到新的執行個體啟動。
-- **一台 CPU**：費用最低，但可用區故障時服務會中斷。
-- **兩台 GPU**：它符合所有要求，但每小時 2.80 美元，是 CPU 方案的五倍多。
+- **兩台 CPU 機型**：兩台每秒合計只能處理 16 個請求，遠低於 60 個。
+- **一台 CPU 機型**：流量全天都需要 8 台，擴展之後費用比兩台 GPU 低，但只要一個可用區故障，剩下的台數就不夠。
+- **一台 GPU 機型**：平常處理得完，但那個可用區故障時服務會中斷，自動擴展也要好幾分鐘才能補上。
 
 官方文件：[SageMaker AI 的推論選項](https://docs.aws.amazon.com/sagemaker/latest/dg/deploy-model-options.html)
 
@@ -276,22 +276,22 @@ AgentCore 會自動提供**指標**，但代理內部的**追蹤和區段**，�
 <Quiz
   qnum={12}
   total={20}
-  question="團隊替 4,000 個權杖的系統提示開啟提示快取，檢查點放在系統提示的結尾。一週後，CacheReadInputTokenCount 幾乎是 0，CacheWriteInputTokenCount 卻很高。系統提示的第一行寫著目前的日期和時間（到秒），每分鐘大約有 50 個請求。這個模型至少要 1,024 個權杖才能快取。應該怎麼修改？"
+  question="內部助理替 4,000 個權杖的系統提示開啟提示快取，檢查點放在系統提示的結尾，保留時間使用預設值。系統提示的第一行寫著今天的日期，其他內容固定不變。使用者不多，平均每 20 分鐘才有一個請求。一週後，CacheReadInputTokenCount 幾乎是 0，CacheWriteInputTokenCount 卻很高。這個模型至少要 1,024 個權杖才能快取，也可以選擇較長的保留時間。應該怎麼修改？"
   options={[
-    '將快取的保留時間改成 1 小時',
-    '在系統提示中間再加一個檢查點',
+    '將日期移到使用者的訊息裡',
     '在系統提示加入更多的範例',
-    '將時間移到使用者的訊息裡',
+    '在系統提示中間再加一個檢查點',
+    '將快取的保留時間改成 1 小時',
   ]}
   answer={3}>
 
 **正解：D**
 
-快取比對的是**從開頭到檢查點的完整內容**，差一個字就算不同。第一行的秒數每次都改變，所以每次都重新寫入。把時間移到系統提示之後，前面的內容就會**完全相同**。
+預設的快取只要 **5 分鐘**沒有被讀取就會過期，而請求平均每 20 分鐘才來一次，所以每次都要重新寫入。改成 **1 小時**之後，每次讀取還會重新計時，大部分的請求都能用到快取。
 
-- **延長保留時間**：每分鐘有 50 個請求，5 分鐘已經足夠。內容每次都不同，保留再久也不會命中。
-- **再加一個檢查點**：中間的檢查點同樣包含第一行的時間，還是每次都不同。
-- **加長提示**：4,000 個權杖已經超過最低長度，再加長只會讓每次寫入更貴。
+- **移動日期**：日期一天只改變一次，一天最多讓快取失效一次，不是主要的原因。
+- **加入更多範例**：4,000 個權杖已經超過最低的 1,024，更長的提示只會增加寫入的費用。
+- **增加檢查點**：檢查點再多，5 分鐘沒有請求之後，快取還是會過期。
 
 官方文件：[提示快取](https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html)
 
@@ -324,24 +324,24 @@ AgentCore 會自動提供**指標**，但代理內部的**追蹤和區段**，�
 <Quiz
   qnum={14}
   total={20}
-  question="研究用的代理偶爾會陷入迴圈，十分鐘內就用掉上百美元的權杖。公司已經設定 AWS Budgets，但通知總是在幾小時之後才到。團隊要確保任何一次任務的模型費用都不會超過 5 美元。哪個做法最合適？"
+  question="研發帳戶有十幾個團隊，用各種工具呼叫 Amazon Bedrock，其中很多是無法修改的第三方軟體。公司希望整個帳戶每月的模型費用控制在 2,000 美元左右，達到上限時自動停止新的呼叫，不需要人員處理。晚幾個小時才生效、多花一點費用都可以接受。哪個做法最合適？"
   options={[
-    '在代理的迴圈中累計權杖，到達上限時停止任務',
-    '將模型的使用方式改成 Provisioned Throughput',
     '在 AWS Budgets 加上預算動作，自動套用拒絕政策',
+    '將模型的使用方式改成 Provisioned Throughput',
+    '在代理的迴圈中累計權杖，到達上限時停止任務',
     '開啟 Cost Anomaly Detection，並以 SNS 通知值班人員',
   ]}
   answer={0}>
 
 **正解：A**
 
-預算看的是**整個帳戶**累積的費用，而且有延遲，管不到單一任務。只有**執行當下**的檢查才能真的停住：每一步累計權杖並換算成費用，到達上限就**結束任務**。
+要控制的是**整個帳戶的每月總額**，又不能修改程式，適合用 **AWS Budgets 的預算動作**：費用達到門檻時，自動替 IAM 角色套用拒絕呼叫模型的政策。不能等幾個小時的時候，可以改用更新更快的 AI 費用預算。
 
-- **Provisioned Throughput**：每小時的費用會固定，沒有任務時也要付錢，而且無法限制單一任務。
-- **預算動作**：它的費用資料會晚幾個小時。就算改用幾分鐘就更新的 AI 費用預算，擋下的也是整個帳戶的請求，不是超過 5 美元的那一次任務。
-- **Cost Anomaly Detection**：它能發現不尋常的費用，但也是在事後才通知，不會停止任務。
+- **Provisioned Throughput**：它依時間收取固定的費用，也不會阻止其他的隨需呼叫。
+- **在程式中累計權杖**：它能精確控制單一任務，但每個程式都要修改，第三方軟體做不到。
+- **Cost Anomaly Detection**：它找出不尋常的花費並通知人員，不會停止呼叫，也不是固定的上限。
 
-官方文件：[AWS Budgets](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html)、[什麼是 Amazon Bedrock AgentCore](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/what-is-bedrock-agentcore.html)
+官方文件：[AWS Budgets](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html)
 
 </Quiz>
 
@@ -396,24 +396,24 @@ AgentCore 會自動提供**指標**，但代理內部的**追蹤和區段**，�
 <Quiz
   qnum={17}
   total={20}
-  question="稽核人員想知道，是哪些 IAM 角色呼叫了詐騙偵測端點。團隊在 CloudTrail 的事件歷史裡，只找到 CreateEndpoint 和 UpdateEndpoint 這類紀錄。端點已經開啟資料擷取。從現在開始，怎麼做才能留下呼叫者的紀錄？"
+  question="法規要求銀行保存詐騙偵測端點每一次判斷的輸入特徵和輸出分數，保留七年，供日後說明。這個 SageMaker AI 端點已經開啟資料擷取，抽樣比例是 20%。從現在開始，怎麼做才能符合要求？"
   options={[
-    '建立 CloudTrail 追蹤，並將管理事件保存一年',
-    '在 CloudTrail 追蹤中，替這個端點開啟資料事件',
+    '建立 CloudTrail 追蹤，並將管理事件保存七年',
     '將端點的資料擷取改成保存每一筆請求',
-    '在 CloudWatch 查看端點的 Invocations 指標',
+    '在 CloudTrail 追蹤中，替這個端點開啟資料事件',
+    '在 CloudWatch 保存端點的 Invocations 指標',
   ]}
   answer={1}>
 
 **正解：B**
 
-`InvokeEndpoint` 屬於**資料事件**，CloudTrail **預設不記錄**。在追蹤裡替這個端點開啟之後，每次呼叫都會留下角色、時間和來源 IP。
+**資料擷取**會把請求和回應的內容寫到 S3。目前只抽樣 20%，有八成的判斷沒有留下紀錄，所以要把抽樣比例改成 **100%**，再用 S3 的生命週期規則保留七年。
 
-- **保存管理事件**：它可以保存更久，但內容仍然是建立和修改端點的紀錄。
-- **資料擷取**：它保存請求和預測的內容，沒有記錄呼叫者的身分。
-- **Invocations 指標**：它顯示呼叫了幾次，不會說明是誰呼叫的。
+- **管理事件**：它記錄端點的建立和修改，不包含每一次推論。
+- **資料事件**：它記錄是哪個角色在什麼時候呼叫，不會保存特徵和分數。
+- **Invocations 指標**：它只有呼叫的次數，沒有每次的內容。
 
-官方文件：[用 CloudTrail 記錄 SageMaker AI 的 API 呼叫](https://docs.aws.amazon.com/sagemaker/latest/dg/logging-using-cloudtrail.html)
+官方文件：[Model Monitor 停止開放新客戶後的替代做法](https://docs.aws.amazon.com/sagemaker/latest/dg/model-monitor-availability-change.html)、[用 CloudTrail 記錄 SageMaker AI 的 API 呼叫](https://docs.aws.amazon.com/sagemaker/latest/dg/logging-using-cloudtrail.html)
 
 </Quiz>
 

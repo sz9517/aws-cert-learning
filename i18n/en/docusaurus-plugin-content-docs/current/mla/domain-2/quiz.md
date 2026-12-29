@@ -12,22 +12,22 @@ These 20 questions cover Domain 2: how to choose models and algorithms, how to t
 <Quiz
   qnum={1}
   total={20}
-  question="A factory has three years of sensor records, and each record is marked with whether a failure followed within an hour. The team wants to predict failures for every new reading, at about 2,000 requests per second, with an answer within 20 milliseconds. Which approach fits best?"
+  question="Last month, a factory installed sensors on 60 new machines. No failure has happened so far, and nobody has labeled any data. For every new reading, the team wants to find out whether it clearly differs from normal and tell a technician to check. There are about 2,000 requests per second, and each needs an answer within 20 milliseconds. Which approach fits best?"
   options={[
-    'Train a model with Random Cut Forest in SageMaker AI and deploy it to a real-time endpoint',
-    'Ask a foundation model in Amazon Bedrock, with a few past records as examples',
     'Train a classifier with XGBoost in SageMaker AI and deploy it to a real-time endpoint',
     'Group the records with K-Means in SageMaker AI and deploy it to a real-time endpoint',
+    'Train a model with Random Cut Forest in SageMaker AI and deploy it to a real-time endpoint',
+    'Ask a foundation model in Amazon Bedrock, with a few past records as examples',
   ]}
   answer={2}>
 
 **Correct: C**
 
-The data is **tabular** and has **correct answers**, so this is supervised binary classification. An XGBoost model is small and answers in a few milliseconds, which fits the latency and the traffic.
+There are no labels, and the goal is to find readings that “differ from normal”. This is **anomaly detection**. **Random Cut Forest** needs no labels. It gives every reading an anomaly score, and a score above a threshold alerts the technician.
 
-- **Random Cut Forest**: It detects anomalies when there are no labels. Here, three years of correct answers would go unused.
-- **Foundation model**: A text-generating model usually cannot answer within 20 milliseconds, tokens for 2,000 requests per second are expensive, and it would see only a few examples.
-- **K-Means**: It groups similar records without using the labels and does not say whether a failure will follow.
+- **XGBoost**: A classifier learns from records labeled as “failure” and “normal”. Here, there is not a single failure yet.
+- **K-Means**: It puts every reading into some group and does not directly say how unusual the reading is.
+- **Foundation model**: A language model usually needs several hundred milliseconds or more, and 2,000 calls per second would be expensive.
 
 AWS documentation: [Built-in algorithms in SageMaker AI](https://docs.aws.amazon.com/sagemaker/latest/dg/algos.html)
 
@@ -60,22 +60,22 @@ AWS documentation: [Clarify availability change](https://docs.aws.amazon.com/sag
 <Quiz
   qnum={3}
   total={20}
-  question="The English support assistant of a travel site uses Nova Pro on Amazon Bedrock. Analysis shows that about 70% of the questions are simple, such as opening hours, and Nova Lite answers them equally well. The team wants to lower cost without writing code that judges how difficult a question is, and users must see the answer right away. Which approach fits best?"
+  question="The English support assistant of a travel website uses Nova Pro on Amazon Bedrock. The team tested 800 real questions, from opening hours to complicated travel plans. For every kind of question, the answers of Nova Lite met the quality standard and were not noticeably different from those of Nova Pro. Users must see the reply at once, and the cost should be as low as possible. Which approach fits best?"
   options={[
-    'Send all requests to Nova Lite',
     'Create an intelligent prompt router with the two models',
-    'Buy Provisioned Throughput for Nova Pro',
+    'Send all requests to Nova Lite',
     'Send all requests through batch inference',
+    'Buy Provisioned Throughput for Nova Pro',
   ]}
   answer={1}>
 
 **Correct: B**
 
-**Intelligent prompt routing** predicts how well each of the two models would answer a request and then decides which one gets it. The application calls a single router, and simple questions go to the cheaper model.
+The test shows that **the smaller model meets the standard for every kind of question**. With Nova Lite for everything, each request has the lowest price, and no extra decision step is needed. The team can check the quality regularly with the same questions.
 
-- **Nova Lite only**: This is the cheapest option, but the remaining 30% of harder questions would get worse answers.
-- **Provisioned Throughput**: It guarantees a fixed capacity, and simple questions would still be answered by the more expensive model.
-- **Batch inference**: The price is lower, but results are written to S3 after some time, so users would not see an answer right away.
+- **Intelligent prompt routing**: It suits cases in which the small model can handle only some questions. Here, it can handle all of them, and every request sent to Nova Pro would only cost more.
+- **Batch inference**: The price is lower, but results take a long time, and users could not see the reply at once.
+- **Provisioned Throughput**: It reserves capacity, is billed by the hour, and still uses the more expensive model.
 
 AWS documentation: [Intelligent prompt routing in Bedrock](https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-routing.html)
 
@@ -108,22 +108,22 @@ AWS documentation: [Built-in algorithms in SageMaker AI](https://docs.aws.amazon
 <Quiz
   qnum={5}
   total={20}
-  question="A researcher has a PyTorch training script that runs on a laptop and uses two additional Python packages. The team wants to move it to SageMaker AI to train on GPUs, and it wants AWS to keep the framework and the drivers up to date. Which approach needs the least work?"
+  question="The PyTorch training program of a researcher uses an image processing library. It needs system tools from apt-get and then 40 minutes to compile from source. The team starts dozens of GPU training jobs in SageMaker AI every day, and the security policy does not allow training jobs to reach the internet. Which approach fits best?"
   options={[
     'Switch to the built-in image classification algorithm of SageMaker AI and train again',
-    'Build an own image with a Dockerfile and push it to Amazon ECR',
     'Use the PyTorch container from AWS and install the packages through requirements.txt',
+    'Build a custom image with a Dockerfile and push it to Amazon ECR',
     'Install the framework on an EC2 instance with GPUs and run the script there',
   ]}
   answer={2}>
 
 **Correct: C**
 
-**Script mode** runs your script in the PyTorch container that AWS maintains. Additional packages go into `requirements.txt`. Name this file when you start the job, and the packages are installed before training starts.
+System libraries should be **built into the image in advance**. A Dockerfile based on the PyTorch container from AWS compiles the library once, and the image goes to **Amazon ECR**. Every training job then uses it directly, without downloads or another compilation.
 
-- **Built-in algorithm**: It cannot run the researcher’s own PyTorch script, so the existing model would be given up.
-- **Own image**: It works, but the team would have to maintain the framework, the drivers, and the security updates.
-- **EC2 instance**: The team would have to install and update the environment and remember to stop the instance.
+- **Built-in algorithm**: It does not run the program of the researcher and cannot use that library.
+- **requirements.txt**: It installs only Python packages, downloads them again at the start of every job, and there is no internet access here.
+- **EC2 instance**: Anything can be installed, but the team would have to start, stop, and update dozens of machines itself.
 
 AWS documentation: [Machine learning frameworks and languages](https://docs.aws.amazon.com/sagemaker/latest/dg/frameworks.html)
 
@@ -143,7 +143,7 @@ AWS documentation: [Machine learning frameworks and languages](https://docs.aws.
 
 **Correct: A**
 
-SageMaker AI only packs the folder **`/opt/ml/model`**, which is where the environment variable `SM_MODEL_DIR` points. Files saved anywhere else disappear together with the instance.
+SageMaker AI packs only the folder **`/opt/ml/model`** as the model file, which is where the environment variable `SM_MODEL_DIR` points. Files saved in the working directory disappear together with the instance.
 
 - **Checkpoints**: The checkpoint folder is for resuming after an interruption, and the script does not write the model there either.
 - **Volume size**: A full disk would cause an error while writing the file, but the log says that the file was saved.
@@ -303,10 +303,10 @@ AWS documentation: [Customize your model in Bedrock](https://docs.aws.amazon.com
   total={20}
   question="A team wants a model to turn natural language into code for an internal query language. One request can be solved correctly in many ways, and senior engineers have no time to write model answers. The team has 400 real requests and a test tool that runs the code and decides within seconds whether the result is right. Which customization method fits best?"
   options={[
-    'Supervised fine-tuning with the real requests as training data',
-    'Direct preference optimization with the real requests as training data',
-    'Continued pre-training with the real requests as training data',
-    'Reinforcement fine-tuning with the test tool as the reward function',
+    'Supervised fine-tuning',
+    'Direct preference optimization',
+    'Continued pre-training',
+    'Reinforcement fine-tuning',
   ]}
   answer={3}>
 
@@ -397,7 +397,7 @@ AWS documentation: [Model Monitor availability change](https://docs.aws.amazon.c
 <Quiz
   qnum={17}
   total={20}
-  question="A video platform has trained a new recommendation model. A shadow test last week confirmed that latency and error rate meet the requirements. The product manager now wants to know whether the new model makes people watch longer and agrees to show the new recommendations to 10% of the users first. What should happen next?"
+  question="A video platform has trained a new recommendation model. A shadow test last week confirmed that latency and error rate meet the requirements. The product manager now wants to know whether the new model makes people watch longer and agrees to send 10% of the traffic to the new model first. What should happen next?"
   options={[
     'Repeat the offline evaluation with the viewing history of the last three months',
     'Update the endpoint to the new model and compare watch time before and after',
@@ -408,10 +408,10 @@ AWS documentation: [Model Monitor availability change](https://docs.aws.amazon.c
 
 **Correct: C**
 
-Watch time only changes **after users see the recommendations**, so the answers of the new model must really be returned. An **A/B test** splits traffic by variant weights and compares how the two groups behave.
+Watch time only changes **after users see the recommendations**, so the answers of the new model must really be returned. An **A/B test** splits traffic by variant weights and compares the watch time of both groups. Weights split single requests. To keep each user in one group, the application also sets `TargetVariant`.
 
 - **Offline evaluation**: The history shows how people reacted to the old recommendations, not how they would react to new ones.
-- **Switching everyone**: It affects all users, not the agreed 10%. Holidays or new releases would also make the two periods hard to compare.
+- **Switching everyone**: It affects all traffic, not the agreed 10%. Holidays or new releases would also make the two periods hard to compare.
 - **Longer shadow test**: Answers of a shadow variant are never shown to users, so watch time cannot change, however long it runs.
 
 AWS documentation: [Testing models with production variants](https://docs.aws.amazon.com/sagemaker/latest/dg/model-ab-testing.html)
@@ -446,48 +446,48 @@ AWS documentation: [Managed MLflow on SageMaker AI](https://docs.aws.amazon.com/
 <Quiz
   qnum={19}
   total={20}
-  question="A team compares two support models. One runs on Bedrock, the other in the company’s own data center. The test set has 20,000 open questions, answers can be worded in many ways, and there are no reference answers. Within one day, the team wants a score for helpfulness and a reason for every score. Which approach fits best?"
+  question="A luxury brand has to choose one of two Bedrock models for replies to customers. What matters is whether the tone matches the style the brand has used for many years. This standard is not written down, and only five senior support managers can judge it. There are 120 test questions and two weeks of time. The general manager also wants the support managers to be responsible for the final choice. Which approach fits best?"
   options={[
     'Compute ROUGE for both models in a job and compare the averages',
-    'Use human evaluation in Bedrock Evaluations with support managers as raters',
     'Use programmatic evaluation in Bedrock Evaluations with BERTScore',
     'Use a judge model in Bedrock Evaluations and supply the answers of both models',
+    'Use human evaluation in Bedrock Evaluations with raters of your choice',
   ]}
   answer={3}>
 
 **Correct: D**
 
-A **judge model** reads each answer and returns a score with a **reason**, and it needs no reference answers. The model in the data center does not have to move to Bedrock. Its answers are simply added to the evaluation data.
+The standard exists only in the **judgment of experts**, and there are few questions, so **human evaluation** fits best. A human evaluation job in Bedrock can compare two models, collects the ratings of the people you choose, and summarizes the results.
 
-- **ROUGE**: It counts the overlap with reference answers, so it cannot be computed here, and it says nothing about helpfulness.
-- **Human evaluation**: It is the most reliable option, but 20,000 answers cannot be rated in one day. It suits a sample to calibrate the judge.
-- **Programmatic evaluation**: BERTScore compares with reference answers, which this test set lacks, and it gives no reasons.
+- **ROUGE**: It measures how many words overlap with a reference answer, and tone cannot be measured that way.
+- **BERTScore**: It compares the meaning with a reference answer and does not show whether the tone matches the brand.
+- **Judge model**: It suits many questions and a standard that can be written down. Here, nothing is written, so a judge model cannot know what sounds like this brand.
 
-AWS documentation: [Using another LLM as a judge](https://docs.aws.amazon.com/bedrock/latest/userguide/evaluation-judge.html)
+AWS documentation: [Evaluate models with human workers in Bedrock](https://docs.aws.amazon.com/bedrock/latest/userguide/evaluation-human.html)
 
 </Quiz>
 
 <Quiz
   qnum={20}
   total={20}
-  question="An HR assistant uses a Bedrock knowledge base. The RAG evaluation shows a context relevance of 0.94, a faithfulness of 0.97, and a correctness of 0.55. Spot checks show that the number of vacation days in the answers always matches the retrieved documents, but employees say that it differs from the current rules. What should be done first?"
+  question="An HR assistant uses a Bedrock knowledge base and retrieves 5 passages per question. The RAG evaluation shows a context relevance of 0.38, a faithfulness of 0.96, and a correctness of 0.52. A spot check finds that all documents are up to date. The right passages are usually found, but they rank between 10 and 25, and the 5 passages given to the model are often not relevant. What should be done first?"
   options={[
-    'Turn on a reranking model and return more passages',
-    'Switch to a larger foundation model and run the evaluation again',
-    'Update the rules in the data source and sync the knowledge base again',
     'Tell the model in the prompt to answer only from the documents, and lower the temperature',
+    'Switch to a larger foundation model and run the evaluation again',
+    'Turn on a reranking model and return more passages',
+    'Update the rules in the data source and sync the knowledge base again',
   ]}
   answer={2}>
 
 **Correct: C**
 
-The passages are relevant, and the answers are **faithful to the documents**. What is wrong is **the documents themselves**. Correctness improves once the current rules are in the data source and it has been synced again.
+A **low context relevance** means that the problem is retrieval, not the generation of the answer. The system should first retrieve more passages, for example 30, and let a **reranking model** move the most relevant ones to the top. The model then receives the right content without many more tokens.
 
-- **Reranking**: Context relevance is already 0.94. The right passages are found, but their content is out of date.
-- **Larger model**: Even a stronger model gives the same outdated answer when it reads the same outdated document.
-- **Changing the prompt**: Faithfulness is already 0.97, so the model hardly invents anything. This helps when faithfulness is low.
+- **Changing the prompt**: The faithfulness is already 0.96, so the model does not make things up.
+- **Larger model**: The model follows the passages it receives. With the wrong passages, a larger model does not help either.
+- **Updating documents**: The documents are up to date and contain the right passages, which are only ranked too low.
 
-AWS documentation: [Metrics for RAG evaluation](https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-evaluation-metrics.html)
+AWS documentation: [Metrics for RAG evaluation](https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-evaluation-metrics.html), [Reranking in Bedrock](https://docs.aws.amazon.com/bedrock/latest/userguide/rerank.html)
 
 </Quiz>
 

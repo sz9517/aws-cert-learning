@@ -36,7 +36,7 @@ AWS documentation: [Inference options in SageMaker AI](https://docs.aws.amazon.c
 <Quiz
   qnum={2}
   total={20}
-  question="An internal audit tool calls a model about 30 times per day, always in the morning. The application makes synchronous calls and cannot be changed. The security team demands that the model runs only in private subnets of the company VPC. Waiting a few minutes or retrying for the first call of the day is acceptable. Which approach costs the least?"
+  question="An internal audit tool calls a model about 30 times per day, always in the morning. The application needs a synchronous response to each call. The security team demands that the model run only in private subnets of the company VPC. Waiting a few minutes or retrying for the first call of the day is acceptable. Which approach costs the least?"
   options={[
     'A serverless inference endpoint with Provisioned Concurrency',
     'A real-time endpoint with one instance, a VPC configuration, and no scaling at any time',
@@ -47,7 +47,7 @@ AWS documentation: [Inference options in SageMaker AI](https://docs.aws.amazon.c
 
 **Correct: D**
 
-Serverless Inference does not support a VPC configuration. A real-time endpoint that hosts **inference components** can run in the VPC, and its minimum number of instances can be **zero**, so idle hours cost nothing.
+Serverless Inference does not support a VPC configuration. A real-time endpoint that hosts **inference components** can run in the VPC, and its minimum number of instances can be **zero**, so idle hours cost nothing. Each call names the component with `InferenceComponentName`.
 
 - **Serverless endpoint**: It suits this traffic, but it does not support a VPC configuration, so the security demand is not met.
 - **Always-on endpoint**: It meets every technical demand, but it is billed all afternoon and night although there are no requests.
@@ -60,22 +60,22 @@ AWS documentation: [Serverless Inference](https://docs.aws.amazon.com/sagemaker/
 <Quiz
   qnum={3}
   total={20}
-  question="A team runs a language model on a SageMaker AI real-time endpoint. Some requests produce 20 tokens, others 3,000. Auto scaling uses SageMakerVariantInvocationsPerInstance with a target from a load test. In production, requests queue up long before the number of invocations reaches the target. What should be changed?"
+  question="A team runs an image classification model on a SageMaker AI real-time endpoint, and all requests take about the same time. Auto scaling uses SageMakerVariantInvocationsPerInstance with a target from a load test and between 1 and 4 instances. Since the launch of a new product, the endpoint has stayed at 4 instances, each one receives twice the target number of requests per minute, and responses have become slower. What should be adjusted?"
   options={[
+    'Keep the metric and raise the maximum number of instances',
+    'Scale on the CPU utilization of the instances',
     'Scale on the number of concurrent requests per model',
     'Keep the metric and shorten the scale-in cooldown',
-    'Scale on the CPU utilization of the instances',
-    'Keep the metric and raise the maximum number of instances',
   ]}
   answer={0}>
 
 **Correct: A**
 
-The time per request differs by a factor of more than a hundred, so **equal counts can mean very different work**. The number of **concurrent requests** shows how many are being processed right now and triggers scaling as soon as a queue forms.
+The metric is at twice its target, so the scaling policy **wants to add** instances but is stopped by **the limit of 4**. With a higher maximum, and enough instance quota in the account, target tracking would grow to about 8 instances.
 
-- **Shorter scale-in cooldown**: It only controls how quickly instances are removed. Removing them sooner makes the queue worse.
-- **CPU utilization**: Language models mostly run on the GPU. The CPU can be almost idle while the GPU is full.
-- **Higher maximum**: The count never reaches the target, so scaling does not even start. A higher limit changes nothing.
+- **CPU utilization**: The endpoint is already at its limit, so no metric would add instances.
+- **Concurrent requests**: They suit requests with very different durations, such as those to language models. Here, the metric already shows the load correctly, and another metric could not go beyond 4 instances either.
+- **Scale-in cooldown**: It decides how fast instances are removed, but the endpoint needs more of them.
 
 AWS documentation: [Scale an endpoint to zero instances](https://docs.aws.amazon.com/sagemaker/latest/dg/endpoint-auto-scaling-zero-instances.html), [Inference options in SageMaker AI](https://docs.aws.amazon.com/sagemaker/latest/dg/deploy-model-options.html)
 
@@ -204,22 +204,22 @@ AWS documentation: [Service tiers in Bedrock](https://docs.aws.amazon.com/bedroc
 <Quiz
   qnum={9}
   total={20}
-  question="A document summary service uses Bedrock in Frankfurt. Every morning there is a peak of about ten minutes during which requests are throttled, and the rest of the day is fine. Regulations demand that data is processed only within the EU. Which approach fits best without adding fixed costs?"
+  question="The support summary service of a game company uses Bedrock in Tokyo. Every evening, requests are throttled during a peak of about two hours. At all other times, everything works. The summaries contain no personal data, and the legal department confirms that they may be processed in any country. The team wants as much throughput as possible at the lowest price per token. Which approach fits best?"
   options={[
     'Triple the timeout in the application',
-    'Buy six months of Provisioned Throughput in Frankfurt',
-    'Call a cross-Region inference profile for the EU',
+    'Buy six months of Provisioned Throughput in Tokyo',
     'Call a global cross-Region inference profile',
+    'Call a cross-Region inference profile for Asia Pacific',
   ]}
   answer={2}>
 
 **Correct: C**
 
-A **geographic inference profile** spreads requests over several Regions within the same geography. Peaks are throttled less often, the data stays in the EU, and there is no extra routing fee.
+The data may be processed anywhere, so a **global** inference profile can be used. Bedrock sends requests to Regions with free capacity all over the world. This offers the most throughput, and tokens cost about 10% less than with a profile for one geography.
 
-- **Longer timeout**: Throttled requests fail at once with an error, so waiting longer does not help.
-- **Provisioned Throughput**: It guarantees capacity, but the company would pay a fixed price all day for a peak of ten minutes.
-- **Global profile**: It is cheaper, but requests may be processed outside the EU, which breaks the rules.
+- **Longer timeout**: A throttled request receives an error at once, so waiting longer brings no answer.
+- **Provisioned Throughput**: The extra capacity is needed for only two hours per day but would be paid for all day, for six months.
+- **Profile for Asia Pacific**: It suits data that has to stay in this geography. There is no such demand here, and a global profile has more capacity at a lower price.
 
 AWS documentation: [Cross-Region inference](https://docs.aws.amazon.com/bedrock/latest/userguide/cross-region-inference.html)
 
@@ -252,22 +252,22 @@ AWS documentation: [Give SageMaker AI endpoints access to a VPC](https://docs.aw
 <Quiz
   qnum={11}
   total={20}
-  question="A legal department uploads updated contract templates to S3 at irregular times, sometimes one, sometimes 300 at once. The Bedrock knowledge base is customer-managed. A template must be searchable within 15 minutes after the upload, and large uploads must not start hundreds of sync jobs. Which approach fits best?"
+  question="At the end of every working day, the HR department uploads all updated policy documents to S3 at once, about 20 files. Employees do not search them before 8 a.m. the next day. The team manages the vector store of its Bedrock knowledge base itself. The engineer in charge does this part-time and wants automatic updates with as few components as possible and no code to maintain. Which approach fits best?"
   options={[
     'Turn on versioning for the S3 bucket and keep recent versions',
-    'Send S3 events to SQS, and let Lambda combine them and start one sync',
-    'Let every S3 event trigger a Lambda function that starts one sync per uploaded file',
     'Start a sync every night with EventBridge Scheduler',
+    'Let every S3 event trigger a Lambda function that starts one sync per uploaded file',
+    'Send S3 events to Amazon SQS, and let Lambda combine them and start one sync',
   ]}
   answer={1}>
 
 **Correct: B**
 
-An upload does **not** update the knowledge base by itself. **StartIngestionJob** has to be called. Events make the reaction fast, and **SQS** in between turns many events within a short time into a single sync.
+The updates come **at a fixed time** and are needed only the next morning, so one sync per night is enough. **EventBridge Scheduler** can call **StartIngestionJob** directly without a function, and the knowledge base processes only documents that have changed.
 
-- **S3 versioning**: It keeps old versions of files. It neither informs the knowledge base nor creates new vectors.
-- **One sync per file**: It reacts quickly to single files, but 300 uploads would start 300 jobs, and most would fail while another one is running.
-- **Nightly sync**: It never starts twice, but a template uploaded in the morning could not be found until the next day.
+- **Versioning**: It keeps old versions of files and does not update the knowledge base.
+- **One sync per file**: 20 files would start 20 syncs in a row. Those that start while another one is running would fail, and there is a function to maintain.
+- **SQS and Lambda**: They suit large uploads at unknown times that must be searchable within minutes. Here, they would only add a queue and a function to maintain.
 
 AWS documentation: [Amazon Bedrock Knowledge Bases](https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base.html)
 
@@ -348,48 +348,48 @@ AWS documentation: [Prerequisites for using a vector store](https://docs.aws.ama
 <Quiz
   qnum={15}
   total={20}
-  question="An insurer wants to automate small claims. The steps are fixed: read the receipt, let a model extract the amount, check the policy, wait for a manager’s approval above 10,000 dollars, and pay. The regulator demands a record of every step, and equal cases must always follow the same path. Which approach fits best?"
+  question="A telecom company wants an assistant for network faults. Technicians describe a problem in natural language, and the assistant looks up device records, tests lines, searches manuals, or creates a work order, depending on the situation. The tools and their order differ every time and depend on the previous result, and one conversation can last an hour. All four functions already have an API. Which approach fits best?"
   options={[
-    'Let a supervisor agent hand out work to three specialist agents',
-    'Orchestrate with Step Functions and call Bedrock in one step',
     'Run all steps one after another in a single Lambda function',
     'Run an agent in AgentCore Runtime with four tools',
+    'Let a supervisor agent hand out work to three specialist agents',
+    'Orchestrate with Step Functions and call Bedrock in one step',
   ]}
   answer={1}>
 
 **Correct: B**
 
-The path is **known in advance** and must never vary. This is **orchestration**, not a job for an agent. **Step Functions** records the input and output of every step and can wait for an approval. Only the extraction step calls a model.
+The steps **cannot be fixed in advance**. The model has to see each result and then choose the next tool, which is what an agent does. **AgentCore Runtime** runs every conversation in its own isolated environment for up to 8 hours.
 
-- **Several agents**: It suits open tasks across several fields. Here it would only make the process harder to predict.
-- **Single Lambda function**: A manager may approve the next day, while a function runs for at most 15 minutes, and the record of every step would have to be written by hand.
-- **Agent**: When a model decides the next step, equal cases may take different paths, which breaks the rule of the regulator.
+- **Single Lambda function**: It would run every step each time in the same order, and one invocation lasts at most 30 minutes.
+- **Several agents**: They suit work across several fields of expertise. With only four tools, one agent is enough, and more agents would add latency and cost.
+- **Step Functions**: It suits processes with fixed steps in a fixed order. Here, every path is different and can hardly be drawn in advance.
 
-AWS documentation: [Using SageMaker AI from Step Functions](https://docs.aws.amazon.com/step-functions/latest/dg/connect-sagemaker.html)
+AWS documentation: [What is Amazon Bedrock AgentCore?](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/what-is-bedrock-agentcore.html), [Using SageMaker AI from Step Functions](https://docs.aws.amazon.com/step-functions/latest/dg/connect-sagemaker.html)
 
 </Quiz>
 
 <Quiz
   qnum={16}
   total={20}
-  question="A support agent uses a refund tool through AgentCore Gateway. Company rules limit a single refund to 3,000 dollars. The system prompt states the limit, but in a red-team test, clever wording still made the agent refund 9,000. Which approach guarantees that a refund above the limit is never carried out?"
+  question="A support agent uses a refund tool through AgentCore Gateway, and the refund system itself checks the limit for each refund. The manager worries about something else: every single refund follows the rules, but the total within an hour is suddenly several times higher than usual. In this case, he wants a notification so that people can look for the reason. Refunds to customers must not be blocked automatically. Which approach fits best?"
   options={[
-    'Add more examples about the limit to the system prompt',
     'Set up AgentCore Policy at the Gateway to check the refund amount',
+    'Set up an alarm on refund amounts in AgentCore Observability',
     'Set up content filters in Guardrails with a higher strength',
-    'Set up an alarm on unusually large refund amounts in AgentCore Observability',
+    'Add more examples about the limit to the system prompt',
   ]}
   answer={1}>
 
 **Correct: B**
 
-**AgentCore Policy** intercepts **every** tool call at the Gateway, checks its parameters against the rules, and allows or denies it. The model is not involved, so persuading the agent does not help.
+The goal is to **notice and notify**, not to block. Each refund amount becomes a CloudWatch metric, and an alarm on the **hourly total** tells the manager when it leaves the usual range. The observability data of AgentCore is in CloudWatch too, so the conversations behind it can be found.
 
-- **More examples**: The agent would follow the rule more often, but the test has already shown that prompts can be bypassed.
-- **Content filters**: They check whether text is harmful. A polite request for a refund of 9,000 looks harmless and passes.
-- **Observability alarm**: It informs the team afterward, when the money has already been paid.
+- **AgentCore Policy**: It allows or denies single tool calls. It does not see the hourly total, and it would block refunds.
+- **Content filters**: They check text for harmful content and do not add up amounts.
+- **Examples in the prompt**: Conversations are separate, so the agent does not know about refunds in other ones, and it would not notify the manager.
 
-AWS documentation: [Policy in AgentCore](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy.html), [What is Amazon Bedrock AgentCore?](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/what-is-bedrock-agentcore.html)
+AWS documentation: [What is Amazon Bedrock AgentCore?](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/what-is-bedrock-agentcore.html), [Policy in AgentCore](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy.html)
 
 </Quiz>
 
@@ -445,22 +445,22 @@ AWS documentation: [SageMaker Model Registry](https://docs.aws.amazon.com/sagema
 <Quiz
   qnum={19}
   total={20}
-  question="An endpoint uses 10 GPU instances of a type that is hard to get, and the account quota is 12. The team wants to update the model, shift traffic step by step, and return to the old version automatically if latency rises. Which deployment method is possible?"
+  question="An endpoint uses 10 ordinary CPU instances, and the account quota is 40. The new model has only run in a test environment. The team wants to move production traffic in many small steps and watch each step for ten minutes. All instances of the old version must be kept during the process, so that all traffic can return at once if there is a problem. Which deployment method fits best?"
   options={[
     'A blue/green deployment with a canary and alarms for automatic rollback',
-    'A rolling deployment in batches of 2, with alarms for automatic rollback',
     'A blue/green deployment with linear shifting and alarms for automatic rollback',
+    'A rolling deployment in batches of 2, with alarms for automatic rollback',
     'Delete the endpoint and create it again with the same name and the new model',
   ]}
   answer={1}>
 
 **Correct: B**
 
-A blue/green deployment needs a complete second fleet, **10 + 10 = 20 instances**, which exceeds the quota. A **rolling deployment** updates small batches, for example 2 at a time, so at most 12 instances run at once. It also supports automatic rollback through CloudWatch alarms.
+The quota is large enough for two complete fleets, so a blue/green deployment is possible. **Linear shifting** moves traffic in several equal steps, waits after each one, and checks the alarms. The old fleet is **kept complete** until the end, so an alarm sends all traffic back at once.
 
-- **Blue/green with canary**: Only a little traffic moves at first, but all 10 new instances must be ready before that, which exceeds the quota.
-- **Blue/green with linear shifting**: It has more steps but needs the same complete second fleet.
-- **Delete and create again**: It needs no additional instances, but the service is down meanwhile, with no gradual shift and no automatic rollback.
+- **Canary**: It has only two steps: a small part first, and then all remaining traffic at once.
+- **Rolling deployment**: It suits quotas that are too small for two fleets. The old instances disappear batch by batch and would have to be started again for a rollback.
+- **Delete and create again**: The service would be interrupted, and the old version would not be kept.
 
 AWS documentation: [Deployment guardrails](https://docs.aws.amazon.com/sagemaker/latest/dg/deployment-guardrails.html)
 
