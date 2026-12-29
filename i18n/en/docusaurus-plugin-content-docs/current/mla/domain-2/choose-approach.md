@@ -15,7 +15,7 @@ title: "Choosing an approach: ready-made service, foundation model, or your own 
 - **Interpretability**: Whether you can clearly explain why the model made a decision.
 - **Latency**: How long it takes from sending a request to receiving the response.
 - **Time to first token (TTFT)**: How long you wait before a language model starts to return its first word.
-- **Context window**: How many tokens a language model can look at in one go, including your prompt and its answer.
+- **Context window**: How many tokens a language model can handle at once, including your prompt and its answer.
 
 </Vocab>
 
@@ -46,13 +46,13 @@ Ask the four questions below in order. The first one that you can answer with "y
 | --- | --- | --- | --- | --- |
 | 1 | Is this a standard need that many companies have? | **AI service** (Textract, Transcribe, and so on) | Only the API call | There is very little you can adjust |
 | 2 | Does it have to understand or generate text or images? | **Foundation model on Bedrock** | A prompt, plus documents when needed | Billed by tokens, and the answer is not always the same |
-| 3 | Is the task common, but does your data have its own characteristics? | **Pre-trained model plus fine-tuning** (SageMaker JumpStart) | A few hundred to tens of thousands of examples | You have to set up the endpoint yourself |
+| 3 | Is the task common, but your data special in its own way? | **Pre-trained model plus fine-tuning** (SageMaker JumpStart) | A few hundred to tens of thousands of examples | You have to set up the endpoint yourself |
 | 4 | Does none of the above fit, or do you need full control? | **Train your own in SageMaker AI** | A large amount of data, time, and expertise | Highest cost for development and maintenance |
 
 **Traditional tabular data is the exception.** When you predict returns from past orders, or failures from sensor data, it is best to go straight to option 4. These models are small and cheap to train, their latency is only a few milliseconds, and you already have the correct answers. A large language model is slow and expensive for this kind of prediction, and it is not more accurate either.
 
 :::info[🔑 What SageMaker JumpStart offers]
-JumpStart is the model catalog in SageMaker AI. It contains publicly available foundation models, pre-trained models for images and text, and **solution templates**. A solution template prepares the model, the code, and the resources for a common scenario in one step. After you deploy it, you replace the data with your own. The difference from Bedrock is that the model is deployed to **your own endpoint**. You can choose the instance, and you also pay for the endpoint.
+JumpStart is the model catalog in SageMaker AI. It contains publicly available foundation models, pre-trained models for images and text, and **solution templates**. A solution template prepares the model, the code, and the resources for a common scenario in one step. After you deploy it, you replace the data with your own. Today the templates can only be opened from the older Studio Classic, which new users can no longer create, so new projects mainly use the model catalog. The difference from Bedrock is that the model is deployed to **your own endpoint**. You can choose the instance, and you also pay for the endpoint.
 :::
 
 ## Core 2: a lookup table for AWS AI services

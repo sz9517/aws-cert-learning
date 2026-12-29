@@ -70,7 +70,7 @@ The denominator of **precision** is "what the model says": of all the cases it c
 | **MAPE** | How many percent off the predictions are on average | Comparing products of different sizes. It cannot be used when the actual values are close to 0 |
 | **R²** | How much of the variation the model explains; 1 is perfect | Comparing with "always guess the mean"; 0 means that the model is no better than that |
 
-Take the prediction of delivery times as an example: 40 minutes late now and then makes customers angrier than 5 minutes late every time, so look at RMSE.
+Take the prediction of food delivery times as an example: being 40 minutes late now and then makes customers angrier than being 5 minutes late every time, so look at RMSE.
 
 ## Core 3: make experiments reproducible
 
@@ -78,7 +78,7 @@ Three months later, someone asks: "Which data was the version in production trai
 
 | What to record | Why |
 | --- | --- |
-| **Hyperparameters and metrics** | To compare which combination is the best |
+| **Hyperparameters and metrics** | To find out which combination is the best |
 | **Version of the data** | For example, the S3 path plus the version, or the point in time in Feature Store |
 | **Version of the code** | The Git commit |
 | **Digest of the container image** | The tag `latest` changes, but the digest does not |

@@ -1,0 +1,12 @@
+{
+  "label": "Domain 4 · 維運、監控與安全 (24%)",
+  "position": 5,
+  "collapsible": true,
+  "collapsed": false,
+  "link": {
+    "type": "generated-index",
+    "slug": "/mla/domain-4",
+    "title": "Domain 4：維運、監控與保護 ML 與 AI 解決方案",
+    "description": "權重 24%。發現漂移、觀察生成式 AI 與代理、控制費用，並保護資料、模型和端點。"
+  }
+}

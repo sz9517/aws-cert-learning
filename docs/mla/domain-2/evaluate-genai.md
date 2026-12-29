@@ -141,7 +141,7 @@ def grams(text, n):                       # 把句子切成 n 個字一組
     words = re.findall(r'\w+', text.lower())
     return Counter(zip(*[words[i:] for i in range(n)]))
 
-def rouge(ref, answer, n):                # 重疊的詞組越多，分數越高
+def rouge(ref, answer, n):                # 重疊的詞組越多，分數越高（精確率和召回率合起來的 F1）
     r, a = grams(ref, n), grams(answer, n)
     return 2 * sum((r & a).values()) / (sum(r.values()) + sum(a.values()))
 

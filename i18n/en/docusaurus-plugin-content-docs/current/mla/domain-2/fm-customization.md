@@ -57,7 +57,7 @@ There are also a few **inference parameters** that you can adjust:
 - **top-p**: The model chooses only from the group of words with the highest probability. You usually adjust either temperature or top-p, not both.
 - **max tokens** and **stop sequences**: They control the length, and with it the cost.
 
-Manage your prompts the way you manage code. **Bedrock Prompt Management** can store prompts, compare different versions, and pin the version that is used in production. **Advanced prompt optimization** rewrites a prompt automatically, based on your test data.
+Manage your prompts the way you manage code. **Bedrock Prompt Management** can store prompts, compare different versions, and keep production on one fixed version. **Advanced prompt optimization** rewrites a prompt automatically, based on your test data.
 
 ## Core 2: RAG comes in several architectures
 
@@ -84,7 +84,7 @@ For questions with "average", "total", or "most", the answer is not in any passa
 | **Distillation** | Prompts are enough, because the teacher model writes the answers | Making a cheap, small model good at **one** task | Quality that has to be better than the teacher model |
 | **Continued pre-training (CPT)** | A large amount of domain text **without labels** | The model does not even know the terms of the industry | Learning a task directly; it still needs supervised fine-tuning afterward |
 
-Before you start reinforcement fine-tuning, score the original model with the reward function. The official advice is as follows: if **the score is always 0**, the model does not have the basic skill yet, so do supervised fine-tuning first. If **it is already above 95%**, you do not need to do it.
+Before you start reinforcement fine-tuning, score the original model with the reward function. The official advice is as follows: if **the score is always 0**, the model does not have the basic skill yet, so do supervised fine-tuning first. If **it is already above 95%**, you do not need reinforcement fine-tuning.
 
 **Train all parameters, or only some of them?**
 
@@ -167,7 +167,7 @@ semantic only    recall@3 0.60   recall@5 0.80   MRR 0.41
 hybrid + rerank  recall@3 1.00   recall@5 1.00   MRR 0.77
 ```
 
-If you only raise top-k from 3 to 5, the recall of the first setting goes up from 0.60 to 0.80, but the passage for question 4 is still not found. With hybrid search and reranking, the top 3 already contain all the right passages. You can send two passages fewer to the model, and the quality is even better.
+If you only raise top-k from 3 to 5, the recall of the first setting goes up from 0.60 to 0.80, but the passage for question 4 is still not found. With hybrid search and reranking, the top 3 already contain all the right passages. You can send two fewer passages to the model, and the quality is even better.
 
 For a real project, prepare at least 50 to 100 questions, and run them again every time you change a setting.
 

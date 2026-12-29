@@ -119,7 +119,7 @@ AWS documentation: [Built-in algorithms in SageMaker AI](https://docs.aws.amazon
 
 **Correct: C**
 
-**Script mode** runs your script in the PyTorch container that AWS maintains. Additional packages go into `requirements.txt` and are installed before training starts.
+**Script mode** runs your script in the PyTorch container that AWS maintains. Additional packages go into `requirements.txt`. Name this file when you start the job, and the packages are installed before training starts.
 
 - **Built-in algorithm**: It cannot run the researcher’s own PyTorch script, so the existing model would be given up.
 - **Own image**: It works, but the team would have to maintain the framework, the drivers, and the security updates.

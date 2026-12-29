@@ -21,7 +21,7 @@ title: Domain 2 閃卡
 ## 演算法與訓練程式
 
 <Flashcards>
-  <Flashcard term="內建 XGBoost 的 CSV 格式">不能有標題列，第一欄必須是標籤。格式錯了，訓練會成功，結果卻是錯的。</Flashcard>
+  <Flashcard term="內建 XGBoost 的 CSV 格式">不能有標題列，第一欄必須是標籤。欄位放錯時，預測數字的模型照樣會訓練成功，結果卻是錯的。</Flashcard>
   <Flashcard term="Random Cut Forest">沒有標籤的異常偵測，替每筆資料打異常分數。</Flashcard>
   <Flashcard term="DeepAR">時間序列預測，同時學習很多條相關的序列，例如上千種商品的銷售量。</Flashcard>
   <Flashcard term="分類、物件偵測、語意分割">有沒有貓是分類，貓在哪裡是物件偵測，貓的輪廓是語意分割。</Flashcard>

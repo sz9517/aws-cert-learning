@@ -24,7 +24,7 @@ title: Built-in algorithms, script mode, and combining models
 - Ann uses the built-in XGBoost. She does not write any training code, and after half an hour she has her first model.
 - Ben already has a script written in PyTorch. It has been running on his laptop for half a year, and now he wants to move it to the cloud and train on GPUs.
 
-If Ann wrote a container, she would waste her time. If Ben switched to a built-in algorithm, he would throw away half a year of work. SageMaker AI gives you three ways. The point is to **choose the one that takes the least effort and still has room for your code**.
+If Ann built a container, she would waste her time. If Ben switched to a built-in algorithm, he would throw away half a year of work. SageMaker AI gives you three ways. The point is to **choose the one that takes the least effort and still has room for your code**.
 
 <Analogy title="🍱 Analogy: three ways to have a meal">
 
@@ -58,7 +58,7 @@ If Ann wrote a container, she would waste her time. If Ben switched to a built-i
 **The three image algorithms are the easiest to mix up.** The answer that the question wants tells them apart: "is there a cat?" is classification, "where is the cat?" is object detection, and "what is the outline of the cat?" is semantic segmentation.
 
 :::info[🔑 The data format for the built-in XGBoost]
-When you use CSV, the file **must not have a header row**, and **the first column must be the label**. If you forget this, the model learns the first feature as if it were the answer. Training succeeds, but the results are completely wrong. This mistake is common both in exam questions and in real work.
+When you use CSV, the file **must not have a header row**, and **the first column must be the label**. If you forget this, the model learns the first feature as if it were the answer. A model that predicts a number still trains successfully, but the results are completely wrong. A classification model often fails, because the label values are not valid. This mistake is common both in exam questions and in real work.
 :::
 
 When you do not want to choose an algorithm, **SageMaker Canvas** offers an interface without code. It automatically tries several kinds of models and ranks them, so it suits analysts.
@@ -78,7 +78,7 @@ SageMaker AI and your script communicate through a few conventions:
 
 If the model is not saved to `SM_MODEL_DIR`, it is gone as soon as the job ends and the instance is taken back.
 
-When you need additional packages, put a `requirements.txt` into the folder with your code. The packages are installed automatically before training starts.
+When you need additional packages, put a `requirements.txt` into the folder with your code, and add `requirements='requirements.txt'` to `SourceCode`. The packages are then installed automatically before training starts.
 
 ## Core 3: when you need your own container
 
@@ -102,7 +102,7 @@ The key phrase in exam questions is "**the least development and maintenance eff
 
 The first three are meant to improve accuracy. In return, both training and inference become slower and more expensive, and the result is harder to explain. The last one is meant to save money, and it is especially useful for generative AI.
 
-Calculate it with the numbers from the previous article: the small model costs 162 US dollars per month, and the medium model costs 2,400 US dollars per month. If the small model can handle the 70% of questions that are simple, and the others go to the medium model, the cost is about 162 × 0.7 + 2,400 × 0.3 = **833 US dollars**. That is only a third of the original cost.
+Calculate it with the numbers from the previous article: the small model costs 162 US dollars per month, and the medium model costs 2,400 US dollars per month. If the small model handles every question first, and passes on the 30% that it is not sure about to the medium model, the cost is about 162 + 2,400 × 0.3 = **882 US dollars**. That is only a little more than a third of the original cost.
 
 ## Hands-on: write a training script that runs on your laptop and in the cloud
 
@@ -173,7 +173,13 @@ model.joblib
 
 The score may be slightly different if you have another version of scikit-learn.
 
-Once the script works, you can send the same `train.py` to SageMaker AI without any changes. First upload the `data` folder to S3, and then start the job with the SageMaker Python SDK (version 3):
+Once the script works, you can send the same `train.py` to SageMaker AI without any changes. First upload the files **inside** the `data` folder to S3:
+
+```bash
+aws s3 cp data/ s3://<your-bucket>/mla-lab/ --recursive
+```
+
+Then start the job with the SageMaker Python SDK (version 3). The image address below belongs to the Tokyo Region (`ap-northeast-1`), so the bucket and the training job must be in Tokyo too:
 
 ```python
 from sagemaker.train import ModelTrainer
@@ -194,7 +200,7 @@ trainer.train(input_data_config=[InputData(channel_name='train', data_source='s3
 <Cost>
 
 - **Cost**: running the script only on your computer is free. In SageMaker AI, you pay for the seconds that the instance is in use, and this exercise needs only a few minutes.
-- **Cleanup**: when the training job ends, the instance is taken back automatically, so you do not have to shut it down. After the exercise, delete the data and `model.tar.gz` in S3.
+- **Cleanup**: when the training job ends, the instance is taken back automatically, so you do not have to shut it down. After the exercise, delete the data and `model.tar.gz` in S3. If you do not set an output location, the model goes to the default SageMaker bucket, `sagemaker-ap-northeast-1-<account-id>`.
 
 </Cost>
 
@@ -221,7 +227,7 @@ Many examples on the internet use `from sagemaker.sklearn import SKLearn` or `Es
 
 ## One-minute summary
 
-- **Three ways**: built-in algorithms are the fastest, script mode is the most flexible, and your own container is for special needs.
+- **Three ways**: built-in algorithms are the fastest start, script mode runs your own code without a container to maintain, and your own container is for special needs.
 - **Conventions**: the data is in `SM_CHANNEL_<name>`, the model is saved to `SM_MODEL_DIR`, and the score is printed in the log.
 - **Choosing an algorithm**: look at the type of data, and also at what the answer looks like.
 - **Combining models**: bagging, boosting, and stacking make the result more accurate, and a cascade makes it cheaper.

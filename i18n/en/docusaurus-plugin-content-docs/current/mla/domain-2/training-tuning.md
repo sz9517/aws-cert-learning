@@ -30,7 +30,7 @@ She skipped one thing: **first look at the curves, find out which kind of proble
 <Analogy title="🎯 Analogy: walking down a mountain in the dark">
 
 - **Loss = your current height**: the goal is to get to the lowest point.
-- **Learning rate = the size of your steps**: if they are too small, you are still not there at sunrise. If they are too large, you step right across the valley and land on a higher place on the other side.
+- **Learning rate = the size of your steps**: if they are too small, you are still not there at sunrise. If they are too large, you step right across the valley and land at a higher point on the other side.
 - **Batch size = how many people you ask for directions**: if you ask only one person, the direction keeps changing. If you ask a hundred people, it is more accurate, but you wait longer before every step.
 - **Number of epochs = how many times you walk the route**: if you walk it too many times, you memorize every stone on this mountain, and on another mountain you are lost.
 
@@ -103,7 +103,7 @@ A few practical points that exams test as well:
 - **Bayesian optimization is not suited to running too many jobs at the same time**: It has to see earlier results to learn anything. With 50 jobs at once, it is about the same as random search.
 - **Use a logarithmic scale for parameters that span several orders of magnitude, such as the learning rate**: Only then are the values between 0.0001 and 0.1 tried evenly.
 - **The fewer parameters you tune, the better**: You can tune up to 30 at the same time, but when you pick the two to five most important ones, you find the answer faster.
-- **Set early stopping to `Auto`**: After each epoch, jobs that are worse than the median of the earlier jobs are stopped. Hyperband has its own mechanism, so you do not have to turn this on.
+- **Set early stopping to `Auto`**: After each epoch, jobs that are worse than the median of the earlier jobs are stopped. Hyperband has its own mechanism, so this setting must be `Off`.
 - **Warm start**: Uses earlier tuning results as the starting point. If the data and the algorithm are the same, use `IDENTICAL_DATA_AND_ALGORITHM`. If the data or the version of the algorithm has changed, use `TRANSFER_LEARNING`.
 
 When you use your own script, AMT picks the score out of the log with a **regular expression**, so the script must print the validation score. As the objective metric, choose the score on the **validation set**. If you choose the score on the training set, you encourage overfitting.
@@ -124,7 +124,7 @@ Exam questions often mix these two up, so tell them apart first:
 
 **Three key points about managed Spot training:**
 
-- Turn on `EnableManagedSpotTraining`, and set `MaxWaitTimeInSeconds`. It must be longer than the maximum training time.
+- Turn on `EnableManagedSpotTraining`, and set `MaxWaitTimeInSeconds`. It must not be shorter than the maximum training time.
 - Always set up **checkpoints**: the script regularly saves its progress to a local checkpoint folder, and SageMaker AI syncs it to S3. After an interruption, training continues from there.
 - **It does not switch to on-demand instances automatically**. If no Spot capacity becomes available, the job stops when the waiting time is over. Do not rely on it alone for work with a fixed deadline.
 
