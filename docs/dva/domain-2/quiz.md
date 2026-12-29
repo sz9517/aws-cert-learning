@@ -5,13 +5,13 @@ title: Domain 2 練習題
 
 # Domain 2 原創練習題（仿官方考題風格）
 
-先自己點選答案，再按「**顯示答案與解析**」。本頁對齊 DVA-C03 官方題型：**情境式題幹、開發者的安全視角**，考的是**身分與存取、加密與機密管理、簽署與臨時憑證**這些開發細節與取捨（IAM 角色與 instance profile、AssumeRole 與信任政策方向、最小權限、Cognito User Pool 與 Identity Pool、JWT 權杖、KMS 信封加密與 GenerateDataKey、Secrets Manager 自動輪替與 Parameter Store、SigV4 與 presigned URL）。選項皆為合理的 AWS 做法（誘答選項不會明顯錯誤），部分題用「**最符合最小權限／最符合最佳實務／最安全**」等**限定詞**逼你比較。包含**單選**與**複選（Choose TWO）**兩種題型。題目為**原創**內容（非真實考題）。
+先自己點選答案，再按「**顯示答案與解析**」。本頁對齊 DVA-C03 官方題型：**情境式題幹、開發者的安全視角**，考的是**身分與存取、加密與機密管理、簽署與臨時憑證**這些開發細節與取捨（IAM 角色與 instance profile、AssumeRole 與信任政策方向、最小權限、Cognito User Pool 與 Identity Pool、JWT 權杖、KMS 信封加密與 GenerateDataKey、Secrets Manager 自動輪替與 Parameter Store、SigV4 與 presigned URL）。選項皆為合理的 AWS 做法（誘答選項不會明顯錯誤），部分題用「**最符合最小權限／最符合最佳實務／最安全**」等**限定詞**逼你比較。包含**單選**與**複選**（Choose TWO）兩種題型。題目為**原創**內容（非真實考題）。
 
 <QuizProgress />
 
 <Quiz
   qnum={1}
-  total={20}
+  total={22}
   question="一位擁有 AdministratorAccess 的開發者，用 AWS CLI 建立了 IAM 角色 image-worker。它的信任政策允許 ec2.amazonaws.com，權限政策允許讀取 S3。接著執行 associate-iam-instance-profile，要把 image-worker 附加到執行中的 EC2 執行個體，卻收到 InvalidParameterValue，訊息指出這個名稱無效。執行個體上沒有任何 AWS 憑證，公司也不允許存放長期金鑰。怎麼做可以讓執行個體上的程式取得這個角色的權限？"
   options={[
     '在執行個體的 AWS 設定檔中，以 role_arn 指定該角色',
@@ -35,7 +35,7 @@ EC2 附加的是**執行個體設定檔（instance profile）**，它是裝載�
 
 <Quiz
   qnum={2}
-  total={20}
+  total={22}
   question="帳號 A 的 Lambda 函式要把報表寫入帳號 B 的 S3 貯體。函式先以執行角色 exporter 呼叫 AssumeRole，取得帳號 B 角色 report-writer 的臨時憑證，再用這組憑證呼叫 PutObject。AssumeRole 成功，PutObject 卻回傳 AccessDenied。exporter 的政策允許扮演 report-writer，也允許對該貯體執行 s3:PutObject。report-writer 的權限政策只允許 s3:ListBucket，貯體沒有設定貯體政策。應該如何修正？"
   options={[
     '在呼叫 AssumeRole 時，傳入允許寫入的工作階段政策',
@@ -59,7 +59,7 @@ EC2 附加的是**執行個體設定檔（instance profile）**，它是裝載�
 
 <Quiz
   qnum={3}
-  total={20}
+  total={22}
   question="貨運公司的 DynamoDB 資料表 Shipments 存有收件人的姓名與電話。它有兩個 GSI：by-driver 只投影配送狀態與區域，by-phone 投影所有屬性。外包車隊使用的 Lambda 函式只會對 by-driver 執行 Query，稽核要求它的執行角色不能有任何途徑讀到收件人資料。政策的 Action 只有 dynamodb:Query，Resource 應該如何設定？"
   options={[
     '以 index/* 列出資料表的所有索引',
@@ -83,7 +83,7 @@ DynamoDB 的索引有自己的 ARN。對 GSI 執行 Query 時，IAM 檢查的是
 
 <Quiz
   qnum={4}
-  total={20}
+  total={22}
   question="健身房的 App 以 Cognito 使用者池管理會員。新會員以電子郵件註冊，輸入信中的驗證碼後帳號就會啟用。系統要在帳號啟用時立即於 DynamoDB 建立點數紀錄，有些會員幾天後才第一次登入。沒有完成驗證的註冊不應留下任何紀錄。寫入紀錄的 Lambda 函式應該接到使用者池的哪個觸發程序？"
   options={[
     'Post confirmation',
@@ -107,7 +107,7 @@ DynamoDB 的索引有自己的 ARN。對 GSI 執行 Query 時，IAM 檢查的是
 
 <Quiz
   qnum={5}
-  total={20}
+  total={22}
   question="某記帳 App 有 200,000 名使用者，以 Cognito 使用者池登入，再由身分池換取臨時憑證，直接讀取 DynamoDB 資料表。資料表的分區鍵是使用者池權杖中的 sub 宣告，由既有的後端寫入，不能更改。每位使用者只能讀取自己的項目。哪個做法最合適？"
   options={[
     '沿用身分池的預設設定，以 LeadingKeys 比對 ${cognito-identity.amazonaws.com:sub}',
@@ -131,7 +131,7 @@ DynamoDB 的索引有自己的 ARN。對 GSI 執行 Query 時，IAM 檢查的是
 
 <Quiz
   qnum={6}
-  total={20}
+  total={22}
   question="線上課程網站的前端以 Cognito 使用者池登入，再呼叫 API Gateway REST API。API 使用 Cognito 使用者池授權方，方法沒有設定 OAuth 範圍。後端 Lambda 函式要直接從授權方傳入的宣告讀取學員的 email 與自訂屬性 custom:plan，不另外呼叫 Cognito。使用者池使用預設的權杖內容，沒有自訂權杖的觸發程序。前端應該在 Authorization 標頭帶哪一種權杖？"
   options={[
     '使用者池的 ID 權杖',
@@ -155,7 +155,7 @@ DynamoDB 的索引有自己的 ARN。對 GSI 執行 Query 時，IAM 檢查的是
 
 <Quiz
   qnum={7}
-  total={20}
+  total={22}
   question="醫學中心的伺服器每晚要把約 300 個影像檔上傳到 S3，每個約 4 GB。法規要求檔案在傳輸途中與儲存時都要加密，並由 AWS KMS 的客戶託管金鑰控制誰能解密。三套由廠商維護的判讀系統會以一般的 GetObject 請求讀取這些檔案，它們的程式無法修改。哪個做法最合適？"
   options={[
     '對每個檔案呼叫 GenerateDataKey，上傳到 S3 時以 SSE-C 標頭帶入該資料金鑰',
@@ -179,7 +179,7 @@ DynamoDB 的索引有自己的 ARN。對 GSI 執行 Query 時，IAM 檢查的是
 
 <Quiz
   qnum={8}
-  total={20}
+  total={22}
   question="某醫療影像平台在診所開通時，由註冊服務為該診所準備一把專用的資料金鑰，當場用它在本機加密診所的合約檔，再把金鑰與診所資料一起存進 DynamoDB。幾週後，上傳服務要用同一把資料金鑰，在本機加密該診所的影像檔。註冊服務的 IAM 角色沒有解密權限，DynamoDB 中也不能存放明文金鑰。哪兩個做法符合這些要求？（選兩項）"
   options={[
     '註冊服務呼叫 GenerateDataKeyWithoutPlaintext，並儲存傳回的金鑰',
@@ -204,7 +204,7 @@ DynamoDB 的索引有自己的 ARN。對 GSI 執行 Query 時，IAM 檢查的是
 
 <Quiz
   qnum={9}
-  total={20}
+  total={22}
   question="合作商店的收銀機沒有 AWS 帳號，也無法連線到 AWS。每筆交易的 16 位數卡號要先在收銀機上加密，再寫入檔案，每晚交給支付公司。支付公司要求只有自己的 Lambda 函式能解開卡號，而且解密用的金鑰不得以明文離開 AWS KMS。支付公司應該怎麼做？"
   options={[
     '建立用途為 ENCRYPT_DECRYPT 的 RSA KMS 金鑰，並提供公開金鑰給商店',
@@ -228,7 +228,7 @@ DynamoDB 的索引有自己的 ARN。對 GSI 執行 Query 時，IAM 檢查的是
 
 <Quiz
   qnum={10}
-  total={20}
+  total={22}
   question="安全團隊修改了一把客戶託管金鑰的金鑰政策：刪除主控台預設加入、允許帳號根主體（arn:aws:iam::111122223333:root）的陳述式，只留下 KeyAdmin 角色可以管理金鑰，以及 ReportRole 角色可以執行 kms:Decrypt。ReportRole 的 IAM 政策沒有任何 KMS 權限；同帳號的 BatchRole 則有 IAM 政策，允許對這把金鑰執行 kms:Decrypt。金鑰沒有任何授權（grant），也沒有其他政策限制這兩個角色。兩個角色以這把金鑰呼叫 Decrypt 時，結果是什麼？"
   options={[
     'ReportRole 與 BatchRole 都能解密',
@@ -252,7 +252,7 @@ KMS 金鑰的存取權以**金鑰政策**為準。允許帳號根主體的陳述
 
 <Quiz
   qnum={11}
-  total={20}
+  total={22}
   question="某模擬運算程式在啟動時從 Secrets Manager 讀取一次資料庫帳號密碼，之後最長連續執行 10 天，每小時都用這組帳號密碼重新登入資料庫。程式由廠商提供，無法修改，而且隨時可能啟動。公司規定 Secrets Manager 中的機密至少每 30 天要自動輪替一次，輪替也不能讓執行中的程式登入失敗。要如何設定輪替？"
   options={[
     '交替使用者策略，每 7 天輪替一次',
@@ -276,7 +276,7 @@ KMS 金鑰的存取權以**金鑰政策**為準。允許帳號根主體的陳述
 
 <Quiz
   qnum={12}
-  total={20}
+  total={22}
   question="維運人員的 IAM 政策由總公司管理，團隊不能修改；它允許讀取帳號內所有 Parameter Store 參數，但沒有任何 KMS 權限。團隊要把一支 Lambda 函式的資料庫密碼、功能開關與逾時秒數放進 Parameter Store。維運人員排除問題時要看得到功能開關與逾時秒數，但不得看到密碼；函式則要能讀取全部設定。哪兩個做法符合要求？（選兩項）"
   options={[
     '密碼存成 SecureString，以預設的 AWS 託管金鑰 aws/ssm 加密',
@@ -301,7 +301,7 @@ KMS 金鑰的存取權以**金鑰政策**為準。允許帳號根主體的陳述
 
 <Quiz
   qnum={13}
-  total={20}
+  total={22}
   question="某叫車服務的 Lambda 函式在初始化階段從 Secrets Manager 讀取資料庫密碼，之後一直使用快取的值。密碼每天凌晨自動輪替，舊密碼在輪替當下就失效；既有的執行環境因此無法建立新的資料庫連線，訂單持續失敗，直到環境被回收。團隊要求輪替後的第一筆訂單就能成功，平時讀取機密的次數也不能增加。哪個做法最合適？"
   options={[
     '以 EventBridge 規則接收輪替成功事件，並更新函式組態',
@@ -325,7 +325,7 @@ KMS 金鑰的存取權以**金鑰政策**為準。允許帳號根主體的陳述
 
 <Quiz
   qnum={14}
-  total={20}
+  total={22}
   question="開發者在筆電的虛擬機中測試一支程式，程式沒有使用 AWS SDK，而是自行以 SigV4 簽署送往 DynamoDB 的請求。筆電休眠一夜後，虛擬機送出的請求全部遭到拒絕，錯誤訊息包含 Signature expired。開發者換發了新的臨時憑證，問題依舊；同一支程式以同一組新憑證直接在筆電上執行，則一切正常。要如何解決？"
   options={[
     '在請求標頭中，加入臨時憑證的工作階段權杖',
@@ -349,7 +349,7 @@ SigV4 簽章包含簽署時的**時間戳記**，AWS 只接受在一定時間內
 
 <Quiz
   qnum={15}
-  total={20}
+  total={22}
   question="09:00，會計系統的後端取得一組 IAM 角色的臨時憑證，工作階段為 3 小時。10:00，後端用這組憑證為一份私有報表產生 S3 預簽章 URL，有效時間設為 4 小時，再以電子郵件寄給客戶。當天角色的權限、貯體政策與報表都沒有變更。客戶最晚要在幾點以前開始下載？"
   options={[
     '11:00',
@@ -373,7 +373,7 @@ SigV4 簽章包含簽署時的**時間戳記**，AWS 只接受在一定時間內
 
 <Quiz
   qnum={16}
-  total={20}
+  total={22}
   question="某影片後製公司的桌面程式直接把素材上傳到 S3，單次作業最長 5 小時。使用者以公司自建、不支援 OIDC 的帳號系統登入後，程式向 ECS 上的後端索取臨時憑證；後端以任務角色呼叫 AssumeRole，扮演只能上傳素材的 UploadRole。開發者把 DurationSeconds 設為 5 小時，AssumeRole 呼叫就失敗。哪個做法能讓整個作業順利完成？"
   options={[
     '改由程式以登入權杖呼叫 AssumeRoleWithWebIdentity',
@@ -397,7 +397,7 @@ SigV4 簽章包含簽署時的**時間戳記**，AWS 只接受在一定時間內
 
 <Quiz
   qnum={17}
-  total={20}
+  total={22}
   question="開發者以 IAM Identity Center 登入後，在本機執行訂單函式的程式，測試都能通過；部署到 Lambda 後，卻常因執行角色缺少權限而失敗，因為開發者的權限比執行角色大得多。執行角色的政策幾乎每週都會調整，本機測試的權限要隨時與它一致。團隊希望在本機執行程式時就能發現缺少的權限，而且不修改程式碼。哪個做法最合適？"
   options={[
     '依執行角色的政策建立一個權限集，並由開發者以它登入',
@@ -421,7 +421,7 @@ SigV4 簽章包含簽署時的**時間戳記**，AWS 只接受在一定時間內
 
 <Quiz
   qnum={18}
-  total={20}
+  total={22}
   question="報表程式使用的 IAM 角色套用了權限邊界。角色的身分政策允許 S3 與 SQS 的所有動作，以及 dynamodb:Query；權限邊界允許 s3:GetObject、s3:PutObject、DynamoDB 的所有動作，以及 lambda:InvokeFunction。兩份政策都適用於所有資源，也沒有其他政策影響這個角色。程式以這個角色執行時，哪兩個呼叫會成功？（選兩項）"
   options={[
     '對 DynamoDB 資料表呼叫 Query',
@@ -446,7 +446,7 @@ SigV4 簽章包含簽署時的**時間戳記**，AWS 只接受在一定時間內
 
 <Quiz
   qnum={19}
-  total={20}
+  total={22}
   question="某新創公司提供雲端費用分析服務：客戶在自己的 AWS 帳號建立角色並信任這家公司的帳號，服務的後端再以 AssumeRole 讀取帳單資料。稽核發現，支援工程師用自己的 IAM 角色也能扮演客戶的角色。服務呼叫 AssumeRole 時使用的參數都存在一張客戶設定表，工程師處理客訴時要查詢這張表，這項權限必須保留。修正之後，工程師的角色即使有 sts:AssumeRole 權限，也不能再扮演客戶的角色。這家公司應該採取哪個做法？"
   options={[
     '由服務為每個客戶產生不同的 ExternalId，請客戶在信任政策中要求這個值',
@@ -470,7 +470,7 @@ SigV4 簽章包含簽署時的**時間戳記**，AWS 只接受在一定時間內
 
 <Quiz
   qnum={20}
-  total={20}
+  total={22}
   question="平台團隊為訂單函式準備了執行角色：信任政策只允許 Lambda 扮演，權限只能讀取訂單資料表。開發者的 IAM 政策允許 lambda:CreateFunction，但指定這個角色建立函式時遭到拒絕。平台團隊要求開發者只能把這個角色指派給 Lambda 函式，不能指派其他角色，也不能直接扮演它。應該為開發者加上哪個權限？"
   options={[
     '允許對這個角色執行 iam:PassRole，並限定傳遞給 Lambda',
@@ -489,6 +489,55 @@ SigV4 簽章包含簽署時的**時間戳記**，AWS 只接受在一定時間內
 - **sts:AssumeRole**：這是直接扮演角色時需要的權限，平台團隊不允許開發者這樣做；建立函式時指派角色，檢查的也不是這個權限。
 
 官方文件：[授予使用者將角色傳遞給 AWS 服務的權限](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_passrole.html)、[以執行角色定義 Lambda 函式的權限](https://docs.aws.amazon.com/lambda/latest/dg/lambda-intro-execution-role.html)
+
+</Quiz>
+
+<Quiz
+  qnum={21}
+  total={22}
+  question="團隊在 ap-northeast-1 部署了 Regional 類型的 REST API，要讓外部客戶以 https://api.example.com 呼叫。example.com 的公開託管區域在 Route 53。團隊準備在 API Gateway 建立自訂網域名稱，還需要完成哪兩項設定？（選兩項）"
+  options={[
+    '在私有託管區域建立指向自訂網域端點的 Alias 記錄',
+    '在 us-east-1 的 ACM 申請公有憑證',
+    '在 ap-northeast-1 的 AWS Private CA 簽發私有憑證',
+    '在 ap-northeast-1 的 ACM 申請公有憑證',
+    '在公開託管區域建立指向自訂網域端點的 Alias 記錄',
+  ]}
+  answer={[3, 4]}>
+
+**正解：D、E**
+
+Regional 端點使用的 **ACM 憑證必須和 API 在同一個 Region**。建立自訂網域名稱後，API Gateway 會提供一個端點網域，在公開託管區域用 **Alias 記錄** 指向它，客戶才找得到。
+
+- **私有託管區域**：只有關聯的 VPC 查得到裡面的記錄，外部客戶無法解析這個名稱。
+- **us-east-1 的憑證**：這個 Region 的憑證用於 CloudFront 和邊緣最佳化的 API 端點。這裡的 Regional 端點在 ap-northeast-1，無法使用。
+- **私有憑證**：外部客戶的電腦不信任公司自己的憑證授權單位，連線時會出現憑證錯誤。
+
+官方文件：[為 Regional API 建立自訂網域名稱](https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-regional-api-custom-domain-create.html)、[以 Route 53 將流量導向 API Gateway](https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-to-api-gateway.html)
+
+</Quiz>
+
+<Quiz
+  qnum={22}
+  total={22}
+  question="公司內部有 12 個微服務，彼此以 orders.internal 這類內部名稱連線。資安規定連線的雙方都要出示憑證，讓對方確認身分；某個服務的憑證外洩時，要能只撤銷那一張。團隊應該如何取得這些憑證？"
+  options={[
+    '以 AWS Private CA 建立憑證授權單位，為每個服務簽發憑證',
+    '以 OpenSSL 為每個服務產生自簽憑證，並存放在 Secrets Manager',
+    '以 AWS KMS 為每個服務建立非對稱金鑰，並下載公開金鑰',
+    '以 ACM 為每個服務申請公有憑證，並使用 DNS 驗證網域',
+  ]}
+  answer={0}>
+
+**正解：A**
+
+**AWS Private CA** 讓公司擁有自己的**憑證授權單位（CA）**，可以為內部名稱簽發憑證。各服務只要信任這個 CA，就能互相驗證；某張憑證外洩時，可以單獨撤銷，並以撤銷清單或 OCSP 通知其他服務。
+
+- **自簽憑證**：沒有共同的憑證授權單位，每個服務要逐一信任其他 11 張憑證，也沒有撤銷單一憑證的機制。
+- **KMS 非對稱金鑰**：公開金鑰不是憑證，裡面沒有服務的名稱，也沒有簽發單位，TLS 連線無法用它確認對方的身分。
+- **ACM 公有憑證**：公有憑證只能用在公開的網域，而且要證明自己擁有該網域，`.internal` 這類內部名稱無法通過驗證。
+
+官方文件：[什麼是 AWS Private CA](https://docs.aws.amazon.com/privateca/latest/userguide/PcaWelcome.html)、[規劃憑證撤銷方式](https://docs.aws.amazon.com/privateca/latest/userguide/revocation-setup.html)
 
 </Quiz>
 

@@ -11,7 +11,7 @@ Pick your answer first, then click **Show answer & explanation**. This page mirr
 
 <Quiz
   qnum={1}
-  total={20}
+  total={22}
   question="An AWS account has a Lambda concurrency limit of 1,000 in the Tokyo Region. The order function has 300 reserved concurrency. The payment function has 200 reserved concurrency, and 100 of that is also configured as provisioned concurrency. The report function has no reserved concurrency, only 50 provisioned concurrency, and its usage never exceeds that number. The other functions have no concurrency settings. What is the maximum concurrency that these other functions can use in total at peak?"
   options={[
     '350',
@@ -35,7 +35,7 @@ AWS documentation: [Understanding Lambda function scaling](https://docs.aws.amaz
 
 <Quiz
   qnum={2}
-  total={20}
+  total={22}
   question="An insurance company runs its premium calculator on an API Gateway REST API with one Lambda function. Every release changes both the request model and the function code, and the API is redeployed. The company requires that when production has a problem, the on-call engineer only switches the prod stage back to an earlier API deployment and does nothing else. Both the API definition and the function code must then return to their state at that time. How should the integration of the REST API be configured?"
   options={[
     'Point to the function ARN without a qualifier, and update the function code in each release',
@@ -59,7 +59,7 @@ AWS documentation: [Manage Lambda function versions](https://docs.aws.amazon.com
 
 <Quiz
   qnum={3}
-  total={20}
+  total={22}
   question="A Lambda function written in Node.js 24 is invoked only a few dozen times a day and has a cold start of about 4 seconds. Outside the handler it connects to four external services one after another, but a request usually needs only one of them. The unzipped deployment package is 180 MB, and most of it is packages that the code does not import. The team does not accept any approach that costs money while the function is idle. Which actions shorten the response time of a cold start? (Choose TWO)"
   options={[
     'Connect to a service when it is first used, and keep the connection in a global variable',
@@ -84,7 +84,7 @@ AWS documentation: [Best practices for working with Lambda functions](https://do
 
 <Quiz
   qnum={4}
-  total={20}
+  total={22}
   question="A team bought a Lambda code package from a vendor. The package reads its license key only from the environment variable LICENSE_KEY, and the code cannot be changed. Developers have read-only permissions on this function and regularly view its memory, timeout, and VPC settings in the console. Security rules state that developers must not see the license key in plaintext. Which approach fits best?"
   options={[
     'Encrypt the environment variables with a customer managed key, and do not allow developers to decrypt with it',
@@ -108,7 +108,7 @@ AWS documentation: [Working with Lambda environment variables](https://docs.aws.
 
 <Quiz
   qnum={5}
-  total={20}
+  total={22}
   question="The Lambda function of an invoice system is invoked asynchronously by S3 events, and its on-failure destination is an SQS queue. The function wraps all processing in try/catch. When an error occurs, it writes one log line and then ends normally. Last week the logs showed 40 database write errors, but the queue contains only a few events from invocations that timed out. How can the events with failed writes also reach the queue?"
   options={[
     'Rethrow the original exception in the catch block after writing the log line',
@@ -132,7 +132,7 @@ AWS documentation: [Capturing records of Lambda asynchronous invocations](https:
 
 <Quiz
   qnum={6}
-  total={20}
+  total={22}
   question="A logistics company offers its shipping service through an API Gateway HTTP API. Employees sign in through the company's own OIDC identity system, and the front end receives only a JWT access token. The token contains the scopes that the API requires, and its lifetime is fixed at 8 hours, which the team cannot change. When an employee leaves, the HR system immediately adds the account to a blocklist in DynamoDB. The company requires that, at the latest 10 minutes after the account is added to the list, the token that this employee still holds can no longer call the API. Which authorization method fits best?"
   options={[
     'A Cognito user pool authorizer, with the scopes set on the methods',
@@ -156,7 +156,7 @@ AWS documentation: [Working with AWS Lambda authorizers for HTTP APIs](https://d
 
 <Quiz
   qnum={7}
-  total={20}
+  total={22}
   question="A front-end website (https://app.example.com) sends POST requests from the browser to an API Gateway REST API in another domain. The POST method uses a non-proxy Lambda integration. The function returns only the order data, and a mapping template turns it into the response body. After a developer created the OPTIONS method manually, the preflight request passes and the function runs normally, but the browser reports that the POST response lacks Access-Control-Allow-Origin. Where should this header be added?"
   options={[
     'The headers field in the object that the function returns',
@@ -180,7 +180,7 @@ AWS documentation: [Enable CORS for a REST API resource](https://docs.aws.amazon
 
 <Quiz
   qnum={8}
-  total={20}
+  total={22}
   question="The Orders table of an e-commerce company uses userId as the partition key and orderId as the sort key. Each orderId begins with the creation time, for example 20261224T093015-7F3A, and each item also has a createdAt attribute. The table is already in production and receives thousands of new orders per second, and some business customers have several hundred thousand orders. The team wants to add a page that lists the orders of one user within a given date range. Which approach has the lowest read and write cost?"
   options={[
     'Create an LSI with userId and createdAt as its keys, and then run a Query on this new index',
@@ -204,7 +204,7 @@ AWS documentation: [Querying tables in DynamoDB](https://docs.aws.amazon.com/ama
 
 <Quiz
   qnum={9}
-  total={20}
+  total={22}
   question="Before payment, a ticketing website must read the prices of 20 seats in the shopping cart from DynamoDB. The seat items are independent of each other, all have different partition keys, and are each smaller than 4 KB. The back office can change prices at any time. The prices read before payment must reflect all updates that have already succeeded, and the number of requests and the consumed read capacity must be as low as possible. Which approach fits best?"
   options={[
     'One BatchGetItem request with ConsistentRead set to true',
@@ -228,7 +228,7 @@ AWS documentation: [DynamoDB read consistency](https://docs.aws.amazon.com/amazo
 
 <Quiz
   qnum={10}
-  total={20}
+  total={22}
   question="The temperature sensors of a vaccine storage company write their readings to a DynamoDB table. The number of sensors is fixed and will not grow in the coming year, so the traffic of the table is almost the same day and night: 1,450 to 1,500 writes per second, each smaller than 1 KB, spread evenly across partition keys. The team requires that writes are not throttled and wants the throughput cost to be as low as possible. Which capacity configuration fits best?"
   options={[
     'On-demand capacity mode, with throughput settings left at the default',
@@ -252,7 +252,7 @@ AWS documentation: [DynamoDB provisioned capacity mode](https://docs.aws.amazon.
 
 <Quiz
   qnum={11}
-  total={20}
+  total={22}
   question="A developer wrapped the DynamoDB write call in a custom loop that runs up to 5 times and always waits 100 milliseconds. The SDK is set to a maximum of 3 attempts, including the first one, and uses its built-in exponential backoff with jitter. When the table is throttled, the same write is sent up to 15 times, which makes the throttling worse. The team requires that each write is sent at most 5 times and that the waits between retries grow each time and are randomly spread. Which approach fits best?"
   options={[
     'Reduce the custom loop to 2 runs, and keep the current settings of the SDK',
@@ -276,7 +276,7 @@ AWS documentation: [Retry behavior of AWS SDKs and tools](https://docs.aws.amazo
 
 <Quiz
   qnum={12}
-  total={20}
+  total={22}
   question="A video post-production platform lets employees of partner studios upload subtitle files from the browser, and the files are stored in S3. Each file is smaller than 2 MB. The firewalls of the studios allow only the domain of the platform's API and block all other domains. No AWS credentials may appear in the browser, and the platform does not want to write or maintain code that receives files. Which approach fits best?"
   options={[
     'Have the backend get temporary credentials with AssumeRole and pass them to the SDK in the front end',
@@ -300,7 +300,7 @@ AWS documentation: [Amazon API Gateway quotas](https://docs.aws.amazon.com/apiga
 
 <Quiz
   qnum={13}
-  total={20}
+  total={22}
   question="A travel app uses the transfer manager of an SDK to upload videos of several GB to S3. Users often close the app halfway through an upload and never resume it. Versioning was never enabled on the bucket. The bill shows 5 TB of storage, but the sizes of all listed objects add up to only 3 TB. The team wants to reduce the extra cost automatically, while completed videos must be kept permanently. Which lifecycle rule fits best?"
   options={[
     'Expire the current version of objects 90 days after they are created',
@@ -324,7 +324,7 @@ AWS documentation: [Uploading and copying objects using multipart upload](https:
 
 <Quiz
   qnum={14}
-  total={20}
+  total={22}
   question="A reporting program was moved from on premises to an EC2 instance that has the IAM role report-role attached. The startup script still uses the old settings and puts the access keys of the IAM user batch-user into environment variables. The default profile in ~/.aws/credentials contains the keys of the IAM user dev-user. An operations engineer signs in through Session Manager with the IAM role ops-role and runs the startup script. The program creates its client with the default credential provider chain of the SDK and calls ListBuckets. Which identity does CloudTrail record?"
   options={[
     'The IAM role ops-role',
@@ -348,7 +348,7 @@ AWS documentation: [Standardized credential providers of AWS SDKs and tools](htt
 
 <Quiz
   qnum={15}
-  total={20}
+  total={22}
   question="A photo printing site uses ECS tasks to process layout jobs from an SQS queue with a visibility timeout of 5 minutes. A task receives a message at 10:00. At 10:04 it finds that it needs more time and calls ChangeMessageVisibility with VisibilityTimeout set to 600 seconds. At 10:06 this task crashes, and the message has not been deleted. Based on the visibility timeout, what is the earliest time at which another task can receive this message?"
   options={[
     '10:05',
@@ -372,7 +372,7 @@ AWS documentation: [Amazon SQS visibility timeout](https://docs.aws.amazon.com/A
 
 <Quiz
   qnum={16}
-  total={20}
+  total={22}
   question="A bank receives transfer orders through an SQS FIFO queue. The MessageGroupId is the branch code, and a Lambda function processes the messages with a batch size of 1. The queue has a dead-letter queue with a maxReceiveCount of 3. Customers X and Y belong to the same branch. Customer X first sends an order with a format error, and the function throws an exception every time it processes this order. Customers X and Y then send one valid order each. How are these two valid orders processed?"
   options={[
     'Both move to the dead-letter queue together with the faulty message',
@@ -396,7 +396,7 @@ AWS documentation: [Using the MessageGroupId property](https://docs.aws.amazon.c
 
 <Quiz
   qnum={17}
-  total={20}
+  total={22}
   question="A food delivery platform publishes order events to an SNS standard topic. The event type is in the message attribute eventType, and the message body is compressed and then Base64-encoded. A new refund program has its own SQS queue. It decodes the body of each message directly and can handle only refund events. Neither the publisher nor the refund program can be changed. Which two settings should be added to the SNS subscription of this queue? (Choose TWO)"
   options={[
     'Set a redrive policy with a dead-letter queue (RedrivePolicy)',
@@ -421,7 +421,7 @@ AWS documentation: [Amazon SNS message filtering](https://docs.aws.amazon.com/sn
 
 <Quiz
   qnum={18}
-  total={20}
+  total={22}
   question="A travel agency issues tickets for tour groups with Step Functions. The Map state of the state machine (MaxConcurrency of 1) handles about 40 group members one by one, and a Lambda function issues one ticket in each iteration. The airline accepts only complete groups. If the ticket of any member fails because of wrong data, no further tickets may be issued, and a cancel function must run that cancels the tickets already issued for the group number. At present, any failed ticket ends the whole execution as failed. Which approach fits best?"
   options={[
     'Add a Choice state after the Map state that goes to the cancel function if a ticket failed',
@@ -445,7 +445,7 @@ AWS documentation: [Handling errors in Step Functions workflows](https://docs.aw
 
 <Quiz
   qnum={19}
-  total={20}
+  total={22}
   question="A REST API uses Lambda proxy integration, and its dev and prod stages invoke the dev and prod aliases of the same function. A company rule says that a function version that passed the tests in dev must be used in prod unchanged, and that a release may change only the version that the prod alias points to. The two stages must call different URLs of the inventory service. Which two approaches comply with the rule? (Choose TWO)"
   options={[
     'After the tests, update the environment variables and publish a new version for the prod alias',
@@ -470,7 +470,7 @@ AWS documentation: [Working with Lambda environment variables](https://docs.aws.
 
 <Quiz
   qnum={20}
-  total={20}
+  total={22}
   question="The entrance gates of an exhibition hall upload entry records through an API Gateway HTTP API. The usual rate is about 20 records per second, but at opening time it reaches 1,000 per second for 10 minutes. The records must be written to an on-premises ticketing system that accepts at most 400 records per second and cannot be scaled up in the short term. The gates only need a response that the record was received, and they do not resend rejected requests. Records may be written up to one hour late but must not be lost. Which approach fits best?"
   options={[
     'Use a service integration to write requests to an SQS queue, and have a rate-limited worker write them to the ticketing system',
@@ -489,6 +489,54 @@ At opening time there are 1,000 × 600 = 600,000 records. They cannot be rejecte
 - **EventBridge rule**: The rule invokes the function as soon as an event arrives. At opening time it would still write about 1,000 records per second, above the limit of 400, and records that run out of retries are lost.
 
 AWS documentation: [AWS service integrations for HTTP APIs](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-develop-integrations-aws-services.html)
+
+</Quiz>
+
+<Quiz
+  qnum={21}
+  total={22}
+  question="A game app sends about 2,000 click events per second as JSON. Analysts query the events with Athena, and the files in S3 must be in Parquet format to reduce the amount of data scanned. A delay of five minutes is acceptable, and the development team does not want to write or maintain any code that reads or converts the data. Which approach fits best?"
+  options={[
+    'Send the events to Amazon Data Firehose with record format conversion and deliver them to S3',
+    'Write each event to S3 with PutObject, and convert the files with a scheduled AWS Glue job',
+    'Send the events to Kinesis Data Streams, and let a Lambda function convert them and write to S3',
+    'Send the events to an Amazon SQS queue, and let a Lambda function convert batches and write to S3',
+  ]}
+  answer={0}>
+
+**Correct: A**
+
+**Amazon Data Firehose** collects incoming data into batches and writes them to S3. Its built-in **record format conversion** turns JSON into Parquet, using a table definition in the AWS Glue Data Catalog. The whole process is configuration, not code.
+
+- **PutObject and a Glue job**: It would create more than 170 million small files a day, with high costs for the write requests, and the team would have to maintain the conversion script of the Glue job.
+- **Kinesis Data Streams and Lambda**: It works, but the team would have to write and maintain the function that converts the data. This design suits cases where several programs read the same data in real time.
+- **SQS and Lambda**: The team would have to maintain the code that converts and writes the data. Each batch of messages would also create a small file, and Athena is inefficient with many small files.
+
+AWS documentation: [Converting the record format in Amazon Data Firehose](https://docs.aws.amazon.com/firehose/latest/dev/record-format-conversion.html)
+
+</Quiz>
+
+<Quiz
+  qnum={22}
+  total={22}
+  question="A SaaS company wants to add usage charts to its web application, and customers must be able to filter them by date and department. Customers sign in with Amazon Cognito, have no AWS accounts, and may see only the data of their own company. The front-end team does not want to develop its own chart components. Which approach fits best?"
+  options={[
+    'Build a dashboard in Amazon CloudWatch and put its shared link in the web page',
+    'Run queries in Amazon Athena and let the back end send the CSV results to the web page',
+    'Create a workspace in Amazon Managed Grafana and an account for each customer',
+    'Build a dashboard in Amazon Quick Sight and let the back end generate embed URLs',
+  ]}
+  answer={3}>
+
+**Correct: D**
+
+Dashboards from **Amazon Quick Sight** can be **embedded** in your own web page. After checking who the customer is, the back end calls an API that returns an embed URL for one-time use. It passes along the identity of the customer, and **row-level security** filters the data that this customer may see.
+
+- **Shared CloudWatch dashboard**: Everyone with the link sees the same dashboard, so customers cannot be limited to the data of their own company. It suits showing the state of a system to people outside the team.
+- **Athena query results**: They provide only the data. The front-end team would have to develop the filters and charts itself.
+- **Amazon Managed Grafana**: It is mainly meant for internal teams that monitor systems. Users sign in through IAM Identity Center or SAML, so customers would need another account.
+
+AWS documentation: [GenerateEmbedUrlForAnonymousUser (API)](https://docs.aws.amazon.com/quicksight/latest/APIReference/API_GenerateEmbedUrlForAnonymousUser.html)
 
 </Quiz>
 

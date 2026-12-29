@@ -5,13 +5,13 @@ title: Domain 4 練習題
 
 # Domain 4 原創練習題（仿官方考題風格）
 
-先自己點選答案，再按「**顯示答案與解析**」。本頁對齊 DVA-C03 官方題型：**情境式題幹、開發者的維運與最佳化視角**，考的是**疑難排解與最佳化**這塊的開發細節與取捨——可觀測性（CloudWatch 自訂指標／告警、Logs Insights 查詢、日誌保留、CloudWatch vs CloudTrail）、分散式追蹤（X-Ray 的 annotation vs metadata、用 service map 找慢段、怎麼啟用追蹤）、錯誤處理（指數退避加抖動、冪等、遇到 429／Throttling 怎麼辦、DLQ、Lambda 部分批次失敗回報、可重試 vs 不可重試）、效能最佳化（Lambda 記憶體調校、連線放 handler 外、冷啟動、快取層怎麼選、DynamoDB 避免 Scan）、除錯（403 權限問題 vs 程式 bug、IAM policy simulator、AI 輔助除錯仍需人工驗證）。選項皆為合理的 AWS 做法（誘答選項不會明顯錯誤），部分題用「**最符合最佳實務／最有效／最可能的原因**」等**限定詞**逼你比較。包含**單選**與**複選（Choose TWO）**兩種題型。題目為**原創**內容（非真實考題）。
+先自己點選答案，再按「**顯示答案與解析**」。本頁對齊 DVA-C03 官方題型：**情境式題幹、開發者的維運與最佳化視角**，考的是**疑難排解與最佳化**這塊的開發細節與取捨——可觀測性（CloudWatch 自訂指標／告警、Logs Insights 查詢、日誌保留、CloudWatch vs CloudTrail）、分散式追蹤（X-Ray 的 annotation vs metadata、用 service map 找慢段、怎麼啟用追蹤）、錯誤處理（指數退避加抖動、冪等、遇到 429／Throttling 怎麼辦、DLQ、Lambda 部分批次失敗回報、可重試 vs 不可重試）、效能最佳化（Lambda 記憶體調校、連線放 handler 外、冷啟動、快取層怎麼選、DynamoDB 避免 Scan）、除錯（403 權限問題 vs 程式 bug、IAM policy simulator、AI 輔助除錯仍需人工驗證）。選項皆為合理的 AWS 做法（誘答選項不會明顯錯誤），部分題用「**最符合最佳實務／最有效／最可能的原因**」等**限定詞**逼你比較。包含**單選**與**複選**（Choose TWO）兩種題型。題目為**原創**內容（非真實考題）。
 
 <QuizProgress />
 
 <Quiz
   qnum={1}
-  total={20}
+  total={24}
   question="外送平台的下單函式以嵌入式指標格式（EMF）輸出成功下單數，日誌寫入 CloudWatch Logs。團隊只要為全平台的總下單數設一個警報；客服偶爾會查某位會員當天以哪種付款方式下了幾筆訂單。平台有 4 種付款方式，每天約有 50,000 名會員下單，團隊希望自訂指標的費用越低越好。付款方式與會員編號這兩個欄位應該怎麼寫入？"
   options={[
     '付款方式與會員編號都只寫成日誌欄位',
@@ -35,7 +35,7 @@ title: Domain 4 練習題
 
 <Quiz
   qnum={2}
-  total={20}
+  total={24}
   question="停車場的繳費機透過 API Gateway 查詢費用，任何一次回應超過 10 秒，繳費機就會當機，必須派人到現場重新啟動。這個 API 在尖峰時段每 5 分鐘約有 2,000 個請求，正常的回應時間都在 300 毫秒以內。團隊要以 5 分鐘為期間監看 Latency 指標，發生一次當機就要通知維修人員。警報應該使用哪個統計值？"
   options={[
     '平均值（Average）',
@@ -59,7 +59,7 @@ title: Domain 4 練習題
 
 <Quiz
   qnum={3}
-  total={20}
+  total={24}
   question="訂票 API 的 12 個路徑都由同一個 Lambda 函式處理，日誌以 JSON 格式寫入 CloudWatch Logs，欄位包含 level、route 與 durationMs。警報顯示過去 30 分鐘的錯誤數升高，值班的開發者想先知道哪些路徑的錯誤最多，再決定往哪裡查。在 Logs Insights 應該先執行哪個查詢？"
   options={[
     'filter level = \'ERROR\' | stats max(durationMs) by bin(5m)',
@@ -83,7 +83,7 @@ title: Domain 4 練習題
 
 <Quiz
   qnum={4}
-  total={20}
+  total={24}
   question="一個 Node.js 的 Lambda 函式將日誌格式設為 JSON，日誌群組的保留期為 90 天。這個日誌群組的費用中，90% 是日誌擷取，儲存只占 10%。抽查發現大部分內容是程式以 console.info 輸出的訊息，但值班人員只看 WARN 與 ERROR。團隊想在不修改程式碼的情況下降低費用，哪個做法最有效？"
   options={[
     '將日誌群組的保留期縮短為 7 天',
@@ -107,7 +107,7 @@ title: Domain 4 練習題
 
 <Quiz
   qnum={5}
-  total={20}
+  total={24}
   question="某帳號的 CloudTrail 只有一個追蹤，一年前建立，只記錄所有 S3 貯體的寫入類資料事件，日誌檔一直保留在 S3。稽核人員只能使用 CloudTrail 的資料。下列哪兩項操作，現在還查得到是誰執行的？（選兩項）"
   options={[
     '四個月前，刪除 DynamoDB 資料表',
@@ -132,7 +132,7 @@ title: Domain 4 練習題
 
 <Quiz
   qnum={6}
-  total={20}
+  total={24}
   question="旅遊網站的報價 API 平均要 1.3 秒才回應。X-Ray 追蹤的時間軸顯示，Lambda 函式沒有 Initialization 子區段，並依序呼叫三個外部 API：先以城市名稱取得地區代碼（700 毫秒），再以代碼查詢航班（250 毫秒），最後以航班查詢票價（250 毫秒），其餘處理約 100 毫秒。使用者查詢的城市約有 50 個，地區代碼很少變動，航班與票價則隨時更新。哪一項調整最能縮短回應時間？"
   options={[
     '為函式設定佈建並行',
@@ -156,7 +156,7 @@ title: Domain 4 練習題
 
 <Quiz
   qnum={7}
-  total={20}
+  total={24}
   question="某保險試算服務以 X-Ray SDK 記錄追蹤。開發者依服務名稱與回應時間，已經能找到慢的追蹤，但打開後看不到當時送給定價引擎的條件。這些條件是一份約 10 KB、多層巢狀的 JSON，每次試算都不同。團隊希望在追蹤的細節中就能看到完整內容。哪個做法最合適？"
   options={[
     '在程式的子區段加入 metadata',
@@ -180,7 +180,7 @@ title: Domain 4 練習題
 
 <Quiz
   qnum={8}
-  total={20}
+  total={24}
   question="一支以 Python 撰寫的 Lambda 函式已開啟 X-Ray 主動追蹤，追蹤中看得到函式本身的執行時間，卻看不到它對 DynamoDB 與 Amazon S3 的每次呼叫花了多久。程式碼由外部廠商交付，團隊不能修改，但可以調整函式的設定。團隊想在追蹤中看到這些下游呼叫的時間，哪個做法最合適？"
   options={[
     '加入 ADOT 的 Lambda 層，並設定 AWS_LAMBDA_EXEC_WRAPPER 環境變數',
@@ -204,7 +204,7 @@ title: Domain 4 練習題
 
 <Quiz
   qnum={9}
-  total={20}
+  total={24}
   question="運費查詢 API 以 API Gateway REST API 同步叫用 Lambda 函式，整合逾時為預設的 29 秒，函式逾時為 60 秒。函式每次呼叫物流商的 API 最多等 5 秒；失敗後以指數退避加抖動重試，第一次重試前最多等 1 秒，之後每次的等待上限加倍，最長 8 秒。其他處理共需 1 秒。若物流商一直沒有回應，函式必須在整合逾時前自行傳回錯誤，總嘗試次數（含第一次）最多可以設為幾次？"
   options={[
     '3 次',
@@ -228,7 +228,7 @@ title: Domain 4 練習題
 
 <Quiz
   qnum={10}
-  total={20}
+  total={24}
   question="某氣象 API 以 API Gateway REST API 對外提供。一家合作夥伴的 API 金鑰屬於一個使用方案，設定為每秒 50 個請求、突增 100 個、每月 300,000 個請求。這家夥伴每天約送出 15,000 個請求，本月前 20 天都正常；從第 21 天起，每個請求都收到 HTTP 429，連半夜每分鐘只送 1 個請求時也一樣。哪個做法能讓這家夥伴在本月恢復呼叫？"
   options={[
     '提高使用方案的每月請求配額',
@@ -252,7 +252,7 @@ title: Domain 4 練習題
 
 <Quiz
   qnum={11}
-  total={20}
+  total={24}
   question="付款單經由 SQS 標準佇列送到一個 Lambda 函式。函式呼叫金流商的 API 扣款，再把傳回的交易序號寫入資料庫。偶爾扣款已經成功，函式卻在寫入資料庫前逾時；訊息重新出現後，客戶又被扣了一次。金流商的 API 接受冪等鍵：以同一個鍵再次送出請求時不會重複扣款，並傳回第一次的結果。團隊希望重試時不會重複扣款，交易序號最後也會寫入資料庫。哪個做法最合適？"
   options={[
     '扣款前以條件式寫入記錄付款單號，已存在就略過',
@@ -276,7 +276,7 @@ title: Domain 4 練習題
 
 <Quiz
   qnum={12}
-  total={20}
+  total={24}
   question="開發者改寫了一個以 SQS 標準佇列為事件來源的 Lambda 函式：逐則處理訊息並攔下例外，最後在回應的 batchItemFailures 中列出失敗訊息的 ID。每批最多 10 則訊息，佇列設有死信佇列。部署之後，整批都成功時一切正常；只要有一則失敗，同一批的所有訊息就會再次出現，重複處理好幾次，有些已經處理成功的訊息最後也進了死信佇列。函式每次都在數秒內正常結束。最可能的原因是什麼？"
   options={[
     '佇列重新驅動政策的 maxReceiveCount 設為 1',
@@ -300,7 +300,7 @@ title: Domain 4 練習題
 
 <Quiz
   qnum={13}
-  total={20}
+  total={24}
   question="某發票函式由 EventBridge 規則以非同步方式叫用。少數事件在重試兩次後仍然失敗，就此消失。團隊希望失敗的事件送到 SQS 佇列，而且同一則訊息裡要有原始事件、錯誤類型與堆疊追蹤，方便分析後重送；處理成功的事件不能出現在佇列中。哪個設定最合適？"
   options={[
     '在規則的目標設定死信佇列，指向 SQS 佇列',
@@ -324,7 +324,7 @@ title: Domain 4 練習題
 
 <Quiz
   qnum={14}
-  total={20}
+  total={24}
   question="某 Step Functions 工作流程以 Task 狀態叫用 Lambda 函式，為訂單建立託運單。地址格式錯誤時，函式擲出 InvalidAddress；物流商暫時忙碌時，函式擲出 CarrierBusy。地址錯誤不可重試，要直接轉到人工處理狀態；物流商忙碌時最多重試 4 次，間隔逐次拉長，仍然失敗也要轉到人工處理狀態。這個 Task 狀態應該加入哪些設定？（選兩項）"
   options={[
     '在 Retry 比對 CarrierBusy，MaxAttempts 為 4，BackoffRate 為 2',
@@ -349,7 +349,7 @@ Retry 只列出**暫時性錯誤**：CarrierBusy 最多重試 4 次，退避倍�
 
 <Quiz
   qnum={15}
-  total={20}
+  total={24}
   question="維運人員檢查一個記憶體設為 512 MB 的 Lambda 函式，它每次叫用都會處理一個約 80 MB 的檔案。在同一個日誌串流中，連續五次叫用的 REPORT 記錄顯示 Max Memory Used 為 160、245、330、415、500 MB，下一次叫用就因記憶體不足而中止。換成新的執行環境後，數字又從 160 MB 開始，以相同的幅度增加。哪個做法能解決根本原因？"
   options={[
     '將存放檔案內容的變數，從全域範圍移到 handler 內',
@@ -373,7 +373,7 @@ Retry 只列出**暫時性錯誤**：CarrierBusy 最多重試 4 次，退避倍�
 
 <Quiz
   qnum={16}
-  total={20}
+  total={24}
   question="安裝在 EC2 上的 PostgreSQL 最多接受 500 條連線，尖峰時開始拒絕新的連線。連線都來自一個 Lambda 函式：它在 handler 外建立連線池，固定開啟 10 條連線，每次叫用依序執行三個查詢，尖峰時有 80 個執行環境同時運作。尖峰的請求都必須處理，資料庫主機也無法升級。哪個做法最合適？"
   options={[
     '將這支函式的保留並行設定為 50 個',
@@ -397,7 +397,7 @@ Retry 只列出**暫時性錯誤**：CarrierBusy 最多重試 4 次，退避倍�
 
 <Quiz
   qnum={17}
-  total={20}
+  total={24}
   question="一支以 Java 撰寫的 Lambda 函式掛載 Amazon EFS 讀取字典檔，API Gateway 的整合目前直接叫用 $LATEST。新的執行環境要花 7 秒初始化，上班時段約有 30 個並行請求，每天早上都有使用者抱怨很慢。團隊可以接受上班時段有固定費用，希望這段時間的請求不必等待初始化，並繼續使用 EFS。應該採取哪些做法？（選兩項）"
   options={[
     '為函式設定高於平常用量的保留並行',
@@ -422,7 +422,7 @@ Retry 只列出**暫時性錯誤**：CarrierBusy 最多重試 4 次，退避倍�
 
 <Quiz
   qnum={18}
-  total={20}
+  total={24}
   question="某購物網站把商品資料快取在 ElastiCache for Valkey。排程每天 08:00 一次載入 20,000 個商品，每個鍵的 TTL 都是 1 小時；鍵過期後，下一個讀取該商品的請求會從資料庫重新載入。從 09:00 起，大約每隔一小時，資料庫的 CPU 就從 20% 衝到 95%，幾分鐘後恢復正常。商品資料最多只能落後 1 小時，團隊也不想增加資源。哪個做法最合適？"
   options={[
     '更新資料庫時同步寫入快取，TTL 維持 1 小時',
@@ -446,7 +446,7 @@ Retry 只列出**暫時性錯誤**：CarrierBusy 最多重試 4 次，退避倍�
 
 <Quiz
   qnum={19}
-  total={20}
+  total={24}
   question="某連鎖店的 DynamoDB 資料表存放 400 家門市的設定，每個項目約 500 bytes，分區鍵是 storeId，沒有排序鍵。排程函式每小時讀取一次所有門市的設定，可以接受最終一致性讀取。團隊不想更改資料表的設計，希望消耗的讀取容量最少。哪個做法最合適？"
   options={[
     '建立 GSI，再以 Query 讀取所有項目',
@@ -470,7 +470,7 @@ Scan 把讀到的資料**加總後**再以 4 KB 為單位進位：400 × 500 byt
 
 <Quiz
   qnum={20}
-  total={20}
+  total={24}
   question="報表函式部署在 VPC 的私有子網路，經由 S3 Gateway 端點讀取同帳號貯體中的物件，每次都收到 AccessDenied。開發者在自己的電腦上承擔同一個執行角色，用相同的程式讀取同一個物件，卻能成功。最可能是哪個設定造成的？"
   options={[
     '組織的服務控制政策，沒有允許這個帳號讀取 S3',
@@ -489,6 +489,102 @@ Scan 把讀到的資料**加總後**再以 4 KB 為單位進位：400 × 500 byt
 - **KMS 金鑰政策**：如果角色不能解密，從電腦讀取同一個物件時也會失敗。
 
 官方文件：[Amazon S3 的 Gateway 端點](https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html)、[Gateway 端點](https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html)
+
+</Quiz>
+
+<Quiz
+  qnum={21}
+  total={24}
+  question="網站的 ALB 存取日誌只存放在 S3。客戶反映上個月 12 日下午曾出現 502 錯誤，開發人員要找出是哪些網址，以及請求當時送到哪一台目標主機。團隊一年只會這樣查幾次。哪個做法最合適？"
+  options={[
+    '在 Amazon Athena 為日誌建立資料表，再以 SQL 篩選',
+    '在 Amazon OpenSearch Service 建立網域，匯入日誌後搜尋',
+    '在 AWS CloudTrail 開啟事件歷史記錄，再以時間篩選',
+    '在 CloudWatch Logs Insights 選擇日誌群組，再以查詢篩選',
+  ]}
+  answer={0}>
+
+**正解：A**
+
+**Athena** 可以直接用 SQL 查詢 S3 裡的日誌檔。先依 ALB 日誌的格式建立資料表，再篩選時間和狀態碼即可。它依**每次查詢掃描的資料量**計費，平常沒有伺服器要維護，也不必付伺服器的費用。
+
+- **OpenSearch Service**：做得到，但要先匯入日誌，網域也會持續計費。每天都要搜尋日誌時才划算。
+- **CloudTrail 事件歷史記錄**：它記錄誰對 AWS 資源做了什麼操作，不包含訪客對網站的請求和回應。
+- **CloudWatch Logs Insights**：它查詢的是 CloudWatch Logs 裡的日誌群組，這些存取日誌只存放在 S3。
+
+官方文件：[以 Athena 查詢 Application Load Balancer 日誌](https://docs.aws.amazon.com/athena/latest/ug/application-load-balancer-logs.html)
+
+</Quiz>
+
+<Quiz
+  qnum={22}
+  total={24}
+  question="開發人員要臨時查一筆訂單，資料在私有子網路的 RDS for PostgreSQL 裡。這個 VPC 沒有任何 EC2 執行個體，團隊不想為了一次查詢建立主機或 VPN。她已經登入 AWS 管理主控台，也有權限調整資料庫的安全群組。哪個做法最快？"
+  options={[
+    '以 Systems Manager Session Manager 轉送連接埠，並從自己的電腦執行 psql',
+    '以公有子網路的堡壘主機連線，並從主機執行 psql',
+    '以 AWS CloudShell 建立 VPC 環境，並從中執行 psql',
+    '以 AWS Client VPN 連進 VPC，並從自己的電腦執行 psql',
+  ]}
+  answer={2}>
+
+**正解：C**
+
+**CloudShell** 可以在指定的 VPC 和子網路裡啟動，等於在 VPC 內開了一個終端機，而且已經安裝 `psql`。資料庫的安全群組允許 CloudShell 環境的安全群組連入 5432 連接埠，就能直接查詢，用完也沒有主機要維護。
+
+- **Session Manager 連接埠轉送**：轉送時要經過一台裝有 SSM Agent 的執行個體，這個 VPC 裡沒有，團隊也不想建立。VPC 裡已經有受管的執行個體時才適合。
+- **堡壘主機**：團隊要建立並維護一台主機，還要保管登入用的金鑰。
+- **Client VPN**：要先準備憑證、端點和授權規則，只為了一次查詢並不划算。很多人每天都要連進 VPC 時才適合。
+
+官方文件：[在 VPC 中使用 AWS CloudShell](https://docs.aws.amazon.com/cloudshell/latest/userguide/using-cshell-in-vpc.html)、[CloudShell 預先安裝的軟體](https://docs.aws.amazon.com/cloudshell/latest/userguide/vm-specs.html)
+
+</Quiz>
+
+<Quiz
+  qnum={23}
+  total={24}
+  question="文件網站以生命週期規則，把滿一年的合約轉到 S3 Glacier Flexible Retrieval。現在使用者下載舊合約時，GetObject 會回傳 InvalidObjectState 錯誤。使用者可以等幾小時再下載，應用程式應該如何修改？"
+  options={[
+    '延長預先簽章網址的有效時間，請使用者稍後再下載',
+    '以指數退避重試 GetObject，成功後通知使用者',
+    '以 Range 標頭分段呼叫 GetObject，再合併各段內容',
+    '呼叫 RestoreObject，收到還原完成的事件後通知使用者',
+  ]}
+  answer={3}>
+
+**正解：D**
+
+封存在 Glacier Flexible Retrieval 的物件不能直接讀取，要先用 **RestoreObject** 還原出一份暫時的複本，標準還原通常要 3 到 5 小時。還原完成時 S3 會送出 **`s3:ObjectRestore:Completed`** 事件，應用程式收到後再通知使用者下載。
+
+- **延長預先簽章網址**：網址的有效時間和封存狀態無關。沒有提出還原請求，等再久也讀不到物件。
+- **指數退避重試**：這不是暫時性的錯誤。提出還原請求之前，重試多少次都會失敗。
+- **Range 分段讀取**：分段讀取可以加快大型物件的下載，但封存中的物件連其中一小段也無法讀取。
+
+官方文件：[還原封存的物件](https://docs.aws.amazon.com/AmazonS3/latest/userguide/restoring-objects.html)
+
+</Quiz>
+
+<Quiz
+  qnum={24}
+  total={24}
+  question="申請系統把使用者上傳的附件存放在 EC2 執行個體的 EBS 磁碟區。流量增加後，團隊改用 ALB 加上四台相同的執行個體。之後使用者打開剛上傳的附件，有時會顯示找不到檔案，審核人員也常常打不開。應該如何修正？"
+  options={[
+    '將 ALB 目標群組改為啟用黏性工作階段',
+    '將附件改存到 Amazon S3，由各執行個體讀取',
+    '將 EBS 磁碟區改為每小時建立快照，並還原到各執行個體',
+    '將 EBS 磁碟區改為 io2，並提高佈建的 IOPS',
+  ]}
+  answer={1}>
+
+**正解：B**
+
+每台執行個體都有自己的 EBS 磁碟區，附件只存在處理上傳的那一台，請求分到其他執行個體時就找不到。把附件放到所有執行個體都能讀取的**共用儲存（S3）**，結果就和請求分到哪一台無關。
+
+- **黏性工作階段**：它只讓同一位使用者固定連到同一台，審核人員仍可能連到其他執行個體。那台執行個體被替換後，附件就讀不到了。
+- **每小時的快照**：新附件要等到下一次還原才會出現在其他執行個體，還原也會蓋掉那台執行個體自己收到的檔案。
+- **提高 EBS 效能**：問題不在速度。檔案根本不在那一台的磁碟上，讀得再快也找不到。
+
+官方文件：[Amazon EBS 磁碟區](https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volumes.html)、[什麼是 Amazon S3](https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html)
 
 </Quiz>
 

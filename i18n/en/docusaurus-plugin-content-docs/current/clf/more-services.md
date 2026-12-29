@@ -195,4 +195,6 @@ These services are ready-made. You call them, with no model of your own to train
 
 </Refs>
 
+👉 Practice the services in this chapter: [CLF Practice Questions (2): Other Services](./more-services-quiz.md)
+
 👉 Next domain: [Billing, Pricing & Support](./billing-pricing-support.md)

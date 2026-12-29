@@ -11,7 +11,7 @@ Pick your answer first, then click **Show answer & explanation**. This page mirr
 
 <Quiz
   qnum={1}
-  total={20}
+  total={24}
   question="The order function of a food delivery platform writes the number of successful orders in the embedded metric format (EMF), and its logs go to CloudWatch Logs. The team needs only one alarm, on the total number of orders of the whole platform. Customer service occasionally looks up how many orders a certain member placed on a given day with each payment method. The platform has 4 payment methods, about 50,000 members place orders every day, and the team wants the cost of custom metrics to be as low as possible. How should the two fields, payment method and member ID, be written?"
   options={[
     'Payment method and member ID both only as log fields',
@@ -35,7 +35,7 @@ AWS documentation: [Embedding metrics within logs (EMF)](https://docs.aws.amazon
 
 <Quiz
   qnum={2}
-  total={20}
+  total={24}
   question="The payment machines of a parking garage look up fees through API Gateway. If any single response takes longer than 10 seconds, the machine crashes and someone must restart it on site. At peak times the API receives about 2,000 requests every 5 minutes, and normal responses take less than 300 milliseconds. The team monitors the Latency metric with a period of 5 minutes and must notify the maintenance staff even if only one crash happens. Which statistic should the alarm use?"
   options={[
     'Average',
@@ -59,7 +59,7 @@ AWS documentation: [CloudWatch statistics definitions](https://docs.aws.amazon.c
 
 <Quiz
   qnum={3}
-  total={20}
+  total={24}
   question="One Lambda function handles all 12 routes of a ticket booking API. Its logs go to CloudWatch Logs in JSON format, with fields such as level, route, and durationMs. An alarm shows that errors have increased in the past 30 minutes. The developer on call first wants to know which routes have the most errors, and then decide where to look. Which query should run first in Logs Insights?"
   options={[
     'filter level = \'ERROR\' | stats max(durationMs) by bin(5m)',
@@ -83,7 +83,7 @@ AWS documentation: [CloudWatch Logs Insights query syntax](https://docs.aws.amaz
 
 <Quiz
   qnum={4}
-  total={20}
+  total={24}
   question="A Node.js Lambda function has its log format set to JSON, and the log group has a retention of 90 days. Of the cost of this log group, 90% is log ingestion and only 10% is storage. A sample shows that most of the content is messages that the code writes with console.info, but the staff on call only look at WARN and ERROR. The team wants to reduce the cost without changing the code. Which approach is most effective?"
   options={[
     'Shorten the retention of the log group to 7 days',
@@ -107,7 +107,7 @@ AWS documentation: [Using CloudWatch Logs with Lambda](https://docs.aws.amazon.c
 
 <Quiz
   qnum={5}
-  total={20}
+  total={24}
   question="An account has only one CloudTrail trail. It was created one year ago, records only the write data events of all S3 buckets, and its log files have been kept in S3 ever since. The auditors can use only CloudTrail data. For which two of these operations can they still find out who performed them? (Choose TWO)"
   options={[
     'Four months ago: deletion of a DynamoDB table',
@@ -132,7 +132,7 @@ AWS documentation: [Logging data events](https://docs.aws.amazon.com/awscloudtra
 
 <Quiz
   qnum={6}
-  total={20}
+  total={24}
   question="The quote API of a travel website takes 1.3 seconds to respond on average. The timeline of the X-Ray traces shows that the Lambda function has no Initialization subsegment and calls three external APIs one after another. It first gets a region code for the name of the city (700 milliseconds), then looks up flights with this code (250 milliseconds), and finally looks up fares for these flights (250 milliseconds). The remaining processing takes about 100 milliseconds. Users search for about 50 cities, the region codes rarely change, and flights and fares are updated all the time. Which change shortens the response time the most?"
   options={[
     'Set up provisioned concurrency for the function',
@@ -156,7 +156,7 @@ AWS documentation: [X-Ray concepts](https://docs.aws.amazon.com/xray/latest/devg
 
 <Quiz
   qnum={7}
-  total={20}
+  total={24}
   question="An insurance quote service records traces with the X-Ray SDK. Developers can already find slow traces by service name and response time, but the traces do not show the conditions that were sent to the pricing engine. These conditions are a deeply nested JSON document of about 10 KB, which is different for every quote. The team wants to see the full content in the trace details. Which approach fits best?"
   options={[
     'Add metadata to the subsegment in the code',
@@ -180,7 +180,7 @@ AWS documentation: [Adding annotations and metadata with the X-Ray SDK](https://
 
 <Quiz
   qnum={8}
-  total={20}
+  total={24}
   question="A Lambda function written in Python already has X-Ray active tracing enabled. The traces show how long the function itself runs, but not how long each of its calls to DynamoDB and Amazon S3 takes. An external vendor delivers the code, and the team cannot modify it, but the team can change the function configuration. The team wants the traces to show the duration of these downstream calls. Which approach fits best?"
   options={[
     'Add the ADOT Lambda layer, and set the AWS_LAMBDA_EXEC_WRAPPER environment variable',
@@ -204,7 +204,7 @@ AWS documentation: [Using AWS X-Ray with Lambda](https://docs.aws.amazon.com/lam
 
 <Quiz
   qnum={9}
-  total={20}
+  total={24}
   question="A shipping cost API uses an API Gateway REST API that invokes a Lambda function synchronously. The integration timeout is the default 29 seconds, and the function timeout is 60 seconds. Each call from the function to the carrier's API waits at most 5 seconds. After a failed call, the function retries with exponential backoff and jitter. It waits at most 1 second before the first retry, and the wait limit then doubles each time, up to 8 seconds. All other processing takes 1 second. If the carrier never responds, the function must return its own error before the integration times out. What is the highest total number of attempts, including the first one, that can be configured?"
   options={[
     '3 attempts',
@@ -228,7 +228,7 @@ AWS documentation: [Amazon API Gateway quotas](https://docs.aws.amazon.com/apiga
 
 <Quiz
   qnum={10}
-  total={20}
+  total={24}
   question="A weather API is offered through an API Gateway REST API. The API key of one partner belongs to a usage plan that allows 50 requests per second, a burst of 100 requests, and 300,000 requests per month. The partner sends about 15,000 requests per day, and the first 20 days of this month went well. Since day 21, every request receives HTTP 429, even at night when the partner sends only 1 request per minute. Which action lets this partner call the API again this month?"
   options={[
     'Raise the monthly request quota of the usage plan',
@@ -252,7 +252,7 @@ AWS documentation: [Usage plans and API keys for REST APIs](https://docs.aws.ama
 
 <Quiz
   qnum={11}
-  total={20}
+  total={24}
   question="Payment orders reach a Lambda function through an SQS standard queue. The function calls the API of a payment provider to charge the customer and then writes the returned transaction number to a database. Occasionally the charge succeeds, but the function times out before it writes to the database. When the message reappears, the customer is charged again. The API of the provider accepts an idempotency key: when a request is sent again with the same key, the customer is not charged again and the first result is returned. The team wants retries that do not charge twice and that still write the transaction number to the database in the end. Which approach fits best?"
   options={[
     'Record the order number with a conditional write before the charge, and skip existing ones',
@@ -276,7 +276,7 @@ AWS documentation: [Error handling and automatic retries in Lambda](https://docs
 
 <Quiz
   qnum={12}
-  total={20}
+  total={24}
   question="A developer rewrote a Lambda function that uses an SQS standard queue as its event source. The function now processes the messages one by one, catches exceptions, and finally lists the IDs of the failed messages under batchItemFailures in its response. A batch has up to 10 messages, and the queue has a dead-letter queue. Since the deployment, everything works when a whole batch succeeds. As soon as one message fails, all messages of the same batch reappear and are processed several times, and some messages that were already processed successfully end up in the dead-letter queue. The function always finishes normally within a few seconds. What is the most likely cause?"
   options={[
     'The maxReceiveCount value in the redrive policy of the queue is set to 1',
@@ -300,7 +300,7 @@ AWS documentation: [Handling errors for an SQS event source in Lambda](https://d
 
 <Quiz
   qnum={13}
-  total={20}
+  total={24}
   question="An EventBridge rule invokes an invoice function asynchronously. A few events still fail after two retries and then disappear. The team wants failed events to go to an SQS queue, and a single message must contain the original event, the error type, and the stack trace so that the event can be analyzed and sent again. Events that were processed successfully must not appear in the queue. Which configuration fits best?"
   options={[
     'Set a dead-letter queue on the rule target that points to the SQS queue',
@@ -324,7 +324,7 @@ AWS documentation: [Capturing records of Lambda asynchronous invocations](https:
 
 <Quiz
   qnum={14}
-  total={20}
+  total={24}
   question="A Step Functions workflow uses a Task state to invoke a Lambda function that creates a shipment for an order. When the address format is wrong, the function throws InvalidAddress. When the carrier is temporarily busy, it throws CarrierBusy. An address error must not be retried and must go straight to the manual handling state. When the carrier is busy, the call must be retried up to 4 times with growing intervals, and if it still fails, it must also go to the manual handling state. Which settings should the Task state include? (Choose TWO)"
   options={[
     'In Retry, match CarrierBusy with a MaxAttempts of 4 and a BackoffRate of 2',
@@ -349,7 +349,7 @@ AWS documentation: [Handling errors in Step Functions workflows](https://docs.aw
 
 <Quiz
   qnum={15}
-  total={20}
+  total={24}
   question="An operations engineer examines a Lambda function that is configured with 512 MB of memory and processes one file of about 80 MB in each invocation. In one log stream, the REPORT lines of five consecutive invocations show Max Memory Used values of 160, 245, 330, 415, and 500 MB, and the next invocation is terminated because it runs out of memory. In a new execution environment, the value starts at 160 MB again and grows by the same amounts. Which change fixes the root cause?"
   options={[
     'Move the variable that stores file content from global scope into the handler',
@@ -373,7 +373,7 @@ AWS documentation: [Lambda execution environment](https://docs.aws.amazon.com/la
 
 <Quiz
   qnum={16}
-  total={20}
+  total={24}
   question="A PostgreSQL database installed on Amazon EC2 accepts at most 500 connections and starts to refuse new ones at peak. All connections come from one Lambda function. It creates a connection pool outside the handler, the pool always opens 10 connections, and each invocation runs three queries one after another. At peak, 80 execution environments run at the same time. All requests at peak must be processed, and the database host cannot be upgraded. Which approach fits best?"
   options={[
     'Set the reserved concurrency of the function to 50',
@@ -397,7 +397,7 @@ AWS documentation: [Understanding Lambda function scaling](https://docs.aws.amaz
 
 <Quiz
   qnum={17}
-  total={20}
+  total={24}
   question="A Lambda function written in Java mounts Amazon EFS to read dictionary files, and the API Gateway integration currently invokes $LATEST directly. A new execution environment takes 7 seconds to initialize. About 30 requests run concurrently during office hours, and users complain every morning that the service is slow. The team accepts a fixed cost during office hours, wants requests in that period to run without waiting for initialization, and will keep using EFS. Which actions should the team take? (Choose TWO)"
   options={[
     'Configure reserved concurrency above the usual usage of the function',
@@ -422,7 +422,7 @@ AWS documentation: [Configuring provisioned concurrency for a function](https://
 
 <Quiz
   qnum={18}
-  total={20}
+  total={24}
   question="A shopping website caches product data in ElastiCache for Valkey. Every day at 08:00, a scheduled job loads 20,000 products at once, and every key has a TTL of 1 hour. After a key expires, the next request for that product reloads it from the database. From 09:00 on, about once an hour, the database CPU jumps from 20% to 95% and returns to normal after a few minutes. Product data may be at most 1 hour old, and the team does not want to add resources. Which approach fits best?"
   options={[
     'Write to the cache on every database update, and keep the TTL at 1 hour',
@@ -446,7 +446,7 @@ AWS documentation: [Caching strategies for ElastiCache](https://docs.aws.amazon.
 
 <Quiz
   qnum={19}
-  total={20}
+  total={24}
   question="A retail chain keeps the settings of its 400 stores in a DynamoDB table. Each item is about 500 bytes, the partition key is storeId, and there is no sort key. A scheduled function reads the settings of all stores once an hour and accepts eventually consistent reads. The team does not want to change the table design and wants to consume as little read capacity as possible. Which approach fits best?"
   options={[
     'Create a GSI, and read all items from it with Query',
@@ -470,7 +470,7 @@ AWS documentation: [Capacity unit consumption for read operations](https://docs.
 
 <Quiz
   qnum={20}
-  total={20}
+  total={24}
   question="A reporting function runs in private subnets of a VPC and reads objects from an S3 bucket in the same account through an S3 gateway endpoint. Every request receives AccessDenied. On a laptop, a developer assumes the same execution role and uses the same code to read the same object, and the request succeeds. Which setting is the most likely cause?"
   options={[
     'The service control policy of the organization does not let this account read from S3',
@@ -489,6 +489,102 @@ The role, the object, and the code are the same in both requests. Only the **net
 - **KMS key policy**: If the role could not decrypt, reading the same object from the laptop would fail too.
 
 AWS documentation: [Gateway endpoints for Amazon S3](https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html), [Gateway endpoints](https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html)
+
+</Quiz>
+
+<Quiz
+  qnum={21}
+  total={24}
+  question="The access logs of the ALB of a website are stored only in S3. A customer reports 502 errors on the afternoon of the 12th of last month. The developers must find out which URLs were affected and which target each request was sent to. The team does this kind of search only a few times a year. Which approach fits best?"
+  options={[
+    'Create a table for the logs in Amazon Athena and filter them with SQL',
+    'Create a domain in Amazon OpenSearch Service, import the logs, and search them',
+    'Open the event history in AWS CloudTrail and filter it by time',
+    'Select the log group in CloudWatch Logs Insights and filter it with a query',
+  ]}
+  answer={0}>
+
+**Correct: A**
+
+**Athena** queries log files directly in S3 with SQL. The developers create a table for the ALB log format and then filter by time and status code. It charges for the **data scanned by each query**, so there are no servers to maintain or pay for in between.
+
+- **OpenSearch Service**: It works, but the logs would first have to be imported, and the domain costs money all the time. It pays off when logs are searched every day.
+- **CloudTrail event history**: It records who did what with AWS resources. It does not contain the requests of visitors to a website or the responses.
+- **CloudWatch Logs Insights**: It queries log groups in CloudWatch Logs, and these access logs are stored only in S3.
+
+AWS documentation: [Querying Application Load Balancer logs with Athena](https://docs.aws.amazon.com/athena/latest/ug/application-load-balancer-logs.html)
+
+</Quiz>
+
+<Quiz
+  qnum={22}
+  total={24}
+  question="A developer needs to look up one order. The data is in an RDS for PostgreSQL database in a private subnet. The VPC has no EC2 instances, and the team does not want to create a server or a VPN for a single query. The developer is already signed in to the AWS Management Console and may change the security group of the database. Which approach is the fastest?"
+  options={[
+    'Forward a port with Systems Manager Session Manager and run psql locally',
+    'Connect to a bastion host in a public subnet and run psql there',
+    'Create a VPC environment in AWS CloudShell and run psql there',
+    'Connect to the VPC with AWS Client VPN and run psql locally',
+  ]}
+  answer={2}>
+
+**Correct: C**
+
+**CloudShell** can start inside a VPC and subnet that you choose, which gives you a terminal within the VPC. `psql` is already installed. Once the security group of the database allows port 5432 from the security group of the CloudShell environment, the developer can query it, and no server is left to maintain afterwards.
+
+- **Port forwarding with Session Manager**: The traffic has to pass through an instance with the SSM Agent. This VPC has none, and the team does not want to create one. It suits a VPC that already contains a managed instance.
+- **Bastion host**: The team would have to create and maintain a server and keep the keys for logging in to it.
+- **Client VPN**: Certificates, an endpoint, and authorization rules would have to be prepared first, which is too much for a single query. It suits many people who connect to the VPC every day.
+
+AWS documentation: [Using AWS CloudShell in Amazon VPC](https://docs.aws.amazon.com/cloudshell/latest/userguide/using-cshell-in-vpc.html), [Software installed in CloudShell](https://docs.aws.amazon.com/cloudshell/latest/userguide/vm-specs.html)
+
+</Quiz>
+
+<Quiz
+  qnum={23}
+  total={24}
+  question="A document website uses a lifecycle rule to move contracts to S3 Glacier Flexible Retrieval after one year. Now, when users download an old contract, GetObject returns the error InvalidObjectState. Users can wait a few hours for the download. How should the application be changed?"
+  options={[
+    'Extend the validity of the presigned URL and ask the user to download later',
+    'Retry GetObject with exponential backoff and notify the user when it succeeds',
+    'Call GetObject in parts with the Range header and join the parts',
+    'Call RestoreObject and notify the user after the restore completion event',
+  ]}
+  answer={3}>
+
+**Correct: D**
+
+Objects archived in Glacier Flexible Retrieval cannot be read directly. **RestoreObject** first creates a temporary copy, which usually takes 3 to 5 hours with a standard retrieval. When the copy is ready, S3 sends the event **`s3:ObjectRestore:Completed`**, and the application can tell the user to download the file.
+
+- **Longer presigned URL**: The validity of the URL has nothing to do with the archive. Without a restore request, the object stays unreadable no matter how long the user waits.
+- **Retries with exponential backoff**: This is not a temporary error. Until a restore is requested, every retry fails.
+- **Reading parts with Range**: Reading in parts speeds up downloads of large objects, but not even a small part of an archived object can be read.
+
+AWS documentation: [Restoring an archived object](https://docs.aws.amazon.com/AmazonS3/latest/userguide/restoring-objects.html)
+
+</Quiz>
+
+<Quiz
+  qnum={24}
+  total={24}
+  question="A system where users submit applications stores the uploaded attachments on the EBS volume of its EC2 instance. As traffic grew, the team moved to an ALB with four identical instances. Since then, users sometimes get a file not found message when they open an attachment they have just uploaded, and reviewers often cannot open attachments either. How should this be fixed?"
+  options={[
+    'Turn on sticky sessions for the ALB target group',
+    'Store the attachments in Amazon S3 and let every instance read them there',
+    'Take a snapshot of the EBS volumes every hour and restore it to each instance',
+    'Change the EBS volumes to io2 and provision more IOPS',
+  ]}
+  answer={1}>
+
+**Correct: B**
+
+Each instance has its own EBS volume, so an attachment exists only on the instance that handled the upload. A request that goes to another instance cannot find it. With **shared storage (S3)** that every instance can read, it no longer matters which instance gets the request.
+
+- **Sticky sessions**: They only keep the same user on the same instance. Reviewers can still reach a different one, and the attachments can no longer be read once that instance is replaced.
+- **Hourly snapshots**: New attachments would reach the other instances only with the next restore, and each restore would replace the files that an instance received itself.
+- **Faster EBS volumes**: Speed is not the problem. The file is simply not on the disk of that instance, no matter how fast it can be read.
+
+AWS documentation: [Amazon EBS volumes](https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volumes.html), [What is Amazon S3?](https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html)
 
 </Quiz>
 

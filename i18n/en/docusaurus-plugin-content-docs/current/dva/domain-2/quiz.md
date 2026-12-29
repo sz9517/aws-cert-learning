@@ -11,7 +11,7 @@ Pick your answer first, then click **Show answer & explanation**. This page mirr
 
 <Quiz
   qnum={1}
-  total={20}
+  total={22}
   question="A developer with AdministratorAccess used the AWS CLI to create an IAM role named image-worker. Its trust policy allows ec2.amazonaws.com, and its permissions policy allows reads from S3. The developer then runs associate-iam-instance-profile to attach image-worker to a running EC2 instance and receives InvalidParameterValue with a message that this name is invalid. There are no AWS credentials on the instance, and the company does not allow long-term keys to be stored. What gives the program on the instance the permissions of this role?"
   options={[
     'Specify the role with role_arn in the AWS config file on the instance',
@@ -35,7 +35,7 @@ AWS documentation: [Using instance profiles](https://docs.aws.amazon.com/IAM/lat
 
 <Quiz
   qnum={2}
-  total={20}
+  total={22}
   question="A Lambda function in account A must write reports to an S3 bucket in account B. The function first calls AssumeRole with its execution role exporter to get temporary credentials for the role report-writer in account B, and then calls PutObject with these credentials. AssumeRole succeeds, but PutObject returns AccessDenied. The policy of exporter allows it to assume report-writer and also allows s3:PutObject on this bucket. The permissions policy of report-writer allows only s3:ListBucket, and the bucket has no bucket policy. How should this be fixed?"
   options={[
     'Have exporter pass a session policy that allows writes in the AssumeRole call',
@@ -59,7 +59,7 @@ AWS documentation: [Cross-account resource access in IAM](https://docs.aws.amazo
 
 <Quiz
   qnum={3}
-  total={20}
+  total={22}
   question="The DynamoDB table Shipments of a freight company stores the names and phone numbers of recipients. It has two GSIs: by-driver projects only the delivery status and the area, and by-phone projects all attributes. A Lambda function used by a contracted fleet runs Query only on by-driver, and auditors require that its execution role has no way to read recipient data. The only Action in the policy is dynamodb:Query. How should Resource be set?"
   options={[
     'List all indexes of the table with index/*',
@@ -83,7 +83,7 @@ AWS documentation: [Secondary indexes in DynamoDB](https://docs.aws.amazon.com/a
 
 <Quiz
   qnum={4}
-  total={20}
+  total={22}
   question="A gym app manages its members in a Cognito user pool. New members sign up with an email address, and the account becomes active after the member enters the code from the email. As soon as the account becomes active, the system must create a points record in DynamoDB. Some members sign in for the first time only days later. Sign-ups that are never verified must not leave any record. Which user pool trigger should invoke the Lambda function that writes the record?"
   options={[
     'Post confirmation',
@@ -107,7 +107,7 @@ AWS documentation: [Post confirmation Lambda trigger](https://docs.aws.amazon.co
 
 <Quiz
   qnum={5}
-  total={20}
+  total={22}
   question="A budgeting app has 200,000 users. They sign in with a Cognito user pool, get temporary credentials from an identity pool, and read a DynamoDB table directly. The partition key of the table is the sub claim of the user pool token. An existing back end writes it, and it cannot be changed. Each user must be able to read only their own items. Which approach fits best?"
   options={[
     'Keep the default identity pool settings, and match LeadingKeys with ${cognito-identity.amazonaws.com:sub}',
@@ -131,7 +131,7 @@ AWS documentation: [IAM roles for identity pools](https://docs.aws.amazon.com/co
 
 <Quiz
   qnum={6}
-  total={20}
+  total={22}
   question="The front end of an online course site signs users in with a Cognito user pool and then calls an API Gateway REST API. The API uses a Cognito user pool authorizer, and the method has no OAuth scopes configured. The backend Lambda function must read the email and the custom attribute custom:plan of the student directly from the claims passed by the authorizer, without a separate call to Cognito. The user pool uses the default token contents and has no trigger that customizes tokens. Which token should the front end send in the Authorization header?"
   options={[
     'ID token from the user pool',
@@ -155,7 +155,7 @@ AWS documentation: [Control access to REST APIs with Cognito user pools](https:/
 
 <Quiz
   qnum={7}
-  total={20}
+  total={22}
   question="Every night, the servers of a medical center upload about 300 image files of about 4 GB each to S3. Regulations require that the files are encrypted in transit and at rest and that a customer managed key in AWS KMS controls who can decrypt them. Three diagnostic systems maintained by vendors read these files with ordinary GetObject requests, and their code cannot be changed. Which approach fits best?"
   options={[
     'Call GenerateDataKey for each file, and send the data key to S3 in the SSE-C headers of the upload',
@@ -179,7 +179,7 @@ AWS documentation: [Using server-side encryption with AWS KMS keys (SSE-KMS)](ht
 
 <Quiz
   qnum={8}
-  total={20}
+  total={22}
   question="When a clinic joins a medical imaging platform, the registration service prepares a dedicated data key for that clinic, immediately uses it to encrypt the contract file of the clinic locally, and then stores the key in DynamoDB with the clinic record. A few weeks later, the upload service must use the same data key to encrypt the image files of that clinic locally. The IAM role of the registration service has no permission to decrypt, and no plaintext key may be stored in DynamoDB. Which two actions meet these requirements? (Choose TWO)"
   options={[
     'The registration service calls GenerateDataKeyWithoutPlaintext and stores the returned key',
@@ -204,7 +204,7 @@ AWS documentation: [GenerateDataKey API reference](https://docs.aws.amazon.com/k
 
 <Quiz
   qnum={9}
-  total={20}
+  total={22}
   question="The cash registers of partner stores have no AWS account and cannot connect to AWS. The 16-digit card number of each transaction must be encrypted on the cash register before it is written to a file, which is delivered to a payment company every night. The payment company requires that only its own Lambda function can decrypt the card numbers, and that the key used for decryption never leaves AWS KMS in plaintext. What should the payment company do?"
   options={[
     'Create an RSA KMS key with ENCRYPT_DECRYPT usage, and give the stores its public key',
@@ -228,7 +228,7 @@ AWS documentation: [Asymmetric keys in AWS KMS](https://docs.aws.amazon.com/kms/
 
 <Quiz
   qnum={10}
-  total={20}
+  total={22}
   question="A security team edits the key policy of a customer managed key. It removes the statement for the account root principal (arn:aws:iam::111122223333:root) that the console adds by default. The remaining statements let the KeyAdmin role manage the key and let the ReportRole role perform kms:Decrypt. The IAM policy of ReportRole contains no KMS permissions. BatchRole, in the same account, has an IAM policy that allows kms:Decrypt on this key. The key has no grants, and no other policies restrict the two roles. What is the result when the two roles call Decrypt with this key?"
   options={[
     'ReportRole and BatchRole can both decrypt',
@@ -252,7 +252,7 @@ AWS documentation: [Key policies in AWS KMS](https://docs.aws.amazon.com/kms/lat
 
 <Quiz
   qnum={11}
-  total={20}
+  total={22}
   question="A simulation program reads a database username and password from Secrets Manager once at startup. It then runs for up to 10 days without interruption and logs in to the database again every hour with these credentials. The program comes from a vendor, cannot be changed, and may start at any time. Company policy requires that secrets in Secrets Manager rotate automatically at least every 30 days, and a rotation must not cause login failures for a running program. How should rotation be configured?"
   options={[
     'Alternating users strategy, with rotation every 7 days',
@@ -276,7 +276,7 @@ AWS documentation: [Lambda function rotation strategies](https://docs.aws.amazon
 
 <Quiz
   qnum={12}
-  total={20}
+  total={22}
   question="The IAM policy of the operations staff is managed by headquarters, and the team cannot change it. The policy allows reading all Parameter Store parameters in the account but contains no KMS permissions. The team wants to put the database password, feature flags and timeout values of a Lambda function into Parameter Store. During troubleshooting, the operations staff must be able to see the feature flags and timeout values but must not see the password. The function must be able to read all settings. Which two actions meet these requirements? (Choose TWO)"
   options={[
     'Store the password as a SecureString, encrypted with the default AWS managed key aws/ssm',
@@ -301,7 +301,7 @@ AWS documentation: [How Parameter Store authorizes parameter retrieval](https://
 
 <Quiz
   qnum={13}
-  total={20}
+  total={22}
   question="A Lambda function of a ride-hailing service reads the database password from Secrets Manager during initialization and then keeps using the cached value. The password rotates automatically early every morning, and the old password becomes invalid at that moment. Existing execution environments can then no longer open new database connections, and orders keep failing until the environments are recycled. The team requires that the first order after a rotation succeeds and that the normal number of secret reads does not increase. Which approach fits best?"
   options={[
     'Use an EventBridge rule for successful rotations to update the function configuration',
@@ -325,7 +325,7 @@ AWS documentation: [Get secrets from AWS Secrets Manager](https://docs.aws.amazo
 
 <Quiz
   qnum={14}
-  total={20}
+  total={22}
   question="A developer tests a program in a virtual machine on a laptop. The program does not use an AWS SDK and signs its requests to DynamoDB with its own SigV4 code. After the laptop slept overnight, every request from the virtual machine is rejected with an error message that contains Signature expired. The developer obtained new temporary credentials, but the problem remains. The same program with the same new credentials works normally when it runs directly on the laptop. How can the problem be solved?"
   options={[
     'Add the session token of the temporary credentials to the headers of the requests',
@@ -349,7 +349,7 @@ AWS documentation: [AWS Signature Version 4 for API requests](https://docs.aws.a
 
 <Quiz
   qnum={15}
-  total={20}
+  total={22}
   question="At 09:00, the backend of an accounting system obtains temporary credentials of an IAM role for a 3-hour session. At 10:00, it uses these credentials to generate an S3 presigned URL for a private report, sets the URL to expire after 4 hours, and emails it to a customer. On that day, the permissions of the role, the bucket policy and the report do not change. By what time must the customer start the download at the latest?"
   options={[
     '11:00',
@@ -373,7 +373,7 @@ AWS documentation: [Download and upload objects with presigned URLs](https://doc
 
 <Quiz
   qnum={16}
-  total={20}
+  total={22}
   question="The desktop application of a video post-production company uploads footage directly to S3, and one job takes up to 5 hours. Users sign in with an account system that the company built itself and that does not support OIDC. The application then requests temporary credentials from a backend on ECS, and the backend uses its task role to call AssumeRole for UploadRole, which can only upload footage. When a developer sets DurationSeconds to 5 hours, the AssumeRole call fails. Which approach lets the whole job finish successfully?"
   options={[
     'Have the application call AssumeRoleWithWebIdentity with the sign-in token instead',
@@ -397,7 +397,7 @@ AWS documentation: [AssumeRole API reference](https://docs.aws.amazon.com/STS/la
 
 <Quiz
   qnum={17}
-  total={20}
+  total={22}
   question="After signing in with IAM Identity Center, a developer runs the code of an order function locally, and all tests pass. After deployment to Lambda, however, the function often fails because its execution role lacks permissions, since the developer has much broader permissions than the execution role. The policy of the execution role changes almost every week, and the permissions in local tests must match it at all times. The team wants to discover missing permissions when the code runs locally, without changing the code. Which approach fits best?"
   options={[
     'Create a permission set from the policy of the execution role, and have the developer sign in with it',
@@ -421,7 +421,7 @@ AWS documentation: [Named profiles for the AWS CLI](https://docs.aws.amazon.com/
 
 <Quiz
   qnum={18}
-  total={20}
+  total={22}
   question="The IAM role of a reporting program has a permissions boundary. The identity-based policy of the role allows all S3 and SQS actions and dynamodb:Query. The permissions boundary allows s3:GetObject, s3:PutObject, all DynamoDB actions and lambda:InvokeFunction. Both policies apply to all resources, and no other policies affect the role. Which two calls succeed when the program runs with this role? (Choose TWO)"
   options={[
     'Query on a DynamoDB table',
@@ -446,7 +446,7 @@ AWS documentation: [Permissions boundaries for IAM entities](https://docs.aws.am
 
 <Quiz
   qnum={19}
-  total={20}
+  total={22}
   question="A startup offers a cloud cost analysis service. Customers create a role in their own AWS account that trusts the account of the startup, and the backend of the service then reads their billing data through AssumeRole. An audit finds that support engineers can also assume the customer roles with their own IAM role. All parameters that the service uses to call AssumeRole are stored in a customer settings table. Engineers query this table when they handle complaints, and this permission must stay. After the fix, the role of the engineers must no longer be able to assume the customer roles, even if it has the sts:AssumeRole permission. Which approach should the startup take?"
   options={[
     'Generate a different ExternalId for each customer, and ask customers to require it in the trust policy',
@@ -470,7 +470,7 @@ AWS documentation: [AWS JSON policy elements: Principal](https://docs.aws.amazon
 
 <Quiz
   qnum={20}
-  total={20}
+  total={22}
   question="A platform team prepared an execution role for an order function. Its trust policy allows only Lambda to assume it, and its permissions only allow reading the orders table. The IAM policy of a developer allows lambda:CreateFunction, but creating the function with this role is denied. The platform team requires that the developer can assign only this role to Lambda functions, cannot assign other roles, and cannot assume the role directly. Which permission should be added for the developer?"
   options={[
     'Allow iam:PassRole on this role, limited to passing it to Lambda',
@@ -489,6 +489,55 @@ Specifying an execution role when a function is created means **passing** the ro
 - **sts:AssumeRole**: This is the permission for assuming the role directly, which the platform team does not allow. It is also not the permission that is checked when a role is assigned to a new function.
 
 AWS documentation: [Grant a user permissions to pass a role to an AWS service](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_passrole.html), [Defining Lambda function permissions with an execution role](https://docs.aws.amazon.com/lambda/latest/dg/lambda-intro-execution-role.html)
+
+</Quiz>
+
+<Quiz
+  qnum={21}
+  total={22}
+  question="A team has deployed a Regional REST API in ap-northeast-1. External customers must be able to call it at https://api.example.com. The public hosted zone for example.com is in Route 53. The team is about to create a custom domain name in API Gateway. Which two other steps are needed? (Choose TWO)"
+  options={[
+    'Create an alias record for the custom domain endpoint in a private hosted zone',
+    'Request a public certificate from ACM in us-east-1',
+    'Issue a private certificate from AWS Private CA in ap-northeast-1',
+    'Request a public certificate from ACM in ap-northeast-1',
+    'Create an alias record for the custom domain endpoint in the public hosted zone',
+  ]}
+  answer={[3, 4]}>
+
+**Correct: D, E**
+
+A Regional endpoint needs an **ACM certificate in the same Region as the API**. Once the custom domain name exists, API Gateway provides an endpoint domain. An **alias record** in the public hosted zone points to it so that customers can find the API.
+
+- **Private hosted zone**: Only the VPCs associated with it can look up its records, so external customers could not resolve the name.
+- **Certificate in us-east-1**: A certificate in this Region is used for CloudFront and for edge-optimized API endpoints. The Regional endpoint here is in ap-northeast-1 and cannot use it.
+- **Private certificate**: The computers of external customers do not trust the certificate authority of the company, so they would get a certificate error.
+
+AWS documentation: [Setting up a custom domain name for a Regional API](https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-regional-api-custom-domain-create.html), [Routing traffic to API Gateway with Route 53](https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-to-api-gateway.html)
+
+</Quiz>
+
+<Quiz
+  qnum={22}
+  total={22}
+  question="A company runs 12 internal microservices that connect to each other through internal names such as orders.internal. Security policy requires both sides of a connection to present a certificate so that each can verify the other. If the certificate of one service leaks, it must be possible to revoke only that certificate. How should the team obtain the certificates?"
+  options={[
+    'Create a certificate authority in AWS Private CA and issue a certificate for each service',
+    'Create a self-signed certificate for each service with OpenSSL and store it in Secrets Manager',
+    'Create an asymmetric key for each service in AWS KMS and download the public key',
+    'Request a public certificate from ACM for each service and validate the domain by DNS',
+  ]}
+  answer={0}>
+
+**Correct: A**
+
+With **AWS Private CA**, the company runs its own **certificate authority (CA)** and can issue certificates for internal names. The services only have to trust this CA to verify each other. A leaked certificate can be revoked individually, and the other services learn about it through a revocation list or OCSP.
+
+- **Self-signed certificates**: There is no shared certificate authority. Each service would have to trust the other 11 certificates one by one, and there is no way to revoke a single one.
+- **Asymmetric KMS keys**: A public key is not a certificate. It contains neither the name of the service nor an issuer, so a TLS connection cannot use it to verify the other side.
+- **Public certificates from ACM**: Public certificates work only for public domains that you can prove you own. Internal names ending in `.internal` cannot be validated.
+
+AWS documentation: [What is AWS Private CA?](https://docs.aws.amazon.com/privateca/latest/userguide/PcaWelcome.html), [Planning certificate revocation](https://docs.aws.amazon.com/privateca/latest/userguide/revocation-setup.html)
 
 </Quiz>
 

@@ -196,7 +196,7 @@ $ aws sqs receive-message \
 
 ## EventBridge：事件匯流排與規則比對
 
-EventBridge 比 SNS 更聰明：它是一個**事件匯流排（event bus）**，事件進來後用**規則（rule）**依內容（來源、類型、欄位值）比對，符合的才轉送到對應**目標（target）**。一個事件可以觸發多個目標。
+EventBridge 比 SNS 更聰明：它是一個**事件匯流排（event bus）**，事件進來後用**規則**（rule）依內容（來源、類型、欄位值）比對，符合的才轉送到對應**目標（target）**。一個事件可以觸發多個目標。
 
 - **事件模式比對（event pattern）**：用 JSON 條件過濾，例如「只有 `detail.status = FAILED` 的訂單事件才通知值班群組」。這種「依內容分流」SNS 只做得到一部分（每個訂閱可設篩選政策，依 message attributes 或訊息本文過濾，較陽春）。
 - **排程規則（scheduled rules）**：用 cron 或 rate 表達式定時觸發目標，例如每天凌晨 2 點跑一支清檔 Lambda。這是**無伺服器版的排程器**，取代你自己開 EC2 跑 cron。

@@ -5,13 +5,13 @@ title: Domain 1 練習題
 
 # Domain 1 原創練習題（仿官方考題風格）
 
-先自己點選答案，再按「**顯示答案與解析**」。本頁對齊 DVA-C03 官方題型：**情境式題幹、開發者視角**，考的是**開發細節與取捨**（並發、版本別名、重試、冷啟動、整合方式、索引設計、一致性、事件驅動流程…），而非 SAA 那種純架構選型。選項皆為合理的 AWS 做法（誘答選項不會明顯錯誤），部分題用「**最少程式碼變更／最符合最佳實務／最具成本效益**」等**限定詞**逼你比較。包含**單選**與**複選（Choose TWO）**兩種題型。題目為**原創**內容（非真實考題）。
+先自己點選答案，再按「**顯示答案與解析**」。本頁對齊 DVA-C03 官方題型：**情境式題幹、開發者視角**，考的是**開發細節與取捨**（並發、版本別名、重試、冷啟動、整合方式、索引設計、一致性、事件驅動流程…），而非 SAA 那種純架構選型。選項皆為合理的 AWS 做法（誘答選項不會明顯錯誤），部分題用「**最少程式碼變更／最符合最佳實務／最具成本效益**」等**限定詞**逼你比較。包含**單選**與**複選**（Choose TWO）兩種題型。題目為**原創**內容（非真實考題）。
 
 <QuizProgress />
 
 <Quiz
   qnum={1}
-  total={20}
+  total={22}
   question="一個 AWS 帳號在東京 Region 的 Lambda 並行上限是 1,000。訂單函式設有 300 個保留並行；付款函式設有 200 個保留並行，其中 100 個再設為佈建並行。報表函式沒有保留並行，只有 50 個佈建並行，用量也不會超過這個數字。其餘函式都沒有並行設定，尖峰時合計最多可以使用多少並行？"
   options={[
     '350',
@@ -35,7 +35,7 @@ title: Domain 1 練習題
 
 <Quiz
   qnum={2}
-  total={20}
+  total={22}
   question="某保險公司的保費試算服務使用 API Gateway REST API 與一支 Lambda 函式，每次發版都會同時修改請求模型與函式程式碼，並重新部署 API。公司要求：正式環境出問題時，值班人員只要將 prod 階段切回先前的 API 部署，不做其他動作，API 定義與函式程式碼就都要回到當時的狀態。REST API 的整合應該怎麼設定？"
   options={[
     '指向不含限定詞的函式 ARN，每次發版更新函式程式碼',
@@ -59,7 +59,7 @@ API 部署是 API 定義的**快照**，整合所指向的 ARN 也在裡面。�
 
 <Quiz
   qnum={3}
-  total={20}
+  total={22}
   question="一支以 Node.js 24 撰寫的 Lambda 函式一天只被叫用幾十次，冷啟動約 4 秒。它在處理常式外依序連接四個外部服務，但一個請求通常只用到其中一個；部署套件解壓縮後有 180 MB，大部分是程式沒有引用的套件。團隊不接受閒置時也要付費的做法。哪些做法能縮短冷啟動時的回應時間？（選兩項）"
   options={[
     '第一次用到某個服務時才建立連線，並保存在全域變數中',
@@ -84,7 +84,7 @@ API 部署是 API 定義的**快照**，整合所指向的 ARN 也在裡面。�
 
 <Quiz
   qnum={4}
-  total={20}
+  total={22}
   question="團隊向廠商購買了一個 Lambda 程式套件，它只會從環境變數 LICENSE_KEY 讀取授權碼，程式碼不能修改。開發者對這支函式只有唯讀權限，平時要在主控台查看記憶體、逾時與 VPC 設定。資安規定開發者不得看到授權碼的明文。哪個做法最合適？"
   options={[
     '以客戶託管金鑰加密環境變數，並且不授權開發者用它解密',
@@ -108,7 +108,7 @@ API 部署是 API 定義的**快照**，整合所指向的 ARN 也在裡面。�
 
 <Quiz
   qnum={5}
-  total={20}
+  total={22}
   question="發票系統的 Lambda 函式由 S3 事件非同步叫用，失敗目的地設為一個 SQS 佇列。函式以 try/catch 包住整段處理，遇到錯誤就記錄一行日誌，然後正常結束。上週日誌中有 40 筆資料庫寫入錯誤，佇列中卻只有幾筆函式逾時的事件。怎麼讓寫入失敗的事件也進入佇列？"
   options={[
     '在 catch 區塊記錄日誌後，重新擲出原本的例外',
@@ -132,7 +132,7 @@ Lambda 依**叫用結果**判斷成敗。例外被攔下後正常結束，對 La
 
 <Quiz
   qnum={6}
-  total={20}
+  total={22}
   question="某物流公司以 API Gateway HTTP API 提供運單服務。員工從公司自己的 OIDC 身分系統登入，前端只會取得一個 JWT 存取權杖；權杖含有 API 所需的 scope，效期固定為 8 小時，團隊無法變更。員工離職時，人資系統會立即將帳號寫入 DynamoDB 的停用名單。公司要求，帳號寫入名單後最慢 10 分鐘，這位員工手上的權杖就不能再呼叫 API。哪個授權方式最合適？"
   options={[
     'Cognito 使用者池授權方，並在方法上設定 scope',
@@ -156,7 +156,7 @@ Lambda 依**叫用結果**判斷成敗。例外被攔下後正常結束，對 La
 
 <Quiz
   qnum={7}
-  total={20}
+  total={22}
   question="前端網站（https://app.example.com）從瀏覽器以 POST 呼叫另一個網域的 API Gateway REST API。POST 方法使用非代理的 Lambda 整合，函式只傳回訂單資料，由對應範本轉成回應內容。開發者自行建立 OPTIONS 方法後，預檢已經通過，函式也正常執行，瀏覽器卻回報 POST 的回應缺少 Access-Control-Allow-Origin。這個標頭應該加在哪裡？"
   options={[
     '函式傳回物件中的 headers 欄位',
@@ -180,7 +180,7 @@ Lambda 依**叫用結果**判斷成敗。例外被攔下後正常結束，對 La
 
 <Quiz
   qnum={8}
-  total={20}
+  total={22}
   question="某電商的 Orders 資料表以 userId 為分區鍵、orderId 為排序鍵；orderId 以建立時間開頭，例如 20261224T093015-7F3A，每個項目另有 createdAt 屬性。資料表已經上線，每秒寫入數千筆訂單，有些企業客戶累積了數十萬筆。團隊要新增一頁，列出某位使用者在指定日期範圍內的訂單。哪個做法的讀取與寫入成本最低？"
   options={[
     '建立 userId 與 createdAt 的 LSI，對它執行 Query',
@@ -204,7 +204,7 @@ orderId 以時間開頭，依字串排序就等於依時間排序。對**排序�
 
 <Quiz
   qnum={9}
-  total={20}
+  total={22}
   question="訂票網站在付款前，要從 DynamoDB 讀取購物車中 20 個座位的價格。各座位的項目互不相關，分區鍵都不同，每個項目小於 4 KB，後台隨時可能調整價格。付款前讀到的價格必須反映所有已經成功的更新，請求次數與消耗的讀取容量也要最少。哪個做法最合適？"
   options={[
     '以一個 ConsistentRead 為 true 的 BatchGetItem 讀取',
@@ -228,7 +228,7 @@ orderId 以時間開頭，依字串排序就等於依時間排序。對**排序�
 
 <Quiz
   qnum={10}
-  total={20}
+  total={22}
   question="某疫苗倉儲公司的溫度感測器將讀數寫入一個 DynamoDB 資料表。感測器數量固定，未來一年也不會增加，所以資料表的流量日夜幾乎不變：每秒寫入 1,450 到 1,500 次，每次不到 1 KB，平均分散在各分區鍵。團隊要求寫入不能被節流，輸送量的費用則越低越好。哪種容量設定最合適？"
   options={[
     '隨需容量模式，並保留預設輸送量設定',
@@ -252,7 +252,7 @@ orderId 以時間開頭，依字串排序就等於依時間排序。對**排序�
 
 <Quiz
   qnum={11}
-  total={20}
+  total={22}
   question="開發者以自訂迴圈包住 DynamoDB 的寫入呼叫，迴圈最多執行 5 次，每次固定等待 100 毫秒；SDK 的最大嘗試次數是 3（含第一次），並使用內建的指數退避與抖動。資料表被節流時，同一筆寫入最多會送出 15 次，讓節流更嚴重。團隊要求每筆寫入最多送出 5 次，重試的等待時間要逐次拉長並隨機錯開。哪個做法最合適？"
   options={[
     '將自訂迴圈減為 2 次，並保留 SDK 目前的設定',
@@ -276,7 +276,7 @@ orderId 以時間開頭，依字串排序就等於依時間排序。對**排序�
 
 <Quiz
   qnum={12}
-  total={20}
+  total={22}
   question="某影像後製平台讓合作片商的員工從瀏覽器上傳字幕檔，並存放在 S3，每個檔案都不到 2 MB。片商的防火牆只放行平台 API 的網域，其他網域一律封鎖。瀏覽器中不能出現 AWS 憑證，平台也不想撰寫或維護接收檔案的程式。哪個做法最合適？"
   options={[
     '由後端以 AssumeRole 取得臨時憑證，並交給前端的 SDK',
@@ -300,7 +300,7 @@ orderId 以時間開頭，依字串排序就等於依時間排序。對**排序�
 
 <Quiz
   qnum={13}
-  total={20}
+  total={22}
   question="旅遊 App 以 SDK 的傳輸管理工具將數 GB 的影片上傳到 S3，使用者常在傳到一半時關閉 App，之後就不再續傳。貯體從未啟用版本控制；帳單顯示儲存了 5 TB，但列出所有物件後，加總只有 3 TB。團隊要自動減少多出來的費用，已完成的影片則要永久保留。哪個生命週期規則最合適？"
   options={[
     '在物件建立 90 天後，讓目前版本到期刪除',
@@ -324,7 +324,7 @@ orderId 以時間開頭，依字串排序就等於依時間排序。對**排序�
 
 <Quiz
   qnum={14}
-  total={20}
+  total={22}
   question="報表程式從地端搬到一台 EC2 執行個體，執行個體附加了 IAM 角色 report-role。啟動腳本沿用舊設定，仍在環境變數中放入 IAM 使用者 batch-user 的存取金鑰；~/.aws/credentials 的 default 設定檔則存有 IAM 使用者 dev-user 的金鑰。維運人員以 IAM 角色 ops-role 透過 Session Manager 登入後執行啟動腳本，程式以 SDK 的預設憑證提供者鏈建立用戶端，並呼叫 ListBuckets。CloudTrail 會記錄哪一個身分？"
   options={[
     'IAM 角色 ops-role',
@@ -348,7 +348,7 @@ orderId 以時間開頭，依字串排序就等於依時間排序。對**排序�
 
 <Quiz
   qnum={15}
-  total={20}
+  total={22}
   question="沖印網站以 ECS 任務處理 SQS 佇列中的排版工作，佇列的可見性逾時為 5 分鐘。一個任務在 10:00 收到訊息，10:04 發現來不及完成，於是呼叫 ChangeMessageVisibility，將 VisibilityTimeout 設為 600 秒。10:06 這個任務當機，訊息還沒有刪除。依可見性逾時計算，其他任務最早在什麼時間可以收到這則訊息？"
   options={[
     '10:05',
@@ -372,7 +372,7 @@ orderId 以時間開頭，依字串排序就等於依時間排序。對**排序�
 
 <Quiz
   qnum={16}
-  total={20}
+  total={22}
   question="某銀行以 SQS FIFO 佇列接收轉帳指令，MessageGroupId 設為分行代碼，由 Lambda 函式處理，批次大小為 1。佇列設有死信佇列，maxReceiveCount 為 3。甲、乙兩位客戶屬於同一家分行：甲先送出一筆格式錯誤的指令，函式每次處理它都會擲出例外；接著甲和乙各送出一筆正常的指令。這兩筆正常的指令會如何處理？"
   options={[
     '兩筆都跟著錯誤的訊息一起移到死信佇列',
@@ -396,7 +396,7 @@ FIFO 佇列在同一個**訊息群組（MessageGroupId）** 內依序處理：�
 
 <Quiz
   qnum={17}
-  total={20}
+  total={22}
   question="某外送平台把訂單事件發布到一個 SNS 標準主題，事件種類寫在訊息屬性 eventType，訊息本文則是壓縮後再以 Base64 編碼的內容。新的退款程式有自己的 SQS 佇列，取出訊息後會直接解碼本文，而且只能處理 refund 事件。發布端與退款程式都無法修改。這個佇列的 SNS 訂閱應該加上哪兩項設定？（選兩項）"
   options={[
     '設定重新導向政策，指定死信佇列（RedrivePolicy）',
@@ -421,7 +421,7 @@ FIFO 佇列在同一個**訊息群組（MessageGroupId）** 內依序處理：�
 
 <Quiz
   qnum={18}
-  total={20}
+  total={22}
   question="旅行社以 Step Functions 為旅行團開票。狀態機的 Map 狀態（MaxConcurrency 為 1）逐一處理約 40 位團員，每次迭代由 Lambda 函式開立一張機票。航空公司規定全團必須一起成立：任何一位團員因資料錯誤而開票失敗，後面的機票就不能再開，並要執行取消函式，依團號取消已開立的機票。目前任何一張失敗，整個執行就直接以失敗結束。哪個做法最合適？"
   options={[
     '在 Map 狀態之後加上 Choice 狀態，有失敗時轉到取消函式',
@@ -445,7 +445,7 @@ Map 的任何一次迭代出現未處理的錯誤時，整個 Map 狀態就會�
 
 <Quiz
   qnum={19}
-  total={20}
+  total={22}
   question="一個 REST API 使用 Lambda 代理整合，dev 與 prod 階段分別叫用同一個函式的 dev 與 prod 別名。公司規定：在 dev 測試通過的函式版本，必須原封不動供 prod 使用，上線時只能變更 prod 別名指向的版本。兩個階段要呼叫不同的庫存服務網址。哪兩個做法符合規定？（選兩項）"
   options={[
     '測試通過後更新函式的環境變數，再發布新版本供 prod 別名使用',
@@ -470,7 +470,7 @@ Map 的任何一次迭代出現未處理的錯誤時，整個 Map 狀態就會�
 
 <Quiz
   qnum={20}
-  total={20}
+  total={22}
   question="展覽館的驗票閘門透過 API Gateway HTTP API 上傳入場紀錄。平時每秒約 20 筆，開場時會連續 10 分鐘達到每秒 1,000 筆。紀錄要寫入地端的票務系統，它每秒最多接受 400 筆，短期內無法擴充。閘門只需要收到「已接收」的回應，被拒絕的請求不會重送。紀錄可以晚一小時寫入，但不能遺失。哪個做法最合適？"
   options={[
     '以服務整合將請求寫入 SQS 佇列，由限制速率的工作程式寫入票務系統',
@@ -489,6 +489,54 @@ Map 的任何一次迭代出現未處理的錯誤時，整個 Map 狀態就會�
 - **EventBridge 規則**：事件一到就會觸發函式，開場時仍以每秒約 1,000 筆的速度寫入，超過票務系統每秒 400 筆的上限；重試用完的紀錄就會遺失。
 
 官方文件：[HTTP API 的 AWS 服務整合](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-develop-integrations-aws-services.html)
+
+</Quiz>
+
+<Quiz
+  qnum={21}
+  total={22}
+  question="遊戲 App 每秒送出約 2,000 筆 JSON 格式的點擊事件。分析師用 Athena 查詢這些事件，為了減少掃描的資料量，S3 裡的檔案必須是 Parquet 格式。資料晚五分鐘沒有關係，開發團隊不想撰寫和維護任何讀取或轉換資料的程式。哪個做法最合適？"
+  options={[
+    '將事件送到 Amazon Data Firehose，啟用紀錄格式轉換後寫入 S3',
+    '以 PutObject 將每筆事件寫入 S3，再由 AWS Glue 作業定期轉換',
+    '將事件送到 Kinesis Data Streams，由 Lambda 函式轉換後寫入 S3',
+    '將事件送到 Amazon SQS 佇列，由 Lambda 函式批次轉換後寫入 S3',
+  ]}
+  answer={0}>
+
+**正解：A**
+
+**Amazon Data Firehose** 會把收到的資料累積成一批再寫入 S3，並且內建**紀錄格式轉換**，可以依 AWS Glue Data Catalog 裡的資料表定義，把 JSON 轉成 Parquet。整個流程只需要設定，不必寫程式。
+
+- **PutObject 加 Glue 作業**：每天會產生超過 1.7 億個小檔案，寫入請求的費用很高，Glue 作業的轉換指令碼也要自己維護。
+- **Kinesis Data Streams 加 Lambda**：做得到，但轉換格式的函式要自己撰寫和維護。有好幾個程式要即時讀取同一份資料時，才適合這樣設計。
+- **SQS 加 Lambda**：轉換和寫檔的程式要自己維護。每批訊息還會各自產生一個小檔案，Athena 查詢大量小檔案的效率不好。
+
+官方文件：[在 Amazon Data Firehose 轉換紀錄格式](https://docs.aws.amazon.com/firehose/latest/dev/record-format-conversion.html)
+
+</Quiz>
+
+<Quiz
+  qnum={22}
+  total={22}
+  question="一家 SaaS 公司要在網頁裡加上使用量圖表，讓客戶可以自行篩選日期和部門。客戶以 Amazon Cognito 登入，沒有 AWS 帳號，而且只能看到自己公司的資料。前端團隊不想自行開發圖表元件。哪個做法最合適？"
+  options={[
+    '在 Amazon CloudWatch 建立儀表板，將共用連結放進網頁',
+    '在 Amazon Athena 執行查詢，由後端將 CSV 結果傳給網頁',
+    '在 Amazon Managed Grafana 建立工作區，為每個客戶開設帳號',
+    '在 Amazon Quick Sight 建立儀表板，由後端產生嵌入網址',
+  ]}
+  answer={3}>
+
+**正解：D**
+
+**Amazon Quick Sight** 的儀表板可以**嵌入**自己的網頁。後端確認客戶的身分後，用 API 產生只能使用一次的嵌入網址，並附上客戶的識別資訊，由**資料列層級安全性**過濾出他能看的資料。
+
+- **CloudWatch 共用儀表板**：拿到連結的人看到的是同一份儀表板，無法限制每位客戶只看自己公司的資料。它適合讓團隊以外的人查看系統的運作狀況。
+- **Athena 查詢結果**：它只提供資料，篩選功能和圖表都要由前端團隊自行開發。
+- **Amazon Managed Grafana**：它主要供內部團隊監控系統，使用者要透過 IAM Identity Center 或 SAML 登入，客戶得再管理一組帳號。
+
+官方文件：[為匿名使用者產生嵌入網址（API）](https://docs.aws.amazon.com/quicksight/latest/APIReference/API_GenerateEmbedUrlForAnonymousUser.html)
 
 </Quiz>
 

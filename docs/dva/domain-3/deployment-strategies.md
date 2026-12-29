@@ -12,7 +12,7 @@ title: 部署策略（藍綠、金絲雀、滾動）
 - **部署（Deployment）**：把你寫好的新版程式碼，實際推上去取代線上正在跑的舊版，讓使用者用到新版。
 - **就地部署（In-place）**：不另外開機器，直接在**現有的伺服器上**把舊版換成新版。省資源，但換的當下可能短暫不能服務。
 - **滾動部署（Rolling）**：把一群伺服器分成好幾批，**一批一批**慢慢換新版，而不是一次全換。
-- **藍綠部署（Blue/Green）**：同時準備兩套環境——**藍（現行舊版）**與**綠（全新新版）**，驗證綠沒問題後，把流量**一次切**到綠。
+- **藍綠部署（Blue/Green）**：同時準備兩套環境——**藍**（現行舊版）與**綠**（全新新版），驗證綠沒問題後，把流量**一次切**到綠。
 - **金絲雀部署（Canary）**：先放**一小撮**流量（例如 10%）到新版試水溫，觀察沒問題再把剩下的切過去。名字來自礦工用金絲雀偵測毒氣。
 - **回復（Rollback）**：新版出事時，把流量／程式**退回舊版**的動作。回復越快，使用者受影響越短。
 - **停機時間（Downtime）**：部署過程中服務「不能用」的那段時間。好的策略追求**零停機（zero-downtime）**。
@@ -107,7 +107,7 @@ title: 部署策略（藍綠、金絲雀、滾動）
 命名規則很好記：**`平台 + Canary/Linear/AllAtOnce + 百分比 + 時間`**。看到 `Canary10Percent5Minutes` 就是「先 10%、等 5 分鐘、再全切」。ECS 要用 `ECS` 開頭的另一組，例如 `CodeDeployDefault.ECSCanary10Percent5Minutes`。
 
 :::info[🔑 CodeDeploy 的 AppSpec 與生命週期鉤子]
-CodeDeploy 靠一個 `appspec.yml` 描述怎麼部署，裡面可掛**生命週期鉤子（lifecycle hooks）**跑你的 Lambda 驗證函式。對 Lambda／ECS 藍綠，關鍵鉤子是 **`BeforeAllowTraffic`**（切流量前驗證）與 **`AfterAllowTraffic`**（切流量後驗證）。驗證不過，CodeDeploy 會**自動回復**。這是把「金絲雀 + 自動回復」做成自動化的核心。
+CodeDeploy 靠一個 `appspec.yml` 描述怎麼部署，裡面可掛**生命週期鉤子**（lifecycle hooks）跑你的 Lambda 驗證函式。對 Lambda／ECS 藍綠，關鍵鉤子是 **`BeforeAllowTraffic`**（切流量前驗證）與 **`AfterAllowTraffic`**（切流量後驗證）。驗證不過，CodeDeploy 會**自動回復**。這是把「金絲雀 + 自動回復」做成自動化的核心。
 :::
 
 ### Lambda 別名加權流量切換（canary／linear）

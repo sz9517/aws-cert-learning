@@ -195,4 +195,6 @@ title: 雲端技術與服務（二）：其他常考服務
 
 </Refs>
 
+👉 練這一篇的服務：[CLF 練習題（二）：其他常考服務](./more-services-quiz.md)
+
 👉 下一個領域：[帳務、定價與支援](./billing-pricing-support.md)

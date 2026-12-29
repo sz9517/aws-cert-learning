@@ -95,5 +95,6 @@ All of these work the same way: you hand over data and get a result back. First 
 
 ## Next
 
+- 📝 Practice this page first: [Practice Questions: Other Services on the Exam (23 questions)](/saa/exam-prep/other-services-quiz)
 - ⚡ Review before the exam: [Exam Cram Sheet](/saa/exam-prep/cram)
 - ✍️ Test yourself: [Full mock exam (65 questions)](/saa/exam-prep/mock-exam)

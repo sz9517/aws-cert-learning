@@ -1097,6 +1097,8 @@ AWS documentation: [What is AWS Compute Optimizer](https://docs.aws.amazon.com/c
 
 ---
 
+👉 16 more questions: [CLF Practice Questions (2): Other Services](./more-services-quiz.md)
+
 👉 Now take the full exam: [CLF Full Mock Exam (65 questions)](./clf-mock-exam.md)
 
 🎉 Your CLF foundation is set! Ready for the architect cert? Next 👉 [SAA Exam Info & Study Plan](../saa/exam-info.md)

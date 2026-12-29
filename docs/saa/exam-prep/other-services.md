@@ -95,5 +95,6 @@ title: 其他常考服務：AI、監看、部署與治理
 
 ## 下一步
 
+- 📝 先練這一頁：[其他常考服務練習題（23 題）](/saa/exam-prep/other-services-quiz)
 - ⚡ 考前複習：[考前衝刺重點](/saa/exam-prep/cram)
 - ✍️ 驗收：[綜合模擬考（65 題）](/saa/exam-prep/mock-exam)
