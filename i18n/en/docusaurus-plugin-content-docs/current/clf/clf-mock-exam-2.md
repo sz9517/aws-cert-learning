@@ -5,7 +5,7 @@ title: CLF Full Mock Exam B (65 questions)
 
 # CLF Full Mock Exam B (65 questions)
 
-This is the **second** CLF-C02 full mock exam (Exam B): 65 brand-new original questions, entirely different from the first one, to add practice volume and test whether it has all come together. Questions are weighted across the four official domains: Cloud Concepts, Security and Compliance, Technology and Services, and Billing, Pricing, and Support. Click Start above to begin the timer (about 90 minutes), answer everything, then hit Submit to see your score and a per-domain breakdown. A few questions are **multiple-answer (Choose TWO)**; the rest are single-answer. All questions are **original** style-matched content, not real exam questions.
+This is the **second** CLF-C02 full mock exam (Exam B): 65 brand-new original questions, entirely different from the first one, to add practice volume and test whether it has all come together. Questions are weighted across the four official domains: Cloud Concepts, Security and Compliance, Technology and Services, and Billing, Pricing, and Support. Click Start below to begin the timer (about 90 minutes), answer everything, then hit Submit to see your score and a per-domain breakdown. A few questions are **multiple-answer (Choose TWO)**; the rest are single-answer. All questions are **original** style-matched content, not real exam questions.
 
 <ExamMode time={90} pass={70} domains={[
   {name: 'Cloud Concepts', from: 1, to: 16},

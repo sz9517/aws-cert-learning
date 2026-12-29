@@ -5,7 +5,7 @@ title: Full Mock Exam B (65 questions)
 
 # SAA-C03 Full Mock Exam B (65 questions)
 
-This is the **second** full-length mock: the questions are entirely different from the first one, meant to add practice volume and test whether it has all come together. 65 questions across all four domains, with question style and weighting modeled on SAA-C03. Click Start above to begin the timer, answer every question, then hit Submit to see your score and a per-domain breakdown; after submitting you can toggle "Review wrong answers only" to study your misses. All questions are **original**, written in the official style (scenario stems + qualifiers + some multiple-answer), and are **not real exam questions**.
+This is the **second** full-length mock: the questions are entirely different from the first one, meant to add practice volume and test whether it has all come together. 65 questions across all four domains, with question style and weighting modeled on SAA-C03. Click Start below to begin the timer, answer every question, then hit Submit to see your score and a per-domain breakdown; after submitting you can toggle "Review wrong answers only" to study your misses. All questions are **original**, written in the official style (scenario stems + qualifiers + some multiple-answer), and are **not real exam questions**.
 
 :::info[Suggested exam conditions]
 - **Count / time**: 65 questions, suggested limit of **130 minutes** (about 2 minutes per question).
