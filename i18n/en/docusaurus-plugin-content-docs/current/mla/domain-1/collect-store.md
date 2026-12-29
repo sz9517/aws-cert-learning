@@ -47,7 +47,7 @@ Remember one principle first: **do not let a training job query the production d
 | **Amazon RDS, Aurora** | Export a snapshot to S3 in Parquet format, or connect AWS Glue to a read replica | The primary database is not affected |
 | **DynamoDB** | **Export to S3**, either as a full export or as an incremental export | It uses no read capacity of the table, but point-in-time recovery (PITR) must be turned on first |
 | **OpenSearch Service** | Read the indexes you need with batched queries, then write the results to S3 | Querying too much at once affects the search service |
-| **EFS, EBS** | Copy the files to S3 with DataSync or with commands; EFS can also be mounted directly for the training job | An EBS volume can only be read by the instance it is attached to |
+| **EFS, EBS** | EFS can be mounted directly for the training job or copied to S3 with DataSync; files on EBS are copied with commands from the instance the volume is attached to | DataSync cannot read EBS directly |
 | **Files in your data center** | Move them on a schedule with **AWS DataSync**, or access them through Storage Gateway | It retries automatically and checks integrity |
 
 The files that DynamoDB exports are in DynamoDB JSON or ION format. You cannot train on them yet. Convert them to Parquet or CSV with Glue first.
@@ -164,7 +164,7 @@ with open('orders.csv', 'w', newline='') as f:
     w.writerow(['order_id', 'member_id', 'category', 'amount', 'note'])
     for i in range(200000):
         w.writerow([i, random.randint(1, 50000), random.choice(['shoes', 'books', 'food']),
-                    round(random.uniform(100, 5000), 2), 'gift wrap requested, leave at the door'])
+                    round(random.uniform(100, 5000), 2), 'gift wrap requested and leave at the door'])
 PY
 aws s3 cp orders.csv "s3://$BUCKET/raw/orders/orders.csv"
 

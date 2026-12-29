@@ -194,5 +194,53 @@
   "sidebar.tutorialSidebar.category.DVA 考前衝刺與模擬考.link.generated-index.description": {
     "message": "Once you have finished all four domains, use the developer-focused cheat sheet / decision guide to quickly review the key selections and trade-offs, then take a 65-question full mock exam to test yourself and get used to the pacing.",
     "description": "The generated-index page description for category 'DVA 考前衝刺與模擬考' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.MLA · 機器學習工程師": {
+    "message": "MLA · Machine Learning Engineer",
+    "description": "The label for category 'MLA · 機器學習工程師' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.MLA · 機器學習工程師.link.generated-index.title": {
+    "message": "MLA | Machine Learning Engineer – Associate (MLA-C02)",
+    "description": "The generated-index page title for category 'MLA · 機器學習工程師' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.MLA · 機器學習工程師.link.generated-index.description": {
+    "message": "Complete English study notes, hands-on practice, and questions for AWS Certified Machine Learning Engineer – Associate (MLA-C02). It covers preparing data, developing models, deployment, monitoring, and security, with traditional machine learning and generative AI side by side. A good next step after AIF or SAA.",
+    "description": "The generated-index page description for category 'MLA · 機器學習工程師' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.Domain 1 · 準備 ML 與 AI 的資料 (28%)": {
+    "message": "Domain 1 · Data Preparation for ML and AI (28%)",
+    "description": "The label for category 'Domain 1 · 準備 ML 與 AI 的資料 (28%)' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.Domain 1 · 準備 ML 與 AI 的資料 (28%).link.generated-index.title": {
+    "message": "Domain 1: Data Preparation for ML and AI",
+    "description": "The generated-index page title for category 'Domain 1 · 準備 ML 與 AI 的資料 (28%)' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.Domain 1 · 準備 ML 與 AI 的資料 (28%).link.generated-index.description": {
+    "message": "Weight 28%, the largest domain of MLA. Collecting, storing, and transforming data, feature engineering, data quality and bias, and the data that RAG and fine-tuning need.",
+    "description": "The generated-index page description for category 'Domain 1 · 準備 ML 與 AI 的資料 (28%)' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.Domain 2 · 開發 ML 模型與基礎模型 (24%)": {
+    "message": "Domain 2 · ML Model and Foundation Model Development (24%)",
+    "description": "The label for category 'Domain 2 · 開發 ML 模型與基礎模型 (24%)' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.Domain 2 · 開發 ML 模型與基礎模型 (24%).link.generated-index.title": {
+    "message": "Domain 2: ML Model and Foundation Model Development",
+    "description": "The generated-index page title for category 'Domain 2 · 開發 ML 模型與基礎模型 (24%)' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.Domain 2 · 開發 ML 模型與基礎模型 (24%).link.generated-index.description": {
+    "message": "Weight 24%. Choosing an approach, algorithms, training and tuning, customizing foundation models, and evaluating traditional models and generative AI with the right metrics.",
+    "description": "The generated-index page description for category 'Domain 2 · 開發 ML 模型與基礎模型 (24%)' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.Domain 3 · 部署與編排 (24%)": {
+    "message": "Domain 3 · Deployment and Orchestration (24%)",
+    "description": "The label for category 'Domain 3 · 部署與編排 (24%)' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.Domain 3 · 部署與編排 (24%).link.generated-index.title": {
+    "message": "Domain 3: Deployment and Orchestration of ML and AI Workflows",
+    "description": "The generated-index page title for category 'Domain 3 · 部署與編排 (24%)' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.Domain 3 · 部署與編排 (24%).link.generated-index.description": {
+    "message": "Weight 24%. Choosing an inference option, deploying foundation models, building RAG and AI agents, and automating training and deployment with Pipelines and CI/CD.",
+    "description": "The generated-index page description for category 'Domain 3 · 部署與編排 (24%)' in sidebar 'tutorialSidebar'"
   }
 }

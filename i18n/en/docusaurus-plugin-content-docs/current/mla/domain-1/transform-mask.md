@@ -88,10 +88,10 @@ You cannot mask personal data when you do not know where it is. Choose the tool 
 | A large number of files in S3 with unknown content | **Amazon Macie** | Scans buckets and reports which objects contain sensitive data. It only finds the data and does not change it for you |
 | Tabular data, processed in an ETL workflow | **PII detection transform in Glue** | Finds the columns or cells that contain personal data, and removes or masks them |
 | Tabular data, handled by an analyst | **DataBrew** | Lists the columns with personal data during profiling, and then processes them with recipe steps |
-| A piece of text, such as a support conversation | PII detection in **Amazon Comprehend** | Returns the type and position of the personal data, and can also output the masked text directly |
+| A piece of text, such as a support conversation | PII detection in **Amazon Comprehend** | Returns the type and position of the personal data, and can also output the masked text directly. It supports only English and Spanish |
 | Prompts and responses of a foundation model | **Bedrock Guardrails** | Blocks the content or replaces the data with an identifying label at the moment of the call |
 
-The built-in types of these tools mostly cover documents from the United States and some other countries, and **the Taiwanese national ID number is not included**. For Chinese data, test first, and add your own rules with regular expressions.
+Every tool has its own list of built-in types. **Glue includes the Taiwanese national ID number and passport number**, but for phone numbers it only knows the formats of a few countries, such as the United States and Canada. **The lists of Comprehend and Guardrails have no Taiwanese documents.** Check the list, test with your own data, and add the missing rules with regular expressions.
 
 ## Core 4: methods for masking and anonymizing
 

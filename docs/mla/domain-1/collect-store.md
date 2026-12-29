@@ -47,7 +47,7 @@ title: 收集與存放資料：來源、格式與串流
 | **Amazon RDS、Aurora** | 把快照匯出到 S3，格式是 Parquet；或用 AWS Glue 連接唯讀複本 | 不影響主庫 |
 | **DynamoDB** | **匯出到 S3**，可以選完整匯出或增量匯出 | 不消耗資料表的讀取容量，但要先開啟時間點復原（PITR） |
 | **OpenSearch Service** | 用分批查詢讀出需要的索引，再寫到 S3 | 一次查太多會影響搜尋服務 |
-| **EFS、EBS** | 用 DataSync 或指令複製到 S3；EFS 也可以直接掛載給訓練任務 | EBS 只能由掛載它的執行個體讀取 |
+| **EFS、EBS** | EFS 可以直接掛載給訓練任務，或用 DataSync 複製到 S3；EBS 要從掛載它的執行個體用指令複製 | DataSync 不能直接讀取 EBS |
 | **機房裡的檔案** | **AWS DataSync** 排程搬移，或透過 Storage Gateway 存取 | 自動重試並檢查完整性 |
 
 DynamoDB 匯出的檔案是 DynamoDB JSON 或 ION 格式，還不能直接拿來訓練，要再用 Glue 轉成 Parquet 或 CSV。
@@ -164,7 +164,7 @@ with open('orders.csv', 'w', newline='') as f:
     w.writerow(['order_id', 'member_id', 'category', 'amount', 'note'])
     for i in range(200000):
         w.writerow([i, random.randint(1, 50000), random.choice(['shoes', 'books', 'food']),
-                    round(random.uniform(100, 5000), 2), 'gift wrap requested, leave at the door'])
+                    round(random.uniform(100, 5000), 2), 'gift wrap requested and leave at the door'])
 PY
 aws s3 cp orders.csv "s3://$BUCKET/raw/orders/orders.csv"
 

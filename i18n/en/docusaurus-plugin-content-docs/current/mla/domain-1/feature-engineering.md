@@ -199,7 +199,7 @@ aws sagemaker delete-feature-group --feature-group-name mla-lab-members
 **Expected result:**
 
 - Step 4 shows that `orders_30d` is `7`, with an event time of December 20. The November data was written later, but it did not overwrite this value.
-- Change the second line of step 3 to `2026-12-25T00:00:00Z`, then run it and step 4 again, and you will see the new value.
+- Before you delete the resources, change the second line of step 3 to `2026-12-25T00:00:00Z`, run that line and step 4 again, and you will see the new value.
 
 <Cost title="💰 Cost note">
 

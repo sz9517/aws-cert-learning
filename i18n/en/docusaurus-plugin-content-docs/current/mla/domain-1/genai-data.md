@@ -161,7 +161,7 @@ Fine-tuning is billed by the number of tokens and the number of training epochs.
 2. **Length**: Nothing is above the token limit of the model.
 3. **Pairs**: The answer really answers its prompt. Nothing is empty, and the same question does not have two different answers.
 4. **Duplicates**: The training set does not contain many duplicates, and the validation set does not contain data from the training set.
-5. **Sensitive data**: Find personal data with Comprehend or Guardrails.
+5. **Sensitive data**: For English data, you can find personal data with Comprehend. For Chinese data, use your own regular expressions or Guardrails, and test them first.
 6. **Content safety**: Filter out content that is harmful or discriminatory, or that contains malicious instructions. Someone may put in bad data on purpose to influence the behavior of the model. This is called **data poisoning**.
 
 At the end, let a person check a few dozen records at random, to confirm that the tone and the answers meet the standards of the company.
