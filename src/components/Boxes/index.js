@@ -1,4 +1,12 @@
 import React from 'react';
+import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
+
+// 沒有指定標題時，依目前的語言顯示預設標題
+function useTitle(title, zh, en) {
+  const {i18n} = useDocusaurusContext();
+  if (title !== undefined) return title;
+  return i18n.currentLocale === 'en' ? en : zh;
+}
 
 /**
  * 彩色說明框，外觀比照網站設計稿。
@@ -28,19 +36,21 @@ export function Scenario({title, children}) {
   );
 }
 
-export function Cost({title = '💰 成本提醒', children}) {
+export function Cost({title, children}) {
+  const heading = useTitle(title, '💰 成本提醒', '💰 Cost note');
   return (
     <div className="cbox cbox--cost">
-      {title && <div className="cbox__title">{title}</div>}
+      {heading && <div className="cbox__title">{heading}</div>}
       <div className="cbox__body">{children}</div>
     </div>
   );
 }
 
-export function Vocab({title = '📌 先認識這些名詞', children}) {
+export function Vocab({title, children}) {
+  const heading = useTitle(title, '📌 先認識這些名詞', '📌 Terms to know first');
   return (
     <div className="cbox cbox--vocab">
-      {title && <div className="cbox__title">{title}</div>}
+      {heading && <div className="cbox__title">{heading}</div>}
       <div className="cbox__body">{children}</div>
     </div>
   );
@@ -56,10 +66,11 @@ export function Vocab({title = '📌 先認識這些名詞', children}) {
  *
  *   </Refs>
  */
-export function Refs({title = '📚 官方資料與延伸閱讀', children}) {
+export function Refs({title, children}) {
+  const heading = useTitle(title, '📚 官方資料與延伸閱讀', '📚 Official docs & further reading');
   return (
     <div className="cbox cbox--refs">
-      {title && <div className="cbox__title">{title}</div>}
+      {heading && <div className="cbox__title">{heading}</div>}
       <div className="cbox__body">{children}</div>
     </div>
   );
