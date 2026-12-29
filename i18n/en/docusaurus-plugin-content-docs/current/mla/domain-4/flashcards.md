@@ -25,7 +25,7 @@ Click a card to flip it and read the explanation. This page puts Domain 4, "Oper
   <Flashcard term="max_tokens and throttling">When a request starts, Bedrock already takes "input + max_tokens" from the quota. If max_tokens is too high, you are throttled even though your usage is low.</Flashcard>
   <Flashcard term="Model invocation logs">Keep the complete input and output. They are turned off by default. Set up encryption, masking, and a retention period before you turn them on.</Flashcard>
   <Flashcard term="Session, trace, span">A session is the whole conversation. A trace is one question in it, up to the answer. A span is one of the steps.</Flashcard>
-  <Flashcard term="AgentCore Observability">Metrics are provided automatically. To see every step inside an agent, add ADOT to the code, and enable CloudWatch Transaction Search first.</Flashcard>
+  <Flashcard term="AgentCore Observability">Basic metrics are provided automatically, but they do not include token usage. To see tokens and every step inside an agent, add ADOT to the code, and enable CloudWatch Transaction Search first.</Flashcard>
   <Flashcard term="stopReason is max_tokens">The length limit cut off the answer. This does not produce an error, so you have to monitor it yourself.</Flashcard>
   <Flashcard term="Online evaluation">AgentCore Evaluations samples production traffic, and continuously scores whether the agent chooses the right tools and reaches the goal.</Flashcard>
 </Flashcards>

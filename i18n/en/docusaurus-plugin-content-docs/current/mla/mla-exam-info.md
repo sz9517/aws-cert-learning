@@ -22,7 +22,7 @@ AWS has published the exam guide for the new version, MLA-C02, and this site is 
 | Date | What happens |
 | --- | --- |
 | From September 29, 2026 | The C02 beta exam is open. The registration code is ME1-C02, and it is in English only |
-| January 13, 2027 | Last day to take the old version, MLA-C01 |
+| January 13, 2027 | Last day to take the old version, MLA-C01. Another place on the official page says that the English version ended on September 28, 2026, so check first if you want to take C01 in English |
 | January 14, 2027 | The standard C02 exam opens (date announced on the AWS blog) |
 
 The official certification page still lists the opening date of the standard C02 exam as "TBD", so check it again before you register.

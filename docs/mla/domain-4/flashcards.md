@@ -25,7 +25,7 @@ title: Domain 4 閃卡
   <Flashcard term="max_tokens 與限流">請求開始時，Bedrock 就先扣除「輸入 ＋ max_tokens」的配額。設得太大，用量不高也會被限流。</Flashcard>
   <Flashcard term="模型呼叫日誌">保存完整的輸入和輸出，預設關閉。開啟前先設定加密、遮蔽和保留期限。</Flashcard>
   <Flashcard term="工作階段、追蹤、區段">工作階段是整段對話，追蹤是其中一次提問到回答，區段是其中一個步驟。</Flashcard>
-  <Flashcard term="AgentCore Observability">指標自動提供。要看到代理內部的每一步，程式要加上 ADOT，並先啟用 CloudWatch Transaction Search。</Flashcard>
+  <Flashcard term="AgentCore Observability">基本指標自動提供，但不包含權杖用量。要看到權杖和代理內部的每一步，程式要加上 ADOT，並先啟用 CloudWatch Transaction Search。</Flashcard>
   <Flashcard term="stopReason 是 max_tokens">回答被長度上限截斷。它不會產生錯誤，要自己監控。</Flashcard>
   <Flashcard term="線上評估">AgentCore Evaluations 從正式流量抽樣，持續替工具選擇和目標達成打分數。</Flashcard>
 </Flashcards>

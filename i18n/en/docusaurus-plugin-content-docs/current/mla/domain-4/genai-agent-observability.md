@@ -86,8 +86,8 @@ The records of an agent have three levels:
 
 **AgentCore Observability** sends its data to CloudWatch in the OpenTelemetry format. This is why you can observe agents that run somewhere else in the same way. There are three things to know:
 
-- **Metrics are automatic**: the number of sessions, latency, token usage, and error rates are there without any setup.
-- **You have to turn on tracing inside the agent yourself**: you see each model call and tool call only after you add ADOT to the code of the agent.
+- **Basic metrics are automatic**: the number of sessions and calls, latency, errors, and CPU and memory usage are there without any setup.
+- **Token usage and the steps inside the agent come from OpenTelemetry**: you see each model call and tool call, and how many tokens they used, only after you add ADOT to the code of the agent. If you deploy with the AgentCore CLI, this is set up automatically.
 - **Before you use it for the first time, enable CloudWatch Transaction Search.** Otherwise, you will not see any traces.
 
 The **generative AI observability** page in CloudWatch has two ready-made dashboards: **Model Invocations** (usage, latency, and errors of all Bedrock models) and **AgentCore agents** (how each agent, tool, and memory performs).

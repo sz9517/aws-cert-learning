@@ -91,7 +91,7 @@ You cannot mask personal data when you do not know where it is. Choose the tool 
 | A piece of text, such as a support conversation | PII detection in **Amazon Comprehend** | Returns the type and position of the personal data, and can also output the masked text directly. It supports only English and Spanish |
 | Prompts and responses of a foundation model | **Bedrock Guardrails** | Blocks the content or replaces the data with an identifying label at the moment of the call |
 
-Every tool has its own list of built-in types. **Glue includes the Taiwanese national ID number and passport number**, but for phone numbers it only knows the formats of a few countries, such as the United States and Canada. **The lists of Comprehend and Guardrails have no Taiwanese documents.** Check the list, test with your own data, and add the missing rules with regular expressions.
+Every tool has its own list of built-in types. **Glue includes the Taiwanese national ID number and passport number**, but for phone numbers it only knows the formats of the United States, Canada, the United Kingdom, and China. **The lists of Comprehend and Guardrails have no Taiwanese documents.** Check the list, test with your own data, and add the missing rules with regular expressions.
 
 ## Core 4: methods for masking and anonymizing
 

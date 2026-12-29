@@ -67,7 +67,7 @@ AgentCore works with any framework and any model, and you can use just some of i
 | Part | What problem it solves |
 | --- | --- |
 | **Runtime** | Where the agent runs. It is serverless, and every session has its own microVM |
-| **Harness** | If you do not want to write the loop yourself, one API call is enough to define and run an agent |
+| **Harness** | If you do not want to write the loop yourself, define an agent with `CreateHarness` and run it with `InvokeHarness`. Each run can also use a different model, prompt, or set of tools |
 | **Gateway** | Turns existing APIs, Lambda functions, and MCP servers into tools that agents can use, all behind one entry point |
 | **Identity** | Who may call the agent, and which identity the agent uses for external services such as Slack and GitHub |
 | **Policy** | Checks at the Gateway whether **every single** tool call follows the rules |

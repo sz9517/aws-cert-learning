@@ -55,7 +55,7 @@ Decide in this order. **Does Bedrock offer this model?** If so, start with on-de
 
 - The architecture must be on the list of supported ones, for example Llama, Mistral, Mixtral, Qwen, or GPT-OSS.
 - The files must be in **Hugging Face format**, with the weights saved as `.safetensors`, and they must be in S3.
-- After the import, you are billed for the time that the model is actually running, and you do not have to buy Provisioned Throughput. When there are no requests, it scales to 0. The first call after that has a cold start.
+- After the import, you are billed for the time that the model is actually running, and you do not have to buy Provisioned Throughput. When there are no requests, it scales to 0. The first call after that has a cold start. Imported models also have a monthly storage fee that grows with the size of the model, so delete them when you no longer need them.
 - It **does not support** embedding models, and you cannot use it with batch inference.
 - It is available only in some Regions. Check the list before you choose a Region.
 
