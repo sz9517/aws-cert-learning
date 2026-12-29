@@ -45,7 +45,7 @@ Click a card to flip it and read the explanation. This page puts Domain 1, "Data
 
 <Flashcards>
   <Flashcard term="Glue Data Quality">Checks data with DQDL rules. It can check tables, and it can also stop bad data inside an ETL job. The quality score is the percentage of all rules that passed.</Flashcard>
-  <Flashcard term="CI (class imbalance between groups)">The difference between the number of records in two groups, divided by the total number of records. Close to 1 means that there is too little data for one of the groups.</Flashcard>
+  <Flashcard term="CI (class imbalance between groups)">The difference between the number of records in two groups, divided by the total number of records. Close to 1 or -1 means that there is too little data for one of the groups.</Flashcard>
   <Flashcard term="DPL (difference in proportions of labels)">The share of "good outcomes" in one group minus the share in the other group. If it is not 0, you have to investigate the reason. It does not always mean that something is unfair.</Flashcard>
   <Flashcard term="Handling class imbalance">Oversampling, SMOTE, undersampling, or class weights. Split first, then change the training set. The test set keeps the real proportions.</Flashcard>
   <Flashcard term="Stratified split">Every part keeps the same proportions of the classes when the data is split. The less data you have, the more important this is. Time series must be split by time and must not be shuffled.</Flashcard>

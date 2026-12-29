@@ -23,7 +23,7 @@ Click a card to flip it and read the explanation. This page puts Domain 3, "Depl
 <Flashcards>
   <Flashcard term="The four service tiers of Bedrock">Standard is the default. Priority is the fastest and costs more. Flex is cheaper and may be slower. Reserved keeps a number of tokens per minute for you, with a contract of 1 or 3 months.</Flashcard>
   <Flashcard term="Batch inference vs. Flex">With batch inference, you put a file in S3 and collect the results when the job is done. Flex is still a real-time API call, but you may have to wait longer.</Flashcard>
-  <Flashcard term="Custom Model Import">Brings an open-weight model that you fine-tuned somewhere else into Bedrock. You call it through the same API and do not manage an endpoint. It does not support embedding models or batch inference.</Flashcard>
+  <Flashcard term="Custom Model Import">Brings an open-weight model that you fine-tuned somewhere else into Bedrock. You call it with InvokeModel (not with Converse) and do not manage an endpoint. It does not support embedding models or batch inference.</Flashcard>
   <Flashcard term="Estimating GPU memory">Number of parameters × bytes per parameter × 1.2. With 16 bits, 8 billion parameters need about 19 GB. If the model does not fit, quantize it or split it over several GPUs.</Flashcard>
   <Flashcard term="Cross-Region inference">A geographic profile keeps the data in that geography. A global profile may send requests to any commercial Region, and the price is lower.</Flashcard>
   <Flashcard term="Network isolation">The container cannot connect to anything on its own, not even to S3. The packages it needs must be put into the image first.</Flashcard>

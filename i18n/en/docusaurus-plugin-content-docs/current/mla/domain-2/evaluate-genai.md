@@ -104,7 +104,7 @@ When a RAG system gives a wrong answer, first ask: **did it fail to find the inf
 These are the two combinations that exams test most often:
 
 - **High retrieval scores, low faithfulness**: The right information was found, but the model writes things that are not in it. Change the prompt or the model, and leave the vector store alone.
-- **High faithfulness, low correctness**: The model is honest, but **the documents themselves are wrong or out of date**. What you need to do is update the documents.
+- **High faithfulness, low correctness**: The model is honest, so the mistake is in the text it was given. Look at the retrieved passages first. If they are **the wrong passages or incomplete**, improve retrieval. If they are the right passages but their content is **wrong or out of date**, update the documents.
 
 :::info[🔑 How to keep observing RAG after launch]
 For every request, record **the question, the IDs and scores of the passages that were found, and the final answer**. Look at a few numbers every day: the share of answers that say "not found", the share of users who click "not helpful", and the average of the highest similarity. Then take a small sample and let a judge model score it. Tracing in MLflow can connect these steps, so that you see them together.

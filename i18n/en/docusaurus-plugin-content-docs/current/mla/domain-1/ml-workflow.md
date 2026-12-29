@@ -135,7 +135,7 @@ These two services run through the whole exam, so remember first which one does 
 | Billing | Mainly by how long the instances are used | Mainly by how many tokens are processed |
 | Good for | Predicting returns, forecasting demand, models that need control over the details | Answering questions, summaries, generating text, AI agents |
 
-You can use both together: fine-tune an open-source model in SageMaker AI first, then **import it into Bedrock** and call it through the same API.
+You can use both together: fine-tune an open-source model in SageMaker AI first, then **import it into Bedrock** and call it with `InvokeModel`, without managing an endpoint yourself.
 
 :::note[📌 A quick note on names: SageMaker and SageMaker AI]
 In December 2024, the original machine learning service was renamed **Amazon SageMaker AI**. **Amazon SageMaker** on its own now means the integrated platform that brings data, analytics, and AI together. When older material says SageMaker, it usually means what is now SageMaker AI.

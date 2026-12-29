@@ -356,7 +356,7 @@ AWS documentation: [Automated labeling and active learning (Ground Truth, closed
 <Quiz
   qnum={15}
   total={65}
-  question="A team trains a model with eye photos of 18,000 patients, one photo per patient. The photos were split at random into training and test data, and the test accuracy is 94%. At another hospital, the model reaches only 78%. A comparison shows that the photos there are darker and often tilted, while the ages and the share of each diagnosis are about the same. Labeled photos from that hospital are not available yet. Which approach fits best?"
+  question="A team trains a model with retinal photos of 18,000 patients, one photo per patient. The photos were split at random into training and test data, and the test accuracy is 94%. At another hospital, the model reaches only 78%. A comparison shows that the photos there are darker and often tilted, while the ages and the share of each diagnosis are about the same. Labeled photos from that hospital are not available yet. Which approach fits best?"
   options={[
     'Split the data by patient ID',
     'Raise the share of the test set to 30%',
@@ -429,7 +429,7 @@ AWS documentation: [Pre-training bias metrics](https://docs.aws.amazon.com/sagem
 <Quiz
   qnum={18}
   total={65}
-  question="A factory predicts machine failures from the readings of vibration sensors. Normal readings are between -5 and 5, but 1% of them jump to -800 or 900. The technicians confirm that these are real shocks and the most important sign before a failure. The team scaled the readings to between 0 and 1 with the minimum and maximum. As a result, all normal readings are squeezed together, and the model cannot tell them apart. How should these readings be treated?"
+  question="A factory predicts machine failures from the readings of vibration sensors. Normal readings are between -5 and 5, but 1% of all readings jump to -800 or 900. The technicians confirm that these are real shocks and the most important sign before a failure. The team scaled the readings to between 0 and 1 with the minimum and maximum. As a result, all normal readings are squeezed together, and the model cannot tell them apart. How should these readings be treated?"
   options={[
     'Take the logarithm of all readings and standardize them',
     'Keep them and apply robust scaling with the interquartile range',
@@ -575,7 +575,7 @@ AWS documentation: [Recording events in Amazon Personalize](https://docs.aws.ama
 <Quiz
   qnum={24}
   total={65}
-  question="A company has only three factories. For each one, there are five years of monthly electricity use, which means 60 values each. The use grows slowly from year to year and is always higher in summer. The team has to forecast the next six months for each factory, and the management also wants to know how much the trend and the season contribute. Which approach fits best?"
+  question="A company has only three factories. For each one, there are five years of monthly electricity use, which means 60 values each. The use grows slowly from year to year and is always higher in summer. The team has to forecast the next six months for each factory, and management also wants a simple method that is easy to explain. Which approach fits best?"
   options={[
     'Train DeepAR on all factories with category features',
     'Train one ARIMA model for each factory',
@@ -586,7 +586,7 @@ AWS documentation: [Recording events in Amazon Personalize](https://docs.aws.ama
 
 **Correct: B**
 
-There are only 3 series with **180 values** in total, and the pattern is simple. A classic method such as **ARIMA** with a seasonal part learns the trend and the season from one short series, and its coefficients can be explained. DeepAR has an advantage only with hundreds of related series.
+There are only 3 series with **180 values** in total, and the pattern is simple. A classic method such as **ARIMA** with a seasonal part learns the trend and the season from one short series. It has few parameters and is easy to explain. DeepAR has an advantage only with hundreds of related series.
 
 - **DeepAR**: It requires at least 300 values across all series. There are only 180 here and not enough related series to learn from.
 - **Random Cut Forest**: It finds unusual values and does not forecast future use.
@@ -792,7 +792,7 @@ AWS documentation: [Managed MLflow on SageMaker AI](https://docs.aws.amazon.com/
 <Quiz
   qnum={33}
   total={65}
-  question="A screening model looks for people who may be ill. The law requires a recall of at least 95%, and every false alarm leads to another expensive examination. The validation data contains 200 patients and 1,800 healthy people. A threshold of 0.5 finds 178 patients with 90 false alarms, 0.4 finds 192 with 150, 0.3 finds 195 with 240, and 0.2 finds 198 with 520. Which threshold should be used?"
+  question="A screening model looks for people who may be ill. The law requires a recall of at least 95%. Every false alarm leads to another expensive examination, so the hospital wants as few false alarms as possible while meeting the law. The validation data contains 200 patients and 1,800 healthy people. A threshold of 0.5 finds 178 patients with 90 false alarms, 0.4 finds 192 with 150, 0.3 finds 195 with 240, and 0.2 finds 198 with 520. Which threshold should be used?"
   options={[
     '0.5',
     '0.4',
@@ -803,7 +803,7 @@ AWS documentation: [Managed MLflow on SageMaker AI](https://docs.aws.amazon.com/
 
 **Correct: B**
 
-The recall values are 89%, **96%**, 97.5%, and 99%. The thresholds 0.4, 0.3, and 0.2 reach 95%, and **0.4** has the fewest false alarms, only 150. The law is already met, so a lower threshold would only add expensive examinations.
+The recall values are 89%, **96%**, 97.5%, and 99%. The thresholds 0.4, 0.3, and 0.2 reach 95%, and **0.4** has the fewest false alarms, only 150. The law is already met. A lower threshold would find 3 or 6 more patients but add 90 or 370 expensive examinations, which is not what the hospital wants.
 
 - **0.5**: It has the fewest false alarms, but its recall is only 178 ÷ 200 = 89%.
 - **0.3**: Its recall of 97.5% also meets the law, but there would be 90 more false alarms.
@@ -1022,7 +1022,7 @@ AWS documentation: [Parameters in CloudFormation templates](https://docs.aws.ama
 
 **Correct: A**
 
-No logs at all means that the container **never started**. SageMaker AI downloads the image with the **execution role**. Without permissions such as `ecr:BatchGetImage` and `ecr:GetDownloadUrlForLayer`, the new role cannot pull it.
+The only difference is the **execution role**, so its permissions must be the cause. SageMaker AI uses this role to download the image. Without permissions such as `ecr:BatchGetImage` and `ecr:GetDownloadUrlForLayer`, the container **cannot start**, so there are no logs. Writing to CloudWatch Logs needs permissions in the same role, so check those too.
 
 - **Processor architecture**: The same image runs on the same instance type of team A, so its architecture is right.
 - **Larger instance**: Team A has used the same type for three months, so its memory is sufficient.

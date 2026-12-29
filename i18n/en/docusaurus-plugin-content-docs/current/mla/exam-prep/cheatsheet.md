@@ -150,7 +150,8 @@ This domain is about **the types of endpoints, the parts of RAG and agents, and 
 | What you need | Choose this |
 | --- | --- |
 | The least maintenance, and the data is in SharePoint or Google Drive | **Managed Knowledge Base** |
-| Documents must be searchable right after they are updated | An event triggers `StartIngestionJob` |
+| Files must be searchable within a few minutes after the upload | An event triggers `StartIngestionJob` |
+| Only one or two documents change, and they must be searchable right away | `IngestKnowledgeBaseDocuments` |
 | The right passage is found, but it is too far down the list | **Reranking** |
 | The steps are fixed and must be auditable | **Step Functions**, no agent |
 | Turn existing APIs into tools for an agent | **AgentCore Gateway** |

@@ -45,7 +45,7 @@ title: Domain 1 閃卡
 
 <Flashcards>
   <Flashcard term="Glue Data Quality">用 DQDL 規則檢查資料，可以檢查資料表，也能放在 ETL 作業裡攔下壞資料。品質分數是通過的規則占全部規則的百分比。</Flashcard>
-  <Flashcard term="CI（群體的類別不平衡）">兩個群體的筆數差，除以總筆數。接近 1 代表其中一群的資料太少。</Flashcard>
+  <Flashcard term="CI（群體的類別不平衡）">兩個群體的筆數差，除以總筆數。接近 1 或 -1 代表其中一群的資料太少。</Flashcard>
   <Flashcard term="DPL（標籤比例差）">兩個群體得到「好結果」的比例相減。不等於 0 代表要去查原因，不代表一定不公平。</Flashcard>
   <Flashcard term="處理類別不平衡">過採樣、SMOTE、欠採樣或類別權重。先切分，再處理訓練集；測試集保持真實比例。</Flashcard>
   <Flashcard term="分層切分">切分時讓每一份保持相同的類別比例，資料越少越重要。時間序列則要依時間切分，不能洗牌。</Flashcard>

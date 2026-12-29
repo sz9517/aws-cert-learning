@@ -260,7 +260,7 @@ fields requestMetadata.feature as feature, input.inputTokenCount as inTokens, ou
 ## 一分鐘小結
 
 - **四種紀錄**：指標看有沒有問題，追蹤看哪一步，日誌看內容，CloudTrail 看是誰。
-- **代理故障**：截斷、串流中斷、工具失敗、協調失敗，都不會出現錯誤碼。
+- **代理故障**：截斷和協調失敗不會出現錯誤碼，要看 `stopReason`、步數和交接次數。串流中斷和工具失敗會留下線索：沒有收到 `messageStop`、串流裡的錯誤事件，或工具連續出錯和逾時。
 - **品質**：線上評估持續抽樣，Bedrock 評估定期重測。
 - **資源**：步數越多，權杖增加得越快。限制步數、整理紀錄、使用快取。
 

@@ -260,7 +260,7 @@ fields requestMetadata.feature as feature, input.inputTokenCount as inTokens, ou
 ## One-minute summary
 
 - **Four kinds of records**: metrics show whether there is a problem, traces show in which step, logs show the content, and CloudTrail shows who did it.
-- **Agent failures**: truncated answers, broken streams, tool failures, and coordination failures all happen without an error code.
+- **Agent failures**: truncated answers and coordination failures produce no error code, so watch `stopReason`, the number of steps, and the number of handoffs. Broken streams and tool failures leave traces: a missing `messageStop`, an error event in the stream, or a tool that keeps failing or timing out.
 - **Quality**: online evaluation samples traffic continuously, and Bedrock evaluations repeat the test regularly.
 - **Resources**: the more steps there are, the faster the tokens grow. Limit the steps, summarize the history, and use caching.
 

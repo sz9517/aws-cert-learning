@@ -156,14 +156,14 @@ To estimate the storage: one million vectors with 1,024 dimensions each and 4 by
 | Get a notification when you are close to the budget, and take action automatically | **AWS Budgets**, together with budget actions. For Bedrock costs, use an **AI cost budget** |
 | Notice when costs suddenly rise in an unusual way | **Cost Anomaly Detection** |
 | Find resources that are too large or idle | **Compute Optimizer** |
-| Limit how much one customer can use per day | Set a limit for each customer in the application or in API Gateway |
+| Limit how much one customer can use per day | Add up the tokens of each customer in the application, and reject requests at the limit. A usage plan in API Gateway only counts requests, and customers can exceed the number that you set, so it is not a cost limit |
 
 **Add tags from the first day.** You have to activate a cost allocation tag before it appears on the bill. And if a resource had no tag for some time, you cannot add the tag to that period later.
 
 :::note[📌 A budget is not a fuse]
 An ordinary budget is updated only a few times a day, so notifications arrive several hours late. An **AI cost budget** is made for AI services such as Bedrock. It is updated within minutes, and at the limit it can even **block new Bedrock requests in an account**. Blocking has to be set up from the management account of AWS Organizations.
 
-Still, both kinds of budget look at the **whole account** and cannot control a single task. How much one request or one agent task may cost is a limit that you set yourself: `max_tokens`, the number of steps of an agent, and the daily usage of each user.
+Still, both kinds of budget look at the **cost that adds up over a period** and cannot control a single task. You can filter an ordinary budget by service, tag, or account. An AI cost budget can cover the whole account or each user separately (a preview feature that only sends notifications), but blocking always applies to the whole account. How much one request or one agent task may cost is a limit that you set yourself: `max_tokens`, the number of steps of an agent, and the daily usage of each user.
 :::
 
 ## Hands-on: which change saves the most?
@@ -239,7 +239,7 @@ Caching does not change any answer, and this change alone saves more than 40%. T
 - **Purchasing**: first turn off what nobody uses, then reduce the size, and only then commit. Spot is for training, and Savings Plans are for steady usage.
 - **Tokens**: cache the fixed content, shorten the output, and give simple questions to a small model.
 - **Vectors**: calculate only the changed documents again, use only as many dimensions as you need, and choose S3 Vectors when there are few queries.
-- **Limits**: A budget looks at the whole account. The limit for a single task belongs in your code.
+- **Limits**: A budget looks at the cost that adds up over a period. The limit for a single task belongs in your code.
 
 <Refs>
 

@@ -150,7 +150,8 @@ title: 考前速查與選型決策
 | 需求 | 選它 |
 | --- | --- |
 | 最少維運，資料在 SharePoint、Google Drive | **受管知識庫** |
-| 文件更新後要馬上能搜尋 | 事件觸發 `StartIngestionJob` |
+| 檔案上傳後幾分鐘內要能搜尋 | 事件觸發 `StartIngestionJob` |
+| 只改一兩份文件，要馬上能搜尋 | `IngestKnowledgeBaseDocuments` |
 | 正確段落有找到，但排在後面 | **重新排序** |
 | 步驟固定、必須可稽核 | **Step Functions**，不用代理 |
 | 把現有 API 變成代理的工具 | **AgentCore Gateway** |

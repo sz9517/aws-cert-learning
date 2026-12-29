@@ -12,7 +12,7 @@ Click a card to flip it and read the explanation. This page puts Domain 4, "Oper
 <Flashcards>
   <Flashcard term="ModelLatency vs. OverheadLatency">ModelLatency is the time that the model container takes. If it is too high, change the machine or make the model smaller. OverheadLatency is the time outside the model. It goes up when a serverless endpoint has a cold start.</Flashcard>
   <Flashcard term="Data capture">Saves the requests and predictions of an endpoint to S3, so that you can analyze drift later. The files contain real data, so encrypt them and restrict access.</Flashcard>
-  <Flashcard term="PSI">Shows how different two distributions are. Below 0.1 is stable, 0.1 to 0.25 needs attention, and above 0.25 needs an investigation. When it is above the threshold, find the cause first. Do not retrain right away.</Flashcard>
+  <Flashcard term="PSI">Shows how different two distributions are. Below 0.1 is stable, 0.1 to 0.25 needs attention, and above 0.25 needs an investigation. When it is above the threshold, first make sure that the upstream data is not broken, and only then retrain.</Flashcard>
   <Flashcard term="Data drift vs. concept drift">With data drift, the distribution of the inputs changes, and you can detect it without knowing the answers. With concept drift, the same input leads to a different answer, and you can see it only with the ground truth.</Flashcard>
   <Flashcard term="When the answer takes a long time">First monitor the distributions of the inputs and the predicted scores. Then find a proxy metric, and ask experts to judge a sample.</Flashcard>
   <Flashcard term="Groups in an A/B test">Variant weights assign each request at random. To show the same version to the same user every time, the application sets TargetVariant.</Flashcard>
@@ -37,7 +37,7 @@ Click a card to flip it and read the explanation. This page puts Domain 4, "Oper
   <Flashcard term="SageMaker AI Savings Plans">You save up to 64% and commit to 1 or 3 years. The discount stays when you change the instance type or the Region, or switch from training to inference. Compute Savings Plans do not include SageMaker AI.</Flashcard>
   <Flashcard term="The order for prompt caching">Tool descriptions, system prompt, conversation. Put fixed content first, and changing content last. If one word changes near the beginning, everything after it becomes invalid.</Flashcard>
   <Flashcard term="Application inference profile">Create one for each application and add a tag to it. Then you can see the model costs of each application separately in Cost Explorer.</Flashcard>
-  <Flashcard term="The limits of AWS Budgets">An ordinary budget is several hours late. An AI cost budget is updated within minutes and can block new Bedrock requests, but it looks at the whole account. The limit for a single task belongs in the loop of the agent.</Flashcard>
+  <Flashcard term="The limits of AWS Budgets">An ordinary budget is several hours late and can be filtered by tag or service. An AI cost budget is updated within minutes and can block new Bedrock requests, but it then blocks the whole account. The limit for a single task belongs in the loop of the agent.</Flashcard>
   <Flashcard term="S3 Vectors">Stores a large number of vectors that are rarely queried, at a low cost. Use OpenSearch only when there are many queries that need a response within milliseconds.</Flashcard>
 </Flashcards>
 
@@ -55,7 +55,7 @@ Click a card to flip it and read the explanation. This page puts Domain 4, "Oper
 
 <Flashcards>
   <Flashcard term="Credentials for calling Bedrock">If the code runs on AWS, use an IAM role. For tools that accept only an API key, use a short-term key, which lasts up to 12 hours. Long-term keys are only for trying something out.</Flashcard>
-  <Flashcard term="Amazon Inspector">Scans code in GitHub and GitLab, images in ECR, Lambda functions, and EC2 instances. It checks again automatically when a new vulnerability is published.</Flashcard>
+  <Flashcard term="Amazon Inspector">Scans code in GitHub and self-managed GitLab, images in ECR, Lambda functions, and EC2 instances. It checks again automatically when a new vulnerability is published.</Flashcard>
   <Flashcard term="ANONYMIZE vs. BLOCK">ANONYMIZE replaces only the personal data, and the rest of the text is shown as usual. BLOCK stops the whole text.</Flashcard>
   <Flashcard term="Contextual grounding check">Compares the answer with the reference documents, and blocks an answer that has no support in them. It is used to reduce hallucinations in RAG.</Flashcard>
   <Flashcard term="Indirect prompt injection">A malicious instruction is hidden in a document or a web page. Treat external content as data, limit the tools of the agent, and let a person approve high-risk actions.</Flashcard>

@@ -195,7 +195,7 @@ aws cloudwatch put-metric-alarm --alarm-name churn-age-drift \
   --treat-missing-data notBreaching
 ```
 
-實際使用時，把警報接到 SNS 通知團隊，或透過 EventBridge 啟動重新訓練的管線。
+實際使用時，把警報接到 SNS 通知團隊，或透過 EventBridge 啟動重新訓練的管線。管線的第一步要先檢查資料品質，資料有問題就停止。
 
 <Cost>
 

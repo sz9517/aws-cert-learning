@@ -12,7 +12,7 @@ Click a card to flip it and read the explanation. This page puts Domain 2, "ML M
 <Flashcards>
   <Flashcard term="Order of the four approaches">First look at AWS AI services, then at foundation models on Bedrock, then at a pre-trained model plus fine-tuning, and train from scratch only as the last option. Predictions on tabular data are the exception: you can go straight to training your own model.</Flashcard>
   <Flashcard term="Textract vs. Rekognition">Use Textract for text, tables, and form fields in scanned documents. Use Rekognition for objects, faces, and inappropriate content in photos and videos.</Flashcard>
-  <Flashcard term="SageMaker JumpStart">The model catalog in SageMaker AI, with foundation models, pre-trained models, and solution templates. The model is deployed to your own endpoint, and you can choose the instance.</Flashcard>
+  <Flashcard term="SageMaker JumpStart">The model catalog in SageMaker AI, with foundation models and pre-trained models. The model is deployed to your own endpoint, and you can choose the instance. Solution templates can only be opened from the older Studio Classic, so new users cannot use them.</Flashcard>
   <Flashcard term="The reason for every decision must be explained">Choose a linear model or a decision tree. Rule out deep learning and language models first, even if their accuracy is a little higher.</Flashcard>
   <Flashcard term="The final rule for choosing a foundation model">Among the models that pass your thresholds for quality and latency, choose the cheapest one. Test with your own data, and do not look only at leaderboards.</Flashcard>
   <Flashcard term="Intelligent prompt routing">Bedrock automatically chooses between models of the same family, based on how difficult each request is, to lower the cost.</Flashcard>
@@ -62,7 +62,7 @@ Click a card to flip it and read the explanation. This page puts Domain 2, "ML M
   <Flashcard term="SHAP">Calculates how much each feature contributed to one prediction, so it can explain why this one applicant was rejected.</Flashcard>
   <Flashcard term="Shadow variant vs. A/B test">A shadow variant receives a copy of the requests, and its answers are not returned. You look at latency and differences. An A/B test shows the new model to some of the users, and you look at business results.</Flashcard>
   <Flashcard term="BLEU, ROUGE, BERTScore">BLEU is for translation and ROUGE is for summaries. Both look at overlapping words. BERTScore compares the meaning. None of the three notices a wrong number.</Flashcard>
-  <Flashcard term="Faithfulness vs. correctness">Low faithfulness means that the model makes things up, so change the prompt. High faithfulness with low correctness means that the documents are out of date or wrong, so update the documents.</Flashcard>
+  <Flashcard term="Faithfulness vs. correctness">Low faithfulness means that the model makes things up, so change the prompt. High faithfulness with low correctness means that the text given to the model was the problem: improve retrieval if the wrong passages were found, and update the documents only if they are wrong or out of date.</Flashcard>
   <Flashcard term="Bias of judge models">They prefer answers that are long, that come first, or that come from their own family. Before launch, calibrate them with human ratings.</Flashcard>
 </Flashcards>
 

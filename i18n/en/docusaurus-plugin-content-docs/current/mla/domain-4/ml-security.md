@@ -47,7 +47,7 @@ First separate "people" from "jobs", and give each one its own role:
 | **The application that calls the endpoint** | Only `sagemaker:InvokeEndpoint`, for the ARN of this endpoint | Any other SageMaker permission |
 | **CI/CD pipeline** | Create and update endpoints | Read customer data |
 
-Here is an example of a policy for the application:
+Here is an example for the application. It is one statement for the `Statement` element of a policy, not a complete policy:
 
 ```json
 {
@@ -60,11 +60,11 @@ Here is an example of a policy for the application:
 These advanced techniques are used often:
 
 - **Restrict `iam:PassRole`**: people who can start a training job can also choose its execution role. Without a restriction, they can choose a role that has more permissions than they have. In effect, they give themselves more permissions.
-- **Enforce rules with condition keys**: for example, `sagemaker:VpcSubnets` can require that training runs in the company VPC, and `sagemaker:VolumeKmsKey` can require encryption.
+- **Enforce rules with condition keys**: for example, `sagemaker:VpcSubnets` can require that training runs in the company VPC, and `sagemaker:VolumeKmsKey` can require a certain KMS key for the disk (instance types with built-in local SSDs cannot specify a key, so this rule blocks them too).
 - **Control data down to columns and rows**: use **AWS Lake Formation**, so that the model of the marketing team cannot read the column with national ID numbers.
 - **Control models, too**: you can add a resource policy to a model group in Model Registry to share it with the production account. The deployment pipeline then filters and uses only versions with the status `Approved`.
 
-If you do not know which permissions a role needs, let it run in a test environment for a while. Then **IAM Access Analyzer** can **generate a policy** from the CloudTrail records. It also points out permissions that are never used.
+If you do not know which permissions a role needs, let it run in a test environment for a while. Then **IAM Access Analyzer** can **generate a policy** from the CloudTrail records. It also points out permissions that are never used. The generated policy does not cover data events or `iam:PassRole`, so you have to add permissions such as reading and writing S3 objects and invoking endpoints yourself.
 
 :::note[📌 SageMaker Role Manager in older material]
 Older material uses Role Manager to create roles for different jobs. It has been closed to new customers since an announcement on June 30, 2026. Today, you create IAM roles directly, together with permission sets in IAM Identity Center and with Access Analyzer.
@@ -82,14 +82,14 @@ Older material uses Role Manager to create roles for different jobs. It has been
 
 After a change to `VpcOnly`, the most common problems are "**cannot connect to S3**" and "**cannot install packages**". The traffic now goes through your VPC, and the VPC has no way out. To solve this, create a Gateway endpoint for S3, and install packages from an internal source such as **CodeArtifact**.
 
-A **security group** controls who can connect to a resource. An **endpoint policy** limits which buckets can be accessed. You need both to stop someone from copying data to a bucket in their own account.
+A **security group** controls which connections can enter and leave a resource. An **endpoint policy** limits which buckets can be reached through the endpoint. To stop someone from copying data to a bucket in their own account, the endpoint policy must allow only the company's buckets, and the subnet must have no other way out, such as a NAT gateway.
 
 ## Core 3: encryption
 
 | Where | How |
 | --- | --- |
 | **Data and model files in S3** | SSE-KMS with a key that you manage yourself |
-| **Disks of training jobs and endpoints** | Set a KMS key for the disk |
+| **Disks of training jobs and endpoints** | Set a KMS key for the disk. Instance types with built-in local SSDs, such as `ml.g5`, are an exception: the hardware encrypts the local disk, your key cannot be used for it, and a training job that specifies a key is rejected |
 | **In transit** | Always use TLS for API calls |
 | **Traffic between machines in distributed training** | Turn on inter-container traffic encryption. Training becomes slower, so use it only when a regulation requires it |
 

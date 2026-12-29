@@ -303,9 +303,9 @@ AWS documentation: [Pre-training bias metrics](https://docs.aws.amazon.com/sagem
   total={20}
   question="Each of the 320 stores of a supermarket chain sends one summary record per night. An AWS Glue job loads them into the data lake for the demand forecast of the next day. Last week, one store sent nothing. The job still succeeded, and the forecast left out one store. The number of stores changes only once or twice per year. If even one store is missing, the load should stop. Which approach fits best?"
   options={[
-    'Add a rule with a fixed row count of Glue Data Quality to the job',
+    'Add a Glue Data Quality rule with a fixed row count to the job',
     'Create a data profile report with Glue DataBrew after the job',
-    'Add a dynamic rule of Glue Data Quality to the job',
+    'Add a dynamic Glue Data Quality rule to the job',
     'Monitor the number of failed jobs with a CloudWatch alarm',
   ]}
   answer={0}>
@@ -325,7 +325,7 @@ AWS documentation: [AWS Glue Data Quality](https://docs.aws.amazon.com/glue/late
 <Quiz
   qnum={14}
   total={20}
-  question="A semiconductor plant has 500,000 wafer photos and has trained a model with some of them. The plant manager wants to know roughly how accurate the model is over all 500,000 photos. This week, the inspectors can label 500 photos as the ground truth for this evaluation. Which photos should they receive?"
+  question="A semiconductor plant has 500,000 wafer photos without labels and a model that was trained on other, labeled photos. The plant manager wants to know roughly how accurate the model is over all 500,000 photos. This week, the inspectors can label 500 photos as the ground truth for this evaluation. Which photos should they receive?"
   options={[
     'Photos with the lowest confidence score of the model',
     'Photos taken during the most recent week',
@@ -375,16 +375,16 @@ AWS documentation: [How content chunking works for knowledge bases](https://docs
   total={20}
   question="The support knowledge base of a network equipment company holds the manuals of 40 routers. Sales staff often ask questions such as “Which models support Wi-Fi 7?” There are 14 such models, but the assistant lists only four or five each time. A check shows that every manual has one passage about supported standards and that these passages are very similar to the question, but the system retrieves only 5 passages per query. Which change solves the problem best?"
   options={[
-    'Return more passages per query and let the model decide',
-    'Add the model name as metadata and filter by it in every query',
+    'Return more passages per query and let the language model decide',
+    'Add the router model as metadata and filter by it in every query',
     'Switch to an embedding model with more dimensions and rebuild the index',
-    'Name the model in the system prompt and ask for answers about it only',
+    'Name one router in the system prompt and ask for answers about it only',
   ]}
   answer={0}>
 
 **Correct: A**
 
-The answer is spread over **fourteen manuals**. With 5 passages, the model can see five models at most. If the query returns enough passages to cover all models, for example 50, the model can give the complete list.
+The answer is spread over **fourteen manuals**. With 5 passages, the language model can see five routers at most. If the query returns enough passages to cover all routers, for example 50, it can give the complete list.
 
 - **Metadata filter**: It suits questions about one router. This question compares all models, and a filter would hide the others.
 - **More dimensions**: The right passages already have a high similarity. The problem is that too few are returned.
@@ -470,7 +470,7 @@ AWS documentation: [Prepare your training data](https://docs.aws.amazon.com/bedr
 <Quiz
   qnum={20}
   total={20}
-  question="In a credit data set, the annual income is missing for 12% of the applicants. An investigation shows that the values were lost at random when a system was replaced. The loss has nothing to do with the applicants, and their default rate is the same as that of the others. Income has a strong influence on the result, and it can be estimated accurately from job, years of employment, and age. The team uses logistic regression, which does not accept empty columns. What is the best way to treat the income?"
+  question="In a credit data set, the annual income is missing for 12% of the applicants. An investigation shows that the values were lost at random when a system was replaced. The loss has nothing to do with the applicants, and their default rate is the same as that of the others. Income has a strong influence on the result, and it can be estimated accurately from job, years of employment, and age. The team uses logistic regression, which does not accept missing values. What is the best way to treat the income?"
   options={[
     'Remove the applicants without an income from the training set',
     'Fill in 0 for every income that is missing',

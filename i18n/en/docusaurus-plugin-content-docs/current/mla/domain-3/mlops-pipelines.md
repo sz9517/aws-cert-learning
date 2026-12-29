@@ -83,7 +83,7 @@ These are the points about maintaining containers that exam questions often ask 
 - **Tag immutability**: prevents anyone from overwriting an old image with the same tag. In production, use the **digest** to specify the version.
 - **Lifecycle policies**: delete old images automatically, which saves storage costs.
 - **Multi-stage builds**: keep the build tools out of the final image. The image is smaller, and it also starts faster.
-- **Automatic builds with CodeBuild**: whenever the code changes, it builds the image and pushes it to ECR, and ECR then scans it.
+- **Automatic builds with CodeBuild**: whenever the code changes, it builds the image and pushes it to ECR, and ECR then scans it. You have to turn on scanning at push first. By default, images are scanned only when you start a scan yourself.
 
 ## Core 3: managing versions with Model Registry
 
@@ -112,7 +112,7 @@ When you need an audit, **ML Lineage Tracking** lets you trace everything back f
 | --- | --- | --- |
 | **Fixed schedule** | EventBridge Scheduler starts the pipeline every week | The data grows steadily, and you can predict how it changes |
 | **New data** | The event for a new file in S3 starts the pipeline | The data arrives batch by batch |
-| **Worse performance** | Monitoring finds drift, and a CloudWatch alarm starts the pipeline | The changes are irregular, and you do not want to waste money on training |
+| **Worse performance** | Monitoring finds drift, and a CloudWatch alarm starts the pipeline through EventBridge. The pipeline first checks that the data is not broken, and then trains | The changes are irregular, and you do not want to waste money on training |
 | **Started by a person** | It starts only after someone has reviewed the case | Models with a high risk, or models that are regulated |
 
 Retraining does not mean that the new model goes live automatically. It first has to pass two checks:

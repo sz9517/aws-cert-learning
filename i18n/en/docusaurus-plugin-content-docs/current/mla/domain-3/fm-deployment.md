@@ -73,14 +73,14 @@ You can set a **service tier** for every call:
 There are three other options:
 
 - **Batch inference**: Put the prompts into a JSONL file in S3. When the job is done, it writes the results back to S3. The unit price is lower than on-demand, so this suits large amounts of data when you do not need the results right away.
-- **Provisioned Throughput**: Buy a fixed number of model units (MUs), without a commitment, or with a commitment of 1 month or 6 months. You are billed even if you do not use it, until you delete it.
+- **Provisioned Throughput**: Buy a fixed number of model units (MUs), without a commitment, or with a commitment of 1 month or 6 months. You are billed even if you do not use it, until you delete it. With a commitment, you cannot delete it before the term is over.
 - **Cross-Region inference**: Use an inference profile to spread requests over several Regions. This makes throttling at peak times less likely, and there is no extra charge for routing.
 
 :::info[🔑 For cross-Region inference, first check where the data may go]
 - **Geographic profiles** (for example US, Europe, or Asia Pacific): requests are processed only within this geography. Choose this type when there are data residency requirements.
 - **Global profiles**: requests may go to any commercial Region, and the price is about 10% lower.
 
-If your organization restricts Regions with an SCP, you have to allow all destination Regions of the profile. Otherwise, the calls are denied.
+If your organization restricts Regions with an SCP, you have to allow all destination Regions of a geographic profile. For a global profile, you have to allow the value `unspecified` in the `aws:RequestedRegion` condition. Otherwise, the calls are denied.
 :::
 
 ## Core 3: how much GPU memory a model needs
@@ -163,7 +163,7 @@ resp = bedrock.converse(
 print(resp['output']['message']['content'][0]['text'])
 ```
 
-`Converse` uses the same format for every model. When you switch models, you only change `modelId`.
+`Converse` uses the same format for every model that supports messages. When you switch models, you only change `modelId`. Models that you bring in with Custom Model Import and embedding models do not work with `Converse`. Call them with `InvokeModel`.
 
 ## Hands-on: estimate which machine a model needs
 
@@ -202,7 +202,7 @@ With 16 bits, the model with 70 billion parameters needs 8 GPUs. With 4 bits, tw
 
 :::warning[🚑 Common pitfalls]
 - **Setting up your own GPU endpoint as soon as fine-tuning is done**. The fix: first check whether the architecture can be imported into Bedrock, which is much cheaper when there is little traffic.
-- **Buying Provisioned Throughput and forgetting to delete it after the project ends**: you keep getting billed. The fix: set up a budget alert, and check regularly.
+- **Buying Provisioned Throughput and forgetting to delete it after the project ends**: you keep getting billed, and with a commitment you cannot delete it early. The fix: set up a budget alert, and check regularly.
 - **Loading the model times out after the container moves into a private subnet**. The fix: check whether there is a gateway endpoint for S3, and check the route table and the security group.
 - **Turning on network isolation although the code downloads packages when it starts**. The fix: put the packages into the image first.
 :::

@@ -97,11 +97,11 @@ Bias often starts when the data is collected:
 - **Measurement bias**: Some stores have older sensors, and their numbers are always too high.
 - **Labeling bias**: The people who label have a fixed picture of a certain group in mind.
 
-Two metrics can be calculated before training, and exam questions ask about them most often. Call the group with more data A, and the other group D:
+Two metrics can be calculated before training, and exam questions ask about them most often. Call the group that may have an advantage A, and the group that may be at a disadvantage D:
 
 | Metric | How to calculate it | How to read it |
 | --- | --- | --- |
-| **Class imbalance (CI)** | (records of A − records of D) ÷ total records | Between -1 and 1. Close to 0 means that both groups have the same amount of data, close to 1 means that there is too little data for group D |
+| **Class imbalance (CI)** | (records of A − records of D) ÷ total records | Between -1 and 1. Close to 0 means that both groups have the same amount of data, close to 1 means that there is too little data for group D, and close to -1 means that there is too little data for group A |
 | **Difference in proportions of labels (DPL)** | Share of "good outcomes" in group A − share of "good outcomes" in group D | Between -1 and 1. Close to 0 means that both groups have about the same share of good outcomes |
 
 For example, the north has 800 applications, and 63% are approved. The south has 200, and 44% are approved.

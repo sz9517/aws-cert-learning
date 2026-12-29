@@ -191,11 +191,11 @@ AWS documentation: [Amazon Bedrock runtime metrics](https://docs.aws.amazon.com/
 
 **Correct: C**
 
-**Model invocation logging** is an account setting of Bedrock. Once it is on, it writes the **complete input and output** of every call to S3 or CloudWatch Logs without any code changes. It is off by default, so it records only calls made after it is turned on. An S3 lifecycle rule takes care of the three years.
+**Model invocation logging** is an account setting of Bedrock. Once it is on, it writes the **complete input and output** of every call to S3 or CloudWatch Logs without any code changes. It is off by default, so it records only calls made after it is turned on. S3 keeps the files until they are deleted, and a lifecycle rule can delete them after three years.
 
 - **Another framework**: The agent would have to be rewritten, and this alone would not store any content in S3.
 - **ADOT**: It records the order and duration of each step to show what is slow, and it requires changes to the code of the agent.
-- **CloudTrail data events**: They record who made a call and when, not the content of prompts and responses.
+- **CloudTrail data events**: CloudTrail records only who made a call and when, not the content of prompts and responses. InvokeModel and Converse are management events, which are recorded by default, without turning on data events.
 
 AWS documentation: [Monitoring Amazon Bedrock](https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring.html)
 
@@ -239,7 +239,7 @@ AWS documentation: [AgentCore Evaluations](https://docs.aws.amazon.com/bedrock-a
 
 **Correct: B**
 
-The CPU type handles only 8 requests per second, so one Availability Zone needs 60 ÷ 8, which means 8 instances. Two zones need 16, for 4.00 dollars per hour. One GPU instance handles all traffic, so one in each of two zones costs 2 × 1.40 = **2.80 dollars**. With enough traffic, **the type with the higher price per hour is cheaper**.
+The CPU type handles only 8 requests per second. 60 ÷ 8 is 7.5, so one Availability Zone needs 8 instances. Two zones need 16, for 4.00 dollars per hour. One GPU instance handles all traffic, so one in each of two zones costs 2 × 1.40 = **2.80 dollars**. With enough traffic, **the type with the higher price per hour is cheaper**.
 
 - **Two CPU instances**: Together, they handle only 16 requests per second, far below 60.
 - **One CPU instance**: The traffic needs 8 instances all day. That would cost less than two GPUs, but after the failure of one zone, too few would be left.
@@ -407,7 +407,7 @@ AWS documentation: [Give training jobs access to resources in your VPC](https://
 
 **Correct: B**
 
-**Data capture** writes the content of requests and responses to S3. With a rate of 20%, four out of five decisions leave no record, so the rate has to be **100%**. An S3 lifecycle rule then keeps the files for seven years.
+**Data capture** writes the content of requests and responses to S3. With a rate of 20%, four out of five decisions leave no record, so the rate has to be **100%**. S3 keeps the files until something deletes them: S3 Object Lock prevents an earlier deletion, and a lifecycle rule can delete them after seven years.
 
 - **Management events**: They record the creation and changes of endpoints, not single predictions.
 - **Data events**: They record which role made a call and when, but neither the features nor the score.

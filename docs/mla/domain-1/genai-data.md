@@ -118,7 +118,7 @@ print(similarity('How do I return a product?', 'Our office is in Taipei.'))  # �
 | **Amazon OpenSearch Service**（受管叢集或 Serverless） | 查詢量大、要求低延遲、需要同時比對關鍵字和語意 | 功能最完整，也比較貴 |
 | **Amazon S3 Vectors** | 向量非常多，但查詢不頻繁 | 儲存成本最低，查詢在一秒以內，不必準備伺服器 |
 | **Aurora 或 RDS for PostgreSQL 加上 pgvector** | 已經在用 PostgreSQL，要把向量和訂單、會員資料一起查 | 用 SQL 就能合併查詢 |
-| **Amazon Neptune Analytics** | 答案需要跨文件的關係，例如供應商和零件的關聯（GraphRAG） | 要先建立圖形 |
+| **Amazon Neptune Analytics** | 答案需要跨文件的關係，例如供應商和零件的關聯（GraphRAG） | Bedrock 知識庫匯入文件時，會用基礎模型自動找出實體和關係，不必自己整理圖形資料 |
 
 考題通常給兩個條件：**查詢頻率**和**現有系統**。查詢很少又要省錢，選 S3 Vectors；已經有 PostgreSQL，選 pgvector；高流量又要混合搜尋，選 OpenSearch。
 

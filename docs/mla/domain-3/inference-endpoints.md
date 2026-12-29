@@ -171,7 +171,7 @@ target value for SageMakerVariantInvocationsPerInstance: 1050 per minute
 ```bash
 RESOURCE=endpoint/<端點名稱>/variant/AllTraffic
 
-# 1) 告訴 Application Auto Scaling 可以調整的範圍
+# 1) 告訴 Application Auto Scaling 可以調整的範圍（正式環境的 min-capacity 至少設 2）
 aws application-autoscaling register-scalable-target --service-namespace sagemaker \
   --resource-id "$RESOURCE" --scalable-dimension sagemaker:variant:DesiredInstanceCount \
   --min-capacity 1 --max-capacity 20

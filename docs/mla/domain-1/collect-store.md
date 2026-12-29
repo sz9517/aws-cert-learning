@@ -76,7 +76,7 @@ DynamoDB 匯出的檔案是 DynamoDB JSON 或 ION 格式，還不能直接拿來
 | 格式 | 特性 | 適合 |
 | --- | --- | --- |
 | **CSV** | 簡單、哪裡都能開，沒有型別也沒有壓縮 | 小資料、SageMaker AI 內建演算法的表格輸入 |
-| **JSON、JSON Lines** | 可以放巢狀欄位，每行一筆 | 事件紀錄、語言模型的微調資料 |
+| **JSON、JSON Lines** | 可以放巢狀欄位；只有 JSON Lines 是每行一筆 | 事件紀錄；語言模型的微調資料用 JSON Lines |
 | **Parquet、ORC** | **欄式**、有壓縮、有型別 | 只讀部分欄位的分析，大量表格資料 |
 | **RecordIO、TFRecord、WebDataset** | 把很多小檔包成大檔，適合依序讀取 | 大量圖片或音訊的訓練 |
 
@@ -139,7 +139,7 @@ SageMaker AI 的訓練任務可以讀 S3、EFS 和 FSx for Lustre，資料要和
 | Lambda 讀 Kinesis 的 `IteratorAge` 一直上升 | 處理速度跟不上 | 提高每個分片的並行處理數、縮短函式執行時間，或增加分片 |
 | S3 回傳 `503 Slow Down` | 同一個前綴的請求太密集 | 把物件分散到多個前綴、合併小檔、以指數退避重試 |
 | Glue 作業記憶體不足或特別慢 | 太多小檔，或某個鍵的資料特別多 | 讀取時合併小檔、換較大的工作者，或重新分區 |
-| 訓練任務出現 `No space left on device` | File 模式的資料比磁碟大 | 改用 FastFile，或加大 `VolumeSizeInGB` |
+| 訓練任務出現 `No space left on device` | File 模式的資料比磁碟大 | 改用 FastFile，或加大 `VolumeSizeInGB`。ml.g5、ml.p4d 這類內建 NVMe 磁碟的機型容量固定，要換更大的機型 |
 | GPU 使用率很低，磁碟讀取很忙 | 資料餵得太慢 | 包成大檔、改用 FastFile 或 FSx for Lustre |
 
 ## 動手做：同一份資料，CSV 和 Parquet 差多少
@@ -176,7 +176,7 @@ run() {
   while state=$(aws athena get-query-execution --query-execution-id "$id" \
     --query QueryExecution.Status.State --output text); [ "$state" = QUEUED ] || [ "$state" = RUNNING ]; do sleep 1; done
   aws athena get-query-execution --query-execution-id "$id" \
-    --query 'QueryExecution.{state: Status.State, scannedBytes: Statistics.DataScannedInBytes}'
+    --query 'QueryExecution.{state: Status.State, reason: Status.StateChangeReason, scannedBytes: Statistics.DataScannedInBytes}'
 }
 
 # 3) 建立 CSV 資料表，再用一段 SQL 另存成 Parquet
@@ -201,7 +201,7 @@ aws s3 rb "s3://$BUCKET" --force
 
 - 步驟 4 的第一個查詢，`scannedBytes` 大約等於整個 CSV 的大小（十幾 MB）。
 - 第二個查詢只讀 `amount` 這一欄，`scannedBytes` 小很多。欄位越多，差距越大。
-- 如果出現 `FAILED`，用 `aws athena get-query-execution` 看 `Status.StateChangeReason`，多半是貯體權限或欄位格式的問題。
+- 如果出現 `FAILED`，看同一段輸出裡的 `reason`，多半是貯體權限或欄位格式的問題。成功時 `reason` 是 `null`。
 
 <Cost>
 

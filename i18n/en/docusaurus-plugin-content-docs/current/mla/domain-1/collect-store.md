@@ -76,7 +76,7 @@ The format depends on **how the data is read**:
 | Format | Characteristics | Good for |
 | --- | --- | --- |
 | **CSV** | Simple, opens anywhere, no data types and no compression | Small data, tabular input for the SageMaker AI built-in algorithms |
-| **JSON, JSON Lines** | Can hold nested fields, one record per line | Event records, fine-tuning data for language models |
+| **JSON, JSON Lines** | Can hold nested fields; only JSON Lines has one record per line | Event records; fine-tuning data for language models uses JSON Lines |
 | **Parquet, ORC** | **Columnar**, compressed, with data types | Analysis that reads only some of the columns, large amounts of tabular data |
 | **RecordIO, TFRecord, WebDataset** | Pack many small files into large files, good for sequential reads | Training on a large number of images or audio files |
 
@@ -139,7 +139,7 @@ When you train on several instances, set `S3DataDistributionType` to `ShardedByS
 | `IteratorAge` keeps rising for a Lambda function that reads from Kinesis | Processing cannot keep up | Raise the number of batches processed in parallel per shard, shorten the run time of the function, or add shards |
 | S3 returns `503 Slow Down` | Too many requests to the same prefix | Spread the objects over several prefixes, merge small files, retry with exponential backoff |
 | A Glue job runs out of memory or is unusually slow | Too many small files, or far more data for one key than for the others | Merge small files while reading, use larger workers, or repartition the data |
-| A training job shows `No space left on device` | In File mode, the data is larger than the disk | Switch to Fast file mode, or increase `VolumeSizeInGB` |
+| A training job shows `No space left on device` | In File mode, the data is larger than the disk | Switch to Fast file mode, or increase `VolumeSizeInGB`. Instance types with built-in NVMe disks, such as ml.g5 and ml.p4d, have a fixed capacity, so choose a larger instance |
 | GPU utilization is very low, and disk reads are very busy | The data is fed too slowly | Pack the data into large files, or switch to Fast file mode or FSx for Lustre |
 
 ## Hands-on: how much CSV and Parquet differ for the same data
@@ -176,7 +176,7 @@ run() {
   while state=$(aws athena get-query-execution --query-execution-id "$id" \
     --query QueryExecution.Status.State --output text); [ "$state" = QUEUED ] || [ "$state" = RUNNING ]; do sleep 1; done
   aws athena get-query-execution --query-execution-id "$id" \
-    --query 'QueryExecution.{state: Status.State, scannedBytes: Statistics.DataScannedInBytes}'
+    --query 'QueryExecution.{state: Status.State, reason: Status.StateChangeReason, scannedBytes: Statistics.DataScannedInBytes}'
 }
 
 # 3) Create the CSV table, then save it as Parquet with one SQL statement
@@ -201,7 +201,7 @@ aws s3 rb "s3://$BUCKET" --force
 
 - For the first query in step 4, `scannedBytes` is about the size of the whole CSV file (between 10 and 20 MB).
 - The second query reads only the `amount` column, so `scannedBytes` is much smaller. The more columns there are, the bigger the difference.
-- If you see `FAILED`, run `aws athena get-query-execution` and look at `Status.StateChangeReason`. Most of the time, the problem is a bucket permission or a column format.
+- If you see `FAILED`, read `reason` in the same output. Most of the time, the problem is a bucket permission or a column format. When a query succeeds, `reason` is `null`.
 
 <Cost title="💰 Cost note">
 

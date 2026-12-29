@@ -301,7 +301,7 @@ AWS documentation: [Customize your model in Bedrock](https://docs.aws.amazon.com
 <Quiz
   qnum={13}
   total={20}
-  question="A team wants a model to turn natural language into code for an internal query language. One request can be solved correctly in many ways, and senior engineers have no time to write model answers. The team has 400 real requests and a test tool that runs the code and decides within seconds whether the result is right. Which customization method fits best?"
+  question="A team wants a model to turn natural language into code for an internal query language. One request can be solved correctly in many ways, and senior engineers have no time to write model answers. The team has 400 real requests and a test tool that runs the code and decides within seconds whether the result is right. In this test, the current model solves about 40% of the requests. Which customization method fits best?"
   options={[
     'Supervised fine-tuning',
     'Direct preference optimization',
@@ -312,7 +312,7 @@ AWS documentation: [Customize your model in Bedrock](https://docs.aws.amazon.com
 
 **Correct: D**
 
-There are prompts and **an automatic way to tell right from wrong**, but no model answers. That is the case for **reinforcement fine-tuning**. The test tool can become a reward function in Lambda that scores every answer of the model.
+There are prompts and **an automatic way to tell right from wrong**, but no model answers. That is the case for **reinforcement fine-tuning**. The test tool can become a reward function in Lambda that scores every answer of the model. The current model already solves some requests, so the team can start right away. If the score were always 0, supervised fine-tuning would have to come first.
 
 - **Supervised fine-tuning**: It needs pairs of requests and ideal code, and the engineers have no time to write them.
 - **Direct preference optimization**: It needs two answers per request, with the better one marked by people, and this data does not exist.
@@ -446,9 +446,9 @@ AWS documentation: [Managed MLflow on SageMaker AI](https://docs.aws.amazon.com/
 <Quiz
   qnum={19}
   total={20}
-  question="A luxury brand has to choose one of two Bedrock models for replies to customers. What matters is whether the tone matches the style the brand has used for many years. This standard is not written down, and only five senior support managers can judge it. There are 120 test questions and two weeks of time. The general manager also wants the support managers to be responsible for the final choice. Which approach fits best?"
+  question="A luxury brand has to choose one of two Bedrock models for replies to customers. What matters is whether the tone matches the style the brand has used for many years. This standard is not written down and is hard to put into words. Only five senior support managers can judge it. There are 120 test questions and two weeks of time. The general manager also wants the support managers to be responsible for the final choice. Which approach fits best?"
   options={[
-    'Compute ROUGE for both models in a job and compare the averages',
+    'Compute ROUGE for both models in a training job and compare the averages',
     'Use programmatic evaluation in Bedrock Evaluations with BERTScore',
     'Use a judge model in Bedrock Evaluations and supply the answers of both models',
     'Use human evaluation in Bedrock Evaluations with raters of your choice',
@@ -475,7 +475,7 @@ AWS documentation: [Evaluate models with human workers in Bedrock](https://docs.
     'Tell the model in the prompt to answer only from the documents, and lower the temperature',
     'Switch to a larger foundation model and run the evaluation again',
     'Turn on a reranking model and return more passages',
-    'Update the rules in the data source and sync the knowledge base again',
+    'Update the policy documents in the data source and sync the knowledge base again',
   ]}
   answer={2}>
 

@@ -48,7 +48,7 @@ Three months later, the engineer has left the company, but the key still works. 
 
 When an exam question says "**runs on AWS**" and "**most secure**", the answer is almost always an **IAM role**, not a key.
 
-If you want to stop everyone from using long-term keys, you can deny them with an SCP for the whole organization:
+If you want to stop the member accounts of your organization from using long-term keys, you can deny them with an SCP (an SCP does not apply to the management account). This is one statement for the `Statement` element of the SCP:
 
 ```json
 {
@@ -79,7 +79,7 @@ One service, **Amazon Inspector**, covers most of this:
 
 | What it scans | What it finds |
 | --- | --- |
-| **Code repositories** (GitHub, GitLab) | Weaknesses in the code, third-party packages with vulnerabilities, and wrong settings in IaC templates |
+| **Code repositories** (GitHub, self-managed GitLab) | Weaknesses in the code, third-party packages with vulnerabilities, and wrong settings in IaC templates |
 | **Images in ECR** | Vulnerabilities in the operating system and in software packages. When a new vulnerability is published, Inspector **scans again automatically** |
 | **Lambda functions** | Vulnerabilities in packages. It can also check the code of the function |
 | **EC2 instances** | Vulnerabilities in the operating system and in software |
@@ -213,7 +213,7 @@ stop the pipeline: CVE-2026-1001, hardcoded-key
 
 The first finding was accepted before, but only until December 15, so it is blocked again now. **A risk that you accept for a while must have an expiry date.** Otherwise, you collect more and more exceptions.
 
-In the second step, look at the real scan results of an image in ECR. This command only reads data:
+In the second step, look at the real scan results of an image in ECR. The image must have been scanned before. Otherwise, you get a `ScanNotFoundException`. By default, ECR does not scan images at push, so first run `aws ecr start-image-scan --repository-name <repository-name> --image-id imageTag=<tag>` (a basic scan, free of charge). The command below only reads data:
 
 ```bash
 aws ecr describe-image-scan-findings --repository-name <repository-name> \

@@ -171,7 +171,7 @@ Auto scaling costs less than half. Once you know the target value, you can apply
 ```bash
 RESOURCE=endpoint/<endpoint-name>/variant/AllTraffic
 
-# 1) tell Application Auto Scaling the range that it may use
+# 1) tell Application Auto Scaling the range that it may use (for production, set min-capacity to at least 2)
 aws application-autoscaling register-scalable-target --service-namespace sagemaker \
   --resource-id "$RESOURCE" --scalable-dimension sagemaker:variant:DesiredInstanceCount \
   --min-capacity 1 --max-capacity 20

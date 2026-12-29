@@ -23,7 +23,7 @@ title: Domain 3 閃卡
 <Flashcards>
   <Flashcard term="Bedrock 四種服務層級">Standard 是預設；Priority 最快、較貴；Flex 較便宜、可能較慢；Reserved 預留每分鐘權杖數，合約 1 或 3 個月。</Flashcard>
   <Flashcard term="批次推論 vs Flex">批次推論把檔案放在 S3，做完再取結果；Flex 仍然是即時的 API 呼叫，只是可能等久一點。</Flashcard>
-  <Flashcard term="Custom Model Import">把在別處微調的開放權重模型匯入 Bedrock，用同一套 API 呼叫，不用管端點。不支援嵌入模型和批次推論。</Flashcard>
+  <Flashcard term="Custom Model Import">把在別處微調的開放權重模型匯入 Bedrock，用 InvokeModel 呼叫（不能用 Converse），不用管端點。不支援嵌入模型和批次推論。</Flashcard>
   <Flashcard term="GPU 記憶體估算">參數數量 × 每個參數的位元組 × 1.2。80 億參數用 16 位元大約要 19 GB。放不下就量化，或分到多個 GPU。</Flashcard>
   <Flashcard term="跨 Region 推論">地理範圍的設定檔讓資料留在該地區；全球設定檔可能送到任何商業 Region，價格較低。</Flashcard>
   <Flashcard term="網路隔離">容器不能主動連到任何地方，連 S3 也不行。需要的套件要先放進映像檔。</Flashcard>

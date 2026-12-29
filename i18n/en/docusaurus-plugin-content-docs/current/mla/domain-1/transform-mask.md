@@ -107,7 +107,7 @@ Every tool has its own list of built-in types. **Glue includes the Taiwanese nat
 
 Two traps that are often tested:
 
-- **Hashing alone is not always safe.** There are only a few hundred million possible mobile numbers, so anyone can hash all of them and look up the match. Add a random value that only you know (a salt), or use encryption instead.
+- **Hashing alone is not always safe.** There are only a few hundred million possible mobile numbers, so anyone can hash all of them and look up the match. Add a random value that only you know (a salt), or use encryption instead. If you still need the column for joins, use **the same** salt for all the data. With a different salt for every record, the values no longer match.
 - **Removing the name does not make data anonymous.** A postal code together with birthday and gender is often enough to recognize a person. Columns that can be generalized must be processed as well.
 
 ## Hands-on: mask a support conversation with Comprehend
@@ -168,7 +168,7 @@ Comprehend charges by the number of characters it processes. This exercise has o
 - "Serverless Spark ETL that runs on a schedule" → AWS Glue; "process only new files" → job bookmarks.
 - "Custom Spark settings, or existing Hadoop programs must be kept" → Amazon EMR.
 - "Nobody knows which S3 objects contain personal data" → Macie; "personal data inside text" → Comprehend.
-- "The data must still be joined on the same key after masking" → deterministic encryption, or hashing with a salt.
+- "The data must still be joined on the same key after masking" → deterministic encryption, or hashing with the same salt for all the data.
 :::
 
 ## One-minute summary

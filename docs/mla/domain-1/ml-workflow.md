@@ -135,7 +135,7 @@ title: 先看懂全貌：ML 與生成式 AI 專案怎麼走
 | 計費 | 主要看執行個體用了多久 | 主要看處理了多少權杖 |
 | 適合 | 預測退貨、需求預測、需要控制細節的模型 | 問答、摘要、產生文字、AI 代理 |
 
-兩者可以一起用：先在 SageMaker AI 微調開源模型，再把它**匯入 Bedrock**，用同一套 API 呼叫。
+兩者可以一起用：先在 SageMaker AI 微調開源模型，再把它**匯入 Bedrock**，用 `InvokeModel` 呼叫，不用自己管理端點。
 
 :::note[📌 名稱小提醒：SageMaker 和 SageMaker AI]
 2024 年 12 月起，原本的機器學習服務改名為 **Amazon SageMaker AI**。單獨寫 **Amazon SageMaker** 時，指的是把資料、分析和 AI 放在一起的整合平台。舊教材寫的 SageMaker，多半是現在的 SageMaker AI。

@@ -195,7 +195,7 @@ aws cloudwatch put-metric-alarm --alarm-name churn-age-drift \
   --treat-missing-data notBreaching
 ```
 
-In real use, connect the alarm to SNS to notify the team, or let EventBridge start the retraining pipeline.
+In real use, connect the alarm to SNS to notify the team, or let EventBridge start the retraining pipeline. The first step of that pipeline must check the data quality and stop if the data is bad.
 
 <Cost>
 

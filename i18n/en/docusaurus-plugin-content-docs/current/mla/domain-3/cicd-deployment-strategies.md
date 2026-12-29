@@ -48,7 +48,7 @@ When you update an endpoint, set the **deployment guardrails** in `UpdateEndpoin
 | **Blue/green: linear** | There are several steps, and each one moves the same share | You want to be as careful as possible, and there is no hurry |
 | **Rolling** | Updates in batches. Each time, only one small batch of additional machines is needed | **GPU instances are very expensive or hard to get**, and you do not want twice as many machines at the same time |
 
-**Automatic rollback** depends on CloudWatch alarms. First create alarms, for example for latency and error rate, and then add them to the deployment configuration. If any of the alarms goes off during the shift or the baking period, the traffic automatically returns to the old machines. Without alarms, there is no automatic rollback.
+**Automatic rollback** depends on CloudWatch alarms. First create alarms, for example for latency and error rate, and then add them to the deployment configuration. If any of the alarms goes off during the shift or the baking period, SageMaker AI returns to the old version. Without alarms, there is no automatic rollback. In a blue/green deployment, the old machines are still there, so the traffic can return right away. In a rolling deployment, the old machines have already been shut down in batches. A rollback has to start them again, and by default it starts all of them at once. If GPUs are scarce, set a small `RollbackMaximumBatchSize`, so that the rollback also works in batches.
 
 :::info[🔑 How to tell shadow, canary, and A/B apart]
 - **Shadow test**: the answers of the new model are **not** returned to users. It checks latency and errors.
@@ -198,7 +198,7 @@ v2 1/3 passed -> stop the pipeline
    chest pain: forbidden: pills
 ```
 
-The new prompt adds a "Sure!", and the program can no longer parse the JSON. For the medical question, it even gives advice about medication. In CodeBuild, let the program call `sys.exit(1)` when the new version has problems. The build then fails, and the deployment after it does not run.
+The new prompt adds a "Sure!", and the program can no longer parse the JSON. For the medical question, it even gives advice about medication. In CodeBuild, let the program call `sys.exit(1)` when the new version has problems. The build then fails, and CodePipeline does not go on to the deployment stage. If the deployment commands are in `post_build` of the same buildspec, they still run by default. Add `on-failure: ABORT` to the `build` phase to stop them.
 
 :::warning[🚑 Common pitfalls]
 - **Setting up a canary, but no alarms**: nobody notices the problem, and there is no automatic rollback. The fix: set up at least two alarms, one for latency and one for the error rate.

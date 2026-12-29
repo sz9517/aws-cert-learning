@@ -61,7 +61,7 @@ Look at the **training loss** and the **validation loss** together:
 | The loss jumps up and down strongly | The learning rate is too high, or the batch is too small | Lower the learning rate, use a larger batch |
 | The loss becomes infinite or `NaN` | Exploding gradients, or missing values in the data | Lower the learning rate, clip the gradients (gradient clipping), check the data and the scaling |
 | The loss hardly moves | The learning rate is too low, or the gradients vanish | Raise the learning rate, change the activation function, add normalization layers |
-| Excellent scores in training, very bad results in production | **Data leakage** or drift | Check the features and how the data was split, see [Domain 1](../domain-1/feature-engineering.md) |
+| Excellent scores in both training and validation, very bad results in production | **Data leakage** or drift | Check the features and how the data was split, see [Domain 1](../domain-1/feature-engineering.md) |
 
 **Common ways to deal with overfitting:**
 
@@ -104,7 +104,7 @@ A few practical points that exams test as well:
 - **Use a logarithmic scale for parameters that span several orders of magnitude, such as the learning rate**: Only then are the values between 0.0001 and 0.1 tried evenly.
 - **The fewer parameters you tune, the better**: You can tune up to 30 at the same time, but when you pick the two to five most important ones, you find the answer faster.
 - **Set early stopping to `Auto`**: After each epoch, jobs that are worse than the median of the earlier jobs are stopped. Hyperband has its own mechanism, so this setting must be `Off`.
-- **Warm start**: Uses earlier tuning results as the starting point. If the data and the algorithm are the same, use `IDENTICAL_DATA_AND_ALGORITHM`. If the data or the version of the algorithm has changed, use `TRANSFER_LEARNING`.
+- **Warm start**: Uses earlier tuning results as the starting point. If the data and the algorithm are the same, use `IDENTICAL_DATA_AND_ALGORITHM`. If the data or the version of the algorithm has changed, use `TRANSFER_LEARNING`. In an API or CLI call, the values are written `IdenticalDataAndAlgorithm` and `TransferLearning`.
 
 When you use your own script, AMT picks the score out of the log with a **regular expression**, so the script must print the validation score. As the objective metric, choose the score on the **validation set**. If you choose the score on the training set, you encourage overfitting.
 

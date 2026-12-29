@@ -118,7 +118,7 @@ Older material only mentions the second type. The chunking settings above also b
 | **Amazon OpenSearch Service** (managed cluster or Serverless) | A large number of queries, low latency, matching keywords and meaning at the same time | It has the most complete features, and it also costs more |
 | **Amazon S3 Vectors** | A very large number of vectors, but few queries | Lowest storage cost, queries take less than a second, no servers to prepare |
 | **Aurora or RDS for PostgreSQL with pgvector** | You already use PostgreSQL, and want to query vectors together with order and member data | You can combine them in one query with SQL |
-| **Amazon Neptune Analytics** | Answers need relationships across documents, such as the links between suppliers and parts (GraphRAG) | You have to build a graph first |
+| **Amazon Neptune Analytics** | Answers need relationships across documents, such as the links between suppliers and parts (GraphRAG) | When Bedrock Knowledge Bases ingests the documents, a foundation model finds the entities and relationships automatically, so you do not prepare the graph data yourself |
 
 Exam questions usually give you two conditions: **how often queries run** and **which systems are already there**. If there are few queries and the budget is small, choose S3 Vectors. If PostgreSQL is already there, choose pgvector. If there is high traffic and a need for hybrid search, choose OpenSearch.
 

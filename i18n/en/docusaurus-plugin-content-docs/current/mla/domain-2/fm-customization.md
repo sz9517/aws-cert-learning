@@ -103,7 +103,7 @@ Before you start reinforcement fine-tuning, score the original model with the re
 | **SageMaker AI serverless model customization** | No instances to choose; the methods are SFT, DPO, and reinforcement learning, and evaluation and model lineage are built in | Open-weight models, or when you need DPO |
 | **SageMaker AI training jobs or HyperPod** | You write the training code and choose the hardware yourself | Full control, continued pre-training, or your own model architecture |
 
-You can import an open-weight model that you have trained in SageMaker AI into Bedrock with **Bedrock Custom Model Import**, and call it through the same API as the other models. Domain 3 explains how to deploy it.
+You can import an open-weight model that you have trained in SageMaker AI into Bedrock with **Bedrock Custom Model Import**, and then call it with `InvokeModel`. Domain 3 explains how to deploy it.
 
 ## Core 5: where to start when retrieval is not accurate
 
@@ -111,14 +111,14 @@ When the answers are not good, first check **whether the right passages were fou
 
 | Symptom | Try this first |
 | --- | --- |
-| The right passage is at rank 8, but only 5 passages are returned | Raise **top-k**, or add **reranking** |
+| The right passage is at rank 8, but only 5 passages are returned | First raise **top-k**, so that the passage is among the candidates. If there are now too many passages, use **reranking** to move it to the top |
 | The question contains a code such as "A200", but the passage is not found | **Hybrid search**, so that keywords are compared as well |
 | Another product or an old version is found | **Metadata filtering** |
 | The passage is right, but the content is cut off | Adjust the **chunking** (size and overlap), or switch to hierarchical chunking |
 | Users ask in words that are very different from the documents | Let a model **rewrite the question** first, and then search |
 | You have tried all of the above, and specialist terms still do not match | Change the **embedding model**, or fine-tune an embedding model with your own data |
 
-The order goes from cheap to expensive. A new top-k takes effect right away. When you change the embedding model, you have to process all documents again.
+Start with the changes that only affect the query: top-k, reranking, and rewriting the question take effect right away. **Changing the chunking** and **changing the embedding model** both mean that all documents have to be processed again, so leave them for last. In Bedrock Knowledge Bases, the chunking settings cannot be changed after the data source is created. You have to create a new data source and sync it.
 
 A larger top-k is not always better either. Too many passages increase the token cost and may also distract the model. A common approach is to **retrieve 20 to 50 passages first, and keep only 3 to 5 after reranking**.
 

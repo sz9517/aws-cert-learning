@@ -12,7 +12,7 @@ title: Domain 2 閃卡
 <Flashcards>
   <Flashcard term="四種做法的順序">先看 AWS AI 服務，再看 Bedrock 的基礎模型，接著是預訓練模型加微調，最後才從頭訓練。表格資料的預測例外，可以直接自己訓練。</Flashcard>
   <Flashcard term="Textract vs Rekognition">掃描文件裡的文字、表格和表單欄位用 Textract；照片和影片裡的物件、人臉和不當內容用 Rekognition。</Flashcard>
-  <Flashcard term="SageMaker JumpStart">SageMaker AI 的模型目錄，有基礎模型、預訓練模型和解決方案範本。模型部署在你自己的端點，可以選執行個體。</Flashcard>
+  <Flashcard term="SageMaker JumpStart">SageMaker AI 的模型目錄，有基礎模型和預訓練模型。模型部署在你自己的端點，可以選執行個體。解決方案範本只能從舊版 Studio Classic 開啟，新使用者不能用。</Flashcard>
   <Flashcard term="必須說明每個決定的理由">選線性模型或決策樹。深度學習和語言模型先排除，即使準確率高一點。</Flashcard>
   <Flashcard term="選基礎模型的最後原則">在通過品質和延遲門檻的模型裡，選最便宜的。要用自己的資料測試，不要只看排行榜。</Flashcard>
   <Flashcard term="智慧提示路由">Bedrock 依每個請求的難度，在同一個系列的模型之間自動挑選，降低費用。</Flashcard>
@@ -62,7 +62,7 @@ title: Domain 2 閃卡
   <Flashcard term="SHAP">算出每個特徵對某一次預測貢獻多少，可以說明這一位申請人為什麼被拒絕。</Flashcard>
   <Flashcard term="影子變體 vs A/B 測試">影子變體收到複製的請求，答案不回傳，看延遲和差異；A/B 測試讓部分使用者看到新模型，看業務結果。</Flashcard>
   <Flashcard term="BLEU、ROUGE、BERTScore">BLEU 用在翻譯，ROUGE 用在摘要，都看文字重疊；BERTScore 比較意思。三個都看不出數字寫錯。</Flashcard>
-  <Flashcard term="忠實度 vs 正確性">忠實度低是模型自己編造，改提示；忠實度高但正確性低是文件過期或錯誤，更新文件。</Flashcard>
+  <Flashcard term="忠實度 vs 正確性">忠實度低是模型自己編造，改提示。忠實度高但正確性低，是模型拿到的內容有問題：段落找錯就改檢索，文件錯誤或過期才更新文件。</Flashcard>
   <Flashcard term="評審模型的偏心">喜歡長的、排在前面的、同系列的回答。上線前先和人工評分校準。</Flashcard>
 </Flashcards>
 

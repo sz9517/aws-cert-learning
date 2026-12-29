@@ -359,7 +359,7 @@ AWS documentation: [Prerequisites for using a vector store](https://docs.aws.ama
 
 **Correct: B**
 
-The steps **cannot be fixed in advance**. The model has to see each result and then choose the next tool, which is what an agent does. **AgentCore Runtime** runs every conversation in its own isolated environment for up to 8 hours.
+The steps **cannot be fixed in advance**. The model has to see each result and then choose the next tool, which is what an agent does. **AgentCore Runtime** runs every conversation in its own isolated environment, for up to 8 hours by default.
 
 - **Single Lambda function**: It would run every step each time in the same order, and one invocation lasts at most 30 minutes.
 - **Several agents**: They suit work across several fields of expertise. With only four tools, one agent is enough, and more agents would add latency and cost.
@@ -385,7 +385,7 @@ AWS documentation: [What is Amazon Bedrock AgentCore?](https://docs.aws.amazon.c
 
 The goal is to **notice and notify**, not to block. Each refund amount becomes a CloudWatch metric, and an alarm on the **hourly total** tells the manager when it leaves the usual range. The observability data of AgentCore is in CloudWatch too, so the conversations behind it can be found.
 
-- **AgentCore Policy**: It allows or denies single tool calls. It does not see the hourly total, and it would block refunds.
+- **AgentCore Policy**: It allows or denies single tool calls and does not see the hourly total across all conversations. In enforce mode it would block refunds, and in log-only mode it would not notify the manager.
 - **Content filters**: They check text for harmful content and do not add up amounts.
 - **Examples in the prompt**: Conversations are separate, so the agent does not know about refunds in other ones, and it would not notify the manager.
 

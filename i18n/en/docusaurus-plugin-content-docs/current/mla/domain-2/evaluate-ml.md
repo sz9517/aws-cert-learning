@@ -113,7 +113,7 @@ There are four kinds of drift, and exam questions ask you to tell them apart:
 | **Model quality (concept drift)** | The relationship between the input and the answer, for example when there are new fraud methods | Accuracy and recall go down | **Yes**, and it often takes some time until the answers are known |
 | **Bias drift or feature attribution drift** | How well the model works for different groups, or the ranking of the important features | Calculate CI, DPL, and SHAP again | Depends on the metric |
 
-Domain 4 explains the actual monitoring workflow. SageMaker Model Monitor is closed to new customers, but the idea of these four kinds of drift is still tested.
+Domain 4 explains the actual monitoring workflow. SageMaker Model Monitor is closed to new customers. Its four monitors were data quality (including drift of the input distribution), model quality, bias drift, and feature attribution drift. They are divided differently from the table above, but the ideas are the same, and they are still tested.
 
 ## Core 5: explain a model
 
@@ -146,7 +146,7 @@ No matter how good the scores of an offline test are, they do not tell you wheth
 | Do users see the answers of the new model? | No | Some users do |
 | What you can measure | Latency, error rate, differences from the old model | **Business results**, such as the click-through rate and revenue |
 | Risk | Lowest | If the new model is bad, some users are affected |
-| Cost | Compute resources for both | Depends on how the traffic is split |
+| Cost | Compute resources for both | Both variants run on their own instances; the one with less traffic can use fewer |
 
 A shadow test can validate a new model, and it can also validate a new container or a new instance type. It cannot be used with serverless inference, asynchronous inference, multi-model endpoints, or multi-container endpoints.
 
