@@ -335,10 +335,10 @@ AWS documentation: [Per-request metadata tagging](https://docs.aws.amazon.com/be
 
 **Correct: A**
 
-Billing data arrives with hours of delay, so every tool based on it reacts too late. Only a check **at run time** can really stop the task: add up the tokens after each step, convert them into costs, and **end the task** at the limit.
+A budget looks at the spend of the **whole account** and does so with a delay, so it cannot control a single task. Only a check **at run time** can really stop it: add up the tokens after each step, convert them into costs, and **end the task** at the limit.
 
 - **Provisioned Throughput**: The hourly price would be fixed and also due without any task. It does not limit a single task.
-- **Budget action**: It blocks further use automatically, but it is still triggered by billing data that is hours old.
+- **Budget action**: Its cost data is hours old. Even an AI cost budget, which is updated within minutes, blocks requests of the whole account, not the one task that exceeds 5 dollars.
 - **Cost Anomaly Detection**: It finds unusual spending, but it also reports afterward and does not stop a task.
 
 AWS documentation: [AWS Budgets](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html), [What is Amazon Bedrock AgentCore?](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/what-is-bedrock-agentcore.html)
@@ -493,4 +493,4 @@ AWS documentation: [Amazon Bedrock Guardrails](https://docs.aws.amazon.com/bedro
 
 ---
 
-👉 If some terms are still new, go through the [Domain 4 flashcards](./flashcards.md) once more.
+👉 Finally, take the full mock exam: [MLA Mock Exam (65 questions)](../exam-prep/mock-exam.md)

@@ -37,7 +37,7 @@ title: Domain 4 閃卡
   <Flashcard term="SageMaker AI Savings Plans">最多省 64%，承諾 1 或 3 年。換機型、換 Region，或從訓練改成推論都適用。Compute Savings Plans 不包含 SageMaker AI。</Flashcard>
   <Flashcard term="提示快取的順序">工具說明、系統提示、對話內容。固定的放前面，會變的放後面。前面改一個字，後面全部失效。</Flashcard>
   <Flashcard term="應用程式推論設定檔">替每個應用程式建立一個並加上標籤，就能在 Cost Explorer 分開看模型費用。</Flashcard>
-  <Flashcard term="AWS Budgets 的限制">帳單資料有幾小時的延遲，只能事後通知。真正的上限要寫在每次請求和代理的迴圈裡。</Flashcard>
+  <Flashcard term="AWS Budgets 的限制">一般預算會晚幾個小時。AI 費用預算幾分鐘內更新，也能擋下新的 Bedrock 請求，但看的是整個帳戶。單一任務的上限要寫在代理的迴圈裡。</Flashcard>
   <Flashcard term="S3 Vectors">儲存大量、很少查詢的向量，費用低。查詢頻繁、要毫秒回應時才用 OpenSearch。</Flashcard>
 </Flashcards>
 

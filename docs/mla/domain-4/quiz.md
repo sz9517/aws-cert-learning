@@ -335,10 +335,10 @@ AgentCore 會自動提供**指標**，但代理內部的**追蹤和區段**，�
 
 **正解：A**
 
-帳單資料有幾個小時的延遲，任何依靠帳單的工具都來不及。只有**執行當下**的檢查才能真的停住：每一步累計權杖並換算成費用，到達上限就**結束任務**。
+預算看的是**整個帳戶**累積的費用，而且有延遲，管不到單一任務。只有**執行當下**的檢查才能真的停住：每一步累計權杖並換算成費用，到達上限就**結束任務**。
 
 - **Provisioned Throughput**：每小時的費用會固定，沒有任務時也要付錢，而且無法限制單一任務。
-- **預算動作**：它能自動阻止後續的使用，但觸發的依據仍然是延遲幾小時的帳單資料。
+- **預算動作**：它的費用資料會晚幾個小時。就算改用幾分鐘就更新的 AI 費用預算，擋下的也是整個帳戶的請求，不是超過 5 美元的那一次任務。
 - **Cost Anomaly Detection**：它能發現不尋常的費用，但也是在事後才通知，不會停止任務。
 
 官方文件：[AWS Budgets](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html)、[什麼是 Amazon Bedrock AgentCore](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/what-is-bedrock-agentcore.html)
@@ -493,4 +493,4 @@ AgentCore 會自動提供**指標**，但代理內部的**追蹤和區段**，�
 
 ---
 
-👉 還有不熟的名詞，回到[Domain 4 閃卡](./flashcards.md)再翻一次。
+👉 最後挑戰整份模擬考：[MLA 模擬考（65 題）](../exam-prep/mock-exam.md)

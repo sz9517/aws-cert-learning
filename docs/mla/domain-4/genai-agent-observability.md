@@ -275,4 +275,4 @@ fields requestMetadata.feature as feature, input.inputTokenCount as inTokens, ou
 
 ## 下一步
 
-👉 [成本與效能：機型、容量與基礎模型的費用](./cost-performance.md)
+👉 [成本與效能：機型、購買方式與基礎模型的費用](./cost-performance.md)
