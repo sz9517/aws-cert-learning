@@ -13,17 +13,17 @@ title: RAG and Bedrock knowledge bases
 - **Sync (also called ingestion)**: Cuts new and changed documents into chunks, turns the chunks into vectors, and writes them to the index.
 - **Vector index**: A data structure that lets a system find similar vectors very quickly.
 - **HNSW**: The most widely used algorithm for vector indexes. It finds neighbors quickly through several layers of shortcuts.
-- **Reranking**: Scores the passages that were found again, and puts the most relevant ones first.
+- **Reranking**: Gives the passages from the search a new score, and puts the most relevant ones first.
 - **Access control list (ACL)**: Records who may see which document.
 
 </Vocab>
 
 ## Why do you need it? Look at an assistant that fails three months after launch
 
-When a company launched its internal assistant, the answers were very accurate. Three months later, the problems begin:
+At launch, the internal assistant of a company gives very accurate answers. Three months later, the problems begin:
 
 - The rules have changed, but it still gives the old answers, because **nobody remembered to sync again**.
-- An intern asks about salary ranges, and it reads out a document that only managers may see, because **permissions are not checked during retrieval**.
+- An intern asks about the salary structure, and it reads out a document that only managers may see, because **permissions are not checked during retrieval**.
 - There are now ten times as many documents, and a search takes 3 seconds instead of 0.2 seconds, because **the index still has the settings from the first test**.
 
 None of these three problems comes from the model. **The system was not deployed properly.**
@@ -52,8 +52,8 @@ None of these three problems comes from the model. **The system was not deployed
 **AWS recommends starting with a Managed Knowledge Base.** Choose a customer-managed one only in these cases:
 
 - You already have PostgreSQL or OpenSearch, and you want to keep the vectors there and query everything the same way.
-- You want to control every detail, such as the chunk size and the index parameters, or use an embedding model that you fine-tuned yourself.
-- You need relationships in a graph (GraphRAG), or you want to connect **structured data**, such as Redshift, to generate SQL.
+- You want to control every detail, such as the chunk size, the vector dimension, and the index parameters.
+- You need the relationships in a graph (GraphRAG), or you want to connect to **structured data**, for example in Redshift, and generate SQL.
 
 :::note[📌 Older material only has the second type]
 When older material and older exam questions say "Bedrock knowledge base", they always mean the customer-managed type. If a question asks about the vector store, the chunking strategy, or HNSW parameters, it is about this type.
@@ -93,7 +93,7 @@ When search becomes slow, work in this order: **first use metadata filters to na
   <div className="flow-node">Guardrail check</div>
 </div>
 
-`Retrieve` only gets the passages, and your own code takes care of the answer. The example below uses filtering, hybrid search, and reranking together:
+`Retrieve` only gets the passages, and your own code takes care of the answer. The example below queries a **customer-managed** knowledge base and uses filtering, hybrid search, and reranking together:
 
 ```python
 import boto3
@@ -104,7 +104,7 @@ resp = client.retrieve(
     retrievalQuery={'text': 'How do I replace the battery of the A200?'},
     retrievalConfiguration={'vectorSearchConfiguration': {
         'numberOfResults': 30,                                             # get a few more at first
-        'overrideSearchType': 'HYBRID',                                    # keywords plus meaning; the vector store must support it
+        'overrideSearchType': 'HYBRID',                                    # keywords + meaning; the store must support it
         'filter': {'equals': {'key': 'product', 'value': 'A200'}},         # only look at this product
         'rerankingConfiguration': {
             'type': 'BEDROCK_RERANKING_MODEL',
@@ -116,10 +116,12 @@ for r in resp['retrievalResults']:
     print(round(r['score'], 2), r['content']['text'][:60])
 ```
 
+A Managed Knowledge Base needs `managedSearchConfiguration` instead. You can still set filters and reranking, but Bedrock chooses the search strategy by itself.
+
 | API | What it does | When to use it |
 | --- | --- | --- |
 | **Retrieve** | Returns only the passages and their scores | You want to write the prompt and choose the model yourself, or use the knowledge base as a tool for an agent |
-| **RetrieveAndGenerate** | Retrieves passages and also generates an answer with its sources | You want to be done as fast as possible. **It only works with a customer-managed knowledge base** |
+| **RetrieveAndGenerate** | Retrieves passages and also generates an answer with its sources | You want to get it working as fast as possible. **It only works with a customer-managed knowledge base** |
 | **AgenticRetrieveStream** | A model splits up the question and retrieves several times. It can search several knowledge bases | Complex questions |
 
 :::info[🔑 Check permissions during retrieval]
@@ -167,7 +169,7 @@ This exercise uses only built-in Python features. It does not use any AWS resour
 ```python
 import hashlib
 
-def digest(text):                                    # change a single character, and the result is completely different
+def digest(text):                                    # one changed character gives a completely different result
     return hashlib.sha256(text.encode()).hexdigest()
 
 indexed = {                                          # digests of the content, saved during the last sync

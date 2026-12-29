@@ -3,7 +3,7 @@ sidebar_position: 2
 title: "Deploying foundation models: Bedrock and SageMaker AI"
 ---
 
-# Deploying foundation models: how to choose and set up Bedrock and SageMaker AI
+# Deploying foundation models: how to choose between Bedrock and SageMaker AI, and how to set them up
 
 > This article covers skills 3.1.4, 3.1.5, 3.1.7, 3.2.4, and 3.2.5: which **deployment options** there are for foundation models, how the **four service tiers** of Bedrock differ, how to **import** a model that was trained outside AWS, **how much GPU memory** a model really needs, and how to put an endpoint into a **VPC**.
 
@@ -43,7 +43,7 @@ The first team should switch to on-demand Bedrock. The second team should buy Pr
 | Approach | Good for | What you have to manage |
 | --- | --- | --- |
 | **Bedrock on-demand** | The starting point in most cases. Models that Bedrock offers directly | Choosing a model, writing prompts |
-| **Bedrock Marketplace** | Specialized models outside the Bedrock catalog, for example for a certain language or industry | Choosing the type and number of instances, paying for the endpoint |
+| **Bedrock Marketplace** | Specialized models, for example for a certain language or industry. They are not serverless and must first be deployed to an endpoint | Choosing the type and number of instances, paying for the endpoint |
 | **Bedrock custom models** | Models that you fine-tuned or distilled in Bedrock | Choosing between on-demand deployment and Provisioned Throughput |
 | **Bedrock Custom Model Import** | **Open-weight** models that were fine-tuned somewhere else | Preparing the files in Hugging Face format |
 | **SageMaker JumpStart** | Open-weight models, when you want to choose the hardware yourself and still deploy quickly | Instances, scaling, updates |
@@ -89,7 +89,7 @@ When you choose an instance, **first check whether the model fits into the GPU m
 
 > memory needed ≈ number of parameters × bytes per parameter × 1.2
 
-The extra 20% is for the runtime and for the cache that holds the content of the conversation. If prompts are long, or if many requests are processed at the same time, leave more.
+The extra 20% is for the runtime and for the cache that holds the content of the conversation. If prompts are long, or if many requests are processed at the same time, leave more room.
 
 | Precision | Per parameter | 8 billion parameters | 70 billion parameters |
 | --- | --- | --- | --- |
@@ -121,7 +121,7 @@ The same idea applies to calls to Bedrock: create an interface endpoint for `bed
 
 ## Core 5: deploy with code
 
-Deploying a model on SageMaker AI always takes three steps:
+Deploying a model on SageMaker AI basically takes three steps:
 
 <div className="flow">
   <div className="flow-node">CreateModel: image, model file, role, VPC</div>
@@ -131,7 +131,7 @@ Deploying a model on SageMaker AI always takes three steps:
   <div className="flow-node">CreateEndpoint: starts everything</div>
 </div>
 
-To update the model, create a new model and a new endpoint configuration, and then call `UpdateEndpoint`. The name of the endpoint stays the same, so you do not have to change the application, and the service is not interrupted during the update.
+To update the model, create a new model and a new endpoint configuration, and then call `UpdateEndpoint`. The name of the endpoint stays the same, so you do not have to change the application, and the service is not interrupted during the update. An endpoint with inference components needs one more step after it has started: create the inference components, which say how much GPU each model gets.
 
 ```python
 import boto3
@@ -148,10 +148,10 @@ sm.create_endpoint_config(
     ProductionVariants=[{'VariantName': 'AllTraffic', 'ModelName': 'support-v2',
                          'InstanceType': 'ml.g5.xlarge', 'InitialInstanceCount': 2}])
 
-sm.update_endpoint(EndpointName='support', EndpointConfigName='support-v2')   # the first time, use create_endpoint instead
+sm.update_endpoint(EndpointName='support', EndpointConfigName='support-v2')   # the first time: create_endpoint
 ```
 
-With the SageMaker Python SDK, `ModelBuilder` does these three steps for you and automatically chooses a suitable container. In Bedrock, there is nothing to deploy. You simply call the model:
+With the SageMaker Python SDK, `ModelBuilder` does these three steps for you and automatically chooses a suitable container. In Bedrock, there is nothing to deploy. You call the model directly:
 
 ```python
 bedrock = boto3.client('bedrock-runtime')
@@ -159,7 +159,7 @@ resp = bedrock.converse(
     modelId='<model ID or inference profile ID>',
     messages=[{'role': 'user', 'content': [{'text': 'Explain the return policy in one sentence.'}]}],
     inferenceConfig={'maxTokens': 200, 'temperature': 0},
-    serviceTier={'type': 'flex'})                       # a cheaper tier for work that can wait; the model must support it
+    serviceTier={'type': 'flex'})                       # cheaper, for work that can wait; the model must support it
 print(resp['output']['message']['content'][0]['text'])
 ```
 
@@ -169,7 +169,7 @@ print(resp['output']['message']['content'][0]['text'])
 
 <Scenario title="Real scenario: the deployment fails, and the log only says “out of memory”">
 
-A colleague put a model with 70 billion parameters on an instance with only one GPU. It was starting for twenty minutes, and then it failed. You want to calculate this before you deploy.
+A colleague put a model with 70 billion parameters on an instance with only one GPU. It spent twenty minutes starting up before it failed. You want to calculate the memory before you deploy.
 
 </Scenario>
 

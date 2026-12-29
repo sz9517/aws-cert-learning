@@ -5,7 +5,7 @@ title: Inference options, endpoints, and auto scaling
 
 # Inference options, endpoints, and auto scaling: put a model into production the right way
 
-> This article covers skills 3.1.1, 3.1.2, 3.1.3, 3.2.1, 3.2.6, and 3.2.10: how to choose between the **four inference options** of SageMaker AI, when to use Lambda or ECS instead, how many models can **share one endpoint**, which metric auto scaling should look at, and what is different about GPU workloads.
+> This article covers skills 3.1.1, 3.1.2, 3.1.3, 3.2.1, 3.2.6, and 3.2.10: how to choose between the **four inference options** of SageMaker AI, when to use Lambda or ECS instead, how several models can **share one endpoint**, which metric auto scaling should look at, and what is different about GPU workloads.
 
 <Vocab title="📌 Terms you will meet in this article (clear even if this is all new)">
 
@@ -24,7 +24,7 @@ A team deploys all four of its models as real-time endpoints. A month later, it 
 
 - The model for internal reports is used only three times a day, but its instance runs 24 hours a day.
 - The video analysis model needs 12 minutes for each request, and every request times out.
-- Every night, 5 million records have to be scored. The team wrote its own code that sends them one by one, and in the morning it is still not finished.
+- Every night, 5 million records have to be scored. The team had to write code that sends them one by one, and in the morning the job is still not finished.
 - Only the fraud detection at checkout really needs an immediate response.
 
 These four needs match four different inference options. With the right choice, the first three do not need machines that run all day.
@@ -58,7 +58,7 @@ Decide in this order:
 :::info[🔑 Where you cannot use serverless inference]
 It does not support GPUs, VPC configuration, network isolation, multi-model endpoints, several variants, or inference pipelines, and it has at most 6 GB of memory. As soon as a question says "**must run inside a VPC**" or "**needs a GPU**", you can rule out serverless.
 
-When traffic rises suddenly at fixed times, you can set up **Provisioned Concurrency**. A few copies are then prepared in advance, which reduces cold starts. In return, you pay for the time that they are kept ready.
+When traffic rises suddenly at fixed times, you can set up **Provisioned Concurrency** for a serverless endpoint. A few copies are then prepared in advance, which reduces cold starts. In return, you pay for the time that they are kept ready.
 :::
 
 :::note[📌 Numbers in older material]
@@ -77,16 +77,16 @@ A model is just a file, so it can also run in other places:
 | **AWS Batch** | There are many compute jobs that can wait in a queue, and you want the instances to be chosen automatically |
 | **Amazon EC2** | You need full control of the operating system and the drivers, and you are willing to maintain them yourself |
 
-When a question says "**the least operational overhead**", choose a SageMaker AI endpoint. When it says "**the team already has Kubernetes and wants to manage everything in one way**", choose EKS.
+When a question says "**the least operational overhead**", choose a SageMaker AI endpoint. When it says "**the team already has Kubernetes and wants to manage everything the same way**", choose EKS.
 
-## Core 3: where to put many models
+## Core 3: how to host many models
 
 | Approach | How it works | Good for |
 | --- | --- | --- |
 | **Multi-model endpoint** | Many models share the same container, and each one is loaded from S3 only when it is used | Hundreds of small models with **the same framework**, for example one for each store. Models that are rarely used have a cold start |
 | **Inference component** | You set the CPU, GPU, and memory for each model, and each one **scales on its own** | A few large models that share expensive GPU instances; scaling to 0 is also supported |
 | **Multi-container endpoint** | One endpoint holds up to 15 different containers, and each request says which one to use | Models that use **different frameworks** |
-| **Inference pipeline** | The containers run one after another, and each one passes its output to the next | Preprocessing, prediction, and postprocessing that belong together |
+| **Inference pipeline** | The containers run one after another, and each one passes its output to the next | Preprocessing, prediction, and postprocessing that have to run as one chain |
 
 The biggest advantage of an inference pipeline is that you deploy the preprocessing code from training together with the model. This avoids **training-serving skew**.
 
@@ -109,17 +109,17 @@ Auto scaling uses **Application Auto Scaling**. First set the minimum and maximu
 
 There are three ways to scale: **target tracking** (keeps the metric at a certain value, choose this one first), **step scaling** (the further the metric is above the limit, the more instances are added), and **scheduled scaling** (you already know that it gets busy at nine every morning, so you prepare in advance).
 
-**Scale in slowly, and scale out quickly.** If the cooldown is too short, instances are added and removed again and again. The cooldown for scaling in is usually a little longer, for example 5 minutes.
+**Scale in (remove instances) slowly, and scale out (add instances) quickly.** If the cooldown is too short, instances are added and removed again and again. The cooldown for scaling in is usually a little longer, for example 5 minutes.
 
 ### Scaling for GPU workloads
 
-Foundation models and image models are harder to scale. A new instance first has to **start, download a model of tens of gigabytes, and then load it into GPU memory**. This can take several minutes:
+Foundation models and image models are harder to scale. A new instance first has to **start, download a model of tens of gigabytes, and then load it into GPU memory**. This can take several minutes, so do the following:
 
 1. **Use the number of concurrent requests as the metric**, not CPU utilization. When the GPU is very busy, the CPU may have almost nothing to do.
-2. **Set a careful target**, so that new instances are added before the existing ones are at full load.
+2. **Set the target a little lower**, so that new instances are added before the existing ones are at full load.
 3. **Use scheduled scaling for peaks that you can predict**, so that the machines are ready in advance.
 4. **Choose `LEAST_OUTSTANDING_REQUESTS` as the routing strategy**. It sends each new request to the instance that is least busy, instead of choosing one at random.
-5. **Scale to 0 outside of busy hours**: for endpoints that use inference components, you can set the minimum number of instances to 0. However, starting again from 0 takes several minutes, and requests fail during this time. You also have to set up step scaling and an alarm. This suits development environments, or internal tools that nobody uses after working hours.
+5. **Scale to 0 in quiet hours**: for endpoints that use inference components, you can set the minimum number of instances to 0. However, starting again from 0 takes several minutes, and requests fail during this time. You also have to set up step scaling and an alarm. This suits development environments, or internal tools that nobody uses after working hours.
 
 ## Core 5: on-demand or provisioned
 

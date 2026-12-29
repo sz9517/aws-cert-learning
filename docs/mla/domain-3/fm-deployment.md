@@ -43,7 +43,7 @@ title: 部署基礎模型：Bedrock 與 SageMaker AI
 | 做法 | 適合 | 你要管的事 |
 | --- | --- | --- |
 | **Bedrock 隨需** | 大多數情況的起點。Bedrock 直接提供的模型 | 選模型、寫提示 |
-| **Bedrock Marketplace** | Bedrock 目錄外的專門模型，例如特定語言或產業 | 選執行個體類型和數量，付端點的費用 |
+| **Bedrock Marketplace** | 專門模型，例如特定語言或產業。不是無伺服器，要先部署到端點 | 選執行個體類型和數量，付端點的費用 |
 | **Bedrock 自訂模型** | 在 Bedrock 上微調或蒸餾出來的模型 | 選擇隨需部署或佈建輸送量 |
 | **Bedrock Custom Model Import** | 在別的地方微調好的**開放權重**模型 | 準備 Hugging Face 格式的檔案 |
 | **SageMaker JumpStart** | 開放權重模型，想自己選硬體，也想快速部署 | 執行個體、擴展、更新 |
@@ -121,7 +121,7 @@ title: 部署基礎模型：Bedrock 與 SageMaker AI
 
 ## 核心五：用程式部署
 
-在 SageMaker AI 上部署一個模型，永遠是三個步驟：
+在 SageMaker AI 上部署一個模型，基本上是三個步驟：
 
 <div className="flow">
   <div className="flow-node">CreateModel：映像檔、模型檔、角色、VPC</div>
@@ -131,7 +131,7 @@ title: 部署基礎模型：Bedrock 與 SageMaker AI
   <div className="flow-node">CreateEndpoint：開始啟動</div>
 </div>
 
-更新模型時，建立新的模型和新的端點設定，再呼叫 `UpdateEndpoint`。端點的名稱不變，應用程式不用修改，更新期間也不會中斷。
+更新模型時，建立新的模型和新的端點設定，再呼叫 `UpdateEndpoint`。端點的名稱不變，應用程式不用修改，更新期間也不會中斷。使用推論元件的端點，啟動之後還要再建立推論元件，指定每個模型用多少 GPU。
 
 ```python
 import boto3

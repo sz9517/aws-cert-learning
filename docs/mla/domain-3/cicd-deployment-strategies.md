@@ -198,7 +198,7 @@ v2 1/3 passed -> stop the pipeline
    chest pain: forbidden: pills
 ```
 
-新提示多了一句「Sure!」，程式就無法解析 JSON；醫療問題還給了用藥建議。在 CodeBuild 裡，只要最後加上 `sys.exit(1)`，建置就會失敗，後面的部署也不會執行。
+新提示多了一句「Sure!」，程式就無法解析 JSON；醫療問題還給了用藥建議。在 CodeBuild 裡，讓程式在新版有問題時執行 `sys.exit(1)`，建置就會失敗，後面的部署也不會執行。
 
 :::warning[🚑 常踩雷]
 - **設定了金絲雀，卻沒有設定警報**：沒有人發現問題，也不會自動回復。正解：至少設定延遲和錯誤率兩個警報。

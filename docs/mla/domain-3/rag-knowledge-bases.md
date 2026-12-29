@@ -52,7 +52,7 @@ title: RAG 與 Bedrock 知識庫
 **AWS 建議先用受管知識庫。** 只有在下面的情況，才選自行管理：
 
 - 已經有 PostgreSQL 或 OpenSearch，想把向量放在一起，用同一套方式查詢。
-- 要控制每一個細節，例如切塊大小、索引參數，或使用自己微調的嵌入模型。
+- 要控制每一個細節，例如切塊大小、向量維度和索引參數。
 - 需要圖形關係（GraphRAG），或要連接 Redshift 等**結構化資料**來產生 SQL。
 
 :::note[📌 舊教材只有第二種]
@@ -93,7 +93,7 @@ HNSW 有三個常見的參數，考題只會問方向：
   <div className="flow-node">護欄檢查</div>
 </div>
 
-用 `Retrieve` 只取得段落，回答的部分由自己的程式處理。下面的例子同時使用篩選、混合搜尋和重新排序：
+用 `Retrieve` 只取得段落，回答的部分由自己的程式處理。下面的例子查詢**自行管理**的知識庫，同時使用篩選、混合搜尋和重新排序：
 
 ```python
 import boto3
@@ -115,6 +115,8 @@ resp = client.retrieve(
 for r in resp['retrievalResults']:
     print(round(r['score'], 2), r['content']['text'][:60])
 ```
+
+受管知識庫的寫法不同，要用 `managedSearchConfiguration`。篩選和重新排序都能設定，搜尋方式則由 Bedrock 自動決定。
 
 | API | 做什麼 | 什麼時候用 |
 | --- | --- | --- |
