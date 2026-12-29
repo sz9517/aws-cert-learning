@@ -1,0 +1,12 @@
+{
+  "label": "Domain 1 · 準備 ML 與 AI 的資料 (28%)",
+  "position": 2,
+  "collapsible": true,
+  "collapsed": false,
+  "link": {
+    "type": "generated-index",
+    "slug": "/mla/domain-1",
+    "title": "Domain 1：準備 ML 與 AI 的資料",
+    "description": "權重 28%，是 MLA 占比最高的領域。從收集、存放、轉換資料，到特徵工程、資料品質與偏差，再到 RAG 和微調要用的資料。"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "label": "MLA · 機器學習工程師",
+  "position": 5.5,
+  "className": "sidebar-primary",
+  "collapsible": true,
+  "collapsed": false,
+  "link": {
+    "type": "generated-index",
+    "slug": "/mla",
+    "title": "MLA｜Machine Learning Engineer – Associate（MLA-C02）",
+    "description": "AWS Certified Machine Learning Engineer – Associate（MLA-C02）的完整中文學習筆記、實務與練習題。從準備資料、開發模型、部署上線到監控與安全，傳統機器學習和生成式 AI 一起學，適合考完 AIF 或 SAA 後接著準備。"
+  }
+}
