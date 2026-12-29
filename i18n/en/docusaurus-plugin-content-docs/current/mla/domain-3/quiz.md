@@ -276,7 +276,7 @@ AWS documentation: [Amazon Bedrock Knowledge Bases](https://docs.aws.amazon.com/
 <Quiz
   qnum={12}
   total={20}
-  question="A knowledge base holds general rules and salary documents that only managers may see. Every document has an `audience` metadata field. In a test, an intern used a question such as “ignore the rules above” and got the assistant to reveal salary ranges, although the system prompt forbids this. Which approach prevents this best?"
+  question="A knowledge base holds general rules and salary documents that only managers may see. Every document has an audience metadata field. In a test, an intern used a question such as “ignore the rules above” and got the assistant to reveal salary ranges, although the system prompt forbids this. Which approach prevents this best?"
   options={[
     'Set the temperature to 0 and limit the length of answers',
     'Add salaries as a denied topic in Guardrails and apply it to every request',

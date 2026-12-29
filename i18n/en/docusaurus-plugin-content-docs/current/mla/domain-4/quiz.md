@@ -132,7 +132,7 @@ AWS documentation: [Alternatives after the change in Model Monitor availability]
 <Quiz
   qnum={6}
   total={20}
-  question="At the start of every minute, a support system sends 30 summary requests to Amazon Bedrock at the same time. Each has 1,000 input tokens and produces about 200, and `max_tokens` is set to 8,000. The quota is 200,000 tokens per minute. Real usage is below 20% of the quota, yet InvocationThrottles keeps rising. The team wants a solution today without extra cost. Which approach fits best?"
+  question="At the start of every minute, a support system sends 30 summary requests to Amazon Bedrock at the same time. Each has 1,000 input tokens and produces about 200, and max_tokens is set to 8,000. The quota is 200,000 tokens per minute. Real usage is below 20% of the quota, yet InvocationThrottles keeps rising. The team wants a solution today without extra cost. Which approach fits best?"
   options={[
     'Lower max_tokens to about the real length of a summary',
     'Turn on prompt caching for the system prompt of each request',
@@ -156,7 +156,7 @@ AWS documentation: [How tokens are counted in Amazon Bedrock](https://docs.aws.a
 <Quiz
   qnum={7}
   total={20}
-  question="A legal tool shows contract summaries through ConverseStream. Users report that summaries of long contracts often stop in the middle of a sentence, while short contracts work. The logs show a `messageStop` event every time, no errors, and no action by a guardrail. Even the longest contract plus its summary fills only 30% of the context window. What is the most likely cause?"
+  question="A legal tool shows contract summaries through ConverseStream. Users report that summaries of long contracts often stop in the middle of a sentence, while short contracts work. The logs show a messageStop event every time, no errors, and no action by a guardrail. Even the longest contract plus its summary fills only 30% of the context window. What is the most likely cause?"
   options={[
     'The browser closes the connection before the stream ends',
     'The summary reaches the max_tokens limit',
@@ -228,7 +228,7 @@ AWS documentation: [AgentCore Evaluations](https://docs.aws.amazon.com/bedrock-a
 <Quiz
   qnum={10}
   total={20}
-  question="An image classification model receives a steady 4 requests per second all day, and each must be answered within 300 milliseconds. Load tests show: `ml.c7i.xlarge` costs 0.25 dollars per hour, answers in 180 milliseconds, and handles up to 8 requests per second. `ml.g5.xlarge` costs 1.40 dollars per hour, answers in 15 milliseconds, and handles up to 200. The service must survive the failure of any single Availability Zone. Which setup meets the requirements at the lowest cost?"
+  question="An image classification model receives a steady 4 requests per second all day, and each must be answered within 300 milliseconds. Load tests show: ml.c7i.xlarge costs 0.25 dollars per hour, answers in 180 milliseconds, and handles up to 8 requests per second. ml.g5.xlarge costs 1.40 dollars per hour, answers in 15 milliseconds, and handles up to 200. The service must survive the failure of any single Availability Zone. Which setup meets the requirements at the lowest cost?"
   options={[
     'One ml.g5.xlarge with auto scaling',
     'Two ml.c7i.xlarge in two Availability Zones',
@@ -348,7 +348,7 @@ AWS documentation: [AWS Budgets](https://docs.aws.amazon.com/cost-management/lat
 <Quiz
   qnum={15}
   total={20}
-  question="A training job gets AccessDenied while reading from S3. The policy of its execution role allows `s3:GetObject` and `s3:ListBucket` for the bucket, and the bucket policy denies nothing. In the same bucket, files encrypted with SSE-S3 can be read, and only files encrypted with a customer managed KMS key fail. What should be checked first?"
+  question="A training job gets AccessDenied while reading from S3. The policy of its execution role allows s3:GetObject and s3:ListBucket for the bucket, and the bucket policy denies nothing. In the same bucket, files encrypted with SSE-S3 can be read, and only files encrypted with a customer managed KMS key fail. What should be checked first?"
   options={[
     'The Block Public Access settings of the bucket and its ACLs',
     'The s3:PutObject permission of the role and its prefix',

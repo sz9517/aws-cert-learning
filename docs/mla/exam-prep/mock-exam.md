@@ -1011,7 +1011,7 @@ Firehose 內建**記錄格式轉換**：指定 **Glue Data Catalog** 的資料�
 <Quiz
   qnum={42}
   total={65}
-  question="工程師在使用 ARM 處理器的筆電上建立推論容器，本機測試正常，推送到 Amazon ECR 之後部署到 `ml.m5.xlarge` 端點。端點建立失敗，CloudWatch Logs 只有一行「exec format error」。程式已經監聽 8080 埠，也會回應 `/ping`。應該怎麼修正？"
+  question="工程師在使用 ARM 處理器的筆電上建立推論容器，本機測試正常，推送到 Amazon ECR 之後部署到 ml.m5.xlarge 端點。端點建立失敗，CloudWatch Logs 只有一行「exec format error」。程式已經監聽 8080 埠，也會回應 /ping。應該怎麼修正？"
   options={[
     '將端點改用記憶體更大的 ml.m5.4xlarge',
     '以 linux/amd64 平台重新建立映像檔',
@@ -1035,7 +1035,7 @@ Firehose 內建**記錄格式轉換**：指定 **Glue Data Catalog** 的資料�
 <Quiz
   qnum={43}
   total={65}
-  question="壓力測試顯示，一台執行個體在延遲合格的情況下，每秒最多能處理 40 個請求。團隊要保留四分之一的餘裕，並用 `SageMakerVariantInvocationsPerInstance` 設定目標追蹤。目標值應該設成多少？"
+  question="壓力測試顯示，一台執行個體在延遲合格的情況下，每秒最多能處理 40 個請求。團隊要保留四分之一的餘裕，並用 SageMakerVariantInvocationsPerInstance 設定目標追蹤。目標值應該設成多少？"
   options={[
     '30',
     '600',
@@ -1156,7 +1156,7 @@ Firehose 內建**記錄格式轉換**：指定 **Glue Data Catalog** 的資料�
 <Quiz
   qnum={48}
   total={65}
-  question="團隊用 CodePipeline 建立 CI/CD。CodeBuild 執行到 `docker build` 時失敗，訊息是「Cannot connect to the Docker daemon」。同一份 buildspec 裡的單元測試已經通過，登入 Amazon ECR 也成功。應該怎麼修正？"
+  question="團隊用 CodePipeline 建立 CI/CD。CodeBuild 執行到 docker build 時失敗，訊息是「Cannot connect to the Docker daemon」。同一份 buildspec 裡的單元測試已經通過，登入 Amazon ECR 也成功。應該怎麼修正？"
   options={[
     '在 CodeBuild 專案選用更大的運算類型',
     '在 CodeBuild 專案設定 VPC 與私有子網路',
@@ -1423,7 +1423,7 @@ Firehose 內建**記錄格式轉換**：指定 **Glue Data Catalog** 的資料�
 <Quiz
   qnum={59}
   total={65}
-  question="資料科學家可以建立訓練任務，但不應該讀到人資貯體。稽核發現，有人建立訓練任務時指定了一個權限較大的執行角色，因此讀到人資資料。資料科學家自己的 IAM 政策沒有人資貯體的權限，但允許對所有角色執行 `iam:PassRole`。應該怎麼修正？"
+  question="資料科學家可以建立訓練任務，但不應該讀到人資貯體。稽核發現，有人建立訓練任務時指定了一個權限較大的執行角色，因此讀到人資資料。資料科學家自己的 IAM 政策沒有人資貯體的權限，但允許對所有角色執行 iam:PassRole。應該怎麼修正？"
   options={[
     '將訓練任務放進私有子網路執行',
     '將資料科學家的 s3:GetObject 權限移除',
@@ -1471,7 +1471,7 @@ Firehose 內建**記錄格式轉換**：指定 **Glue Data Catalog** 的資料�
 <Quiz
   qnum={61}
   total={65}
-  question="公司把 SageMaker Studio 的網域設成 `VpcOnly`，子網路沒有任何通往網際網路的路。讀取 S3 正常，但資料科學家執行 `pip install` 時會一直等到逾時。資安政策禁止 Studio 連到網際網路，只允許安裝審核過的套件。哪個做法最合適？"
+  question="公司把 SageMaker Studio 的網域設成 VpcOnly，子網路沒有任何通往網際網路的路。讀取 S3 正常，但資料科學家執行 pip install 時會一直等到逾時。資安政策禁止 Studio 連到網際網路，只允許安裝審核過的套件。哪個做法最合適？"
   options={[
     '在執行角色加上 CodeArtifact 和 S3 的完整權限',
     '在公有子網路建立 NAT 閘道，並更新路由表',
@@ -1495,7 +1495,7 @@ Firehose 內建**記錄格式轉換**：指定 **Glue Data Catalog** 的資料�
 <Quiz
   qnum={62}
   total={65}
-  question="工程師從網路論壇下載了一個 `.pkl` 格式的模型檔，準備部署到能讀取客戶資料的端點。資安人員擔心，檔案載入時可能執行惡意程式，並把資料傳出去。團隊以後還是會使用外部的開放權重模型。應該採取哪些做法？（選兩項）"
+  question="工程師從網路論壇下載了一個 .pkl 格式的模型檔，準備部署到能讀取客戶資料的端點。資安人員擔心，檔案載入時可能執行惡意程式，並把資料傳出去。團隊以後還是會使用外部的開放權重模型。應該採取哪些做法？（選兩項）"
   options={[
     '以 Amazon Macie 掃描模型檔',
     '將模型檔以 KMS 加密後再部署',

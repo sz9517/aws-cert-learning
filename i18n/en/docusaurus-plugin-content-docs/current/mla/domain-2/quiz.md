@@ -132,7 +132,7 @@ AWS documentation: [Machine learning frameworks and languages](https://docs.aws.
 <Quiz
   qnum={6}
   total={20}
-  question="An engineer trains a scikit-learn model in script mode. The log shows a normal validation score, the script prints that the model was saved to `./model.joblib`, and the job status is Completed. The output location in S3, however, holds no model file. How should this be fixed?"
+  question="An engineer trains a scikit-learn model in script mode. The log shows a normal validation score, the script prints that the model was saved to ./model.joblib, and the job status is Completed. The output location in S3, however, holds no model file. How should this be fixed?"
   options={[
     'Change the script to save the model to the folder given by SM_MODEL_DIR',
     'Set an S3 location for checkpoints and train again',

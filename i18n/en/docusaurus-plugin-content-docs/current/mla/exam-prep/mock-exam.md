@@ -1011,7 +1011,7 @@ AWS documentation: [Get exported outputs from a deployed CloudFormation stack](h
 <Quiz
   qnum={42}
   total={65}
-  question="An engineer builds an inference container on a laptop with an ARM processor. It works locally and is pushed to Amazon ECR, but the endpoint on `ml.m5.xlarge` cannot be created. CloudWatch Logs shows a single line: “exec format error”. The program listens on port 8080 and answers `/ping`. How should this be corrected?"
+  question="An engineer builds an inference container on a laptop with an ARM processor. It works locally and is pushed to Amazon ECR, but the endpoint on ml.m5.xlarge cannot be created. CloudWatch Logs shows a single line: “exec format error”. The program listens on port 8080 and answers /ping. How should this be corrected?"
   options={[
     'Use an ml.m5.4xlarge instance with more memory',
     'Rebuild the image for the platform linux/amd64',
@@ -1035,7 +1035,7 @@ AWS documentation: [Custom inference code with hosting services](https://docs.aw
 <Quiz
   qnum={43}
   total={65}
-  question="A load test shows that one instance can handle up to 40 requests per second with acceptable latency. The team wants to keep a reserve of one quarter and sets up target tracking with `SageMakerVariantInvocationsPerInstance`. Which target value is right?"
+  question="A load test shows that one instance can handle up to 40 requests per second with acceptable latency. The team wants to keep a reserve of one quarter and sets up target tracking with SageMakerVariantInvocationsPerInstance. Which target value is right?"
   options={[
     '30',
     '600',
@@ -1156,7 +1156,7 @@ AWS documentation: [Deployment guardrails](https://docs.aws.amazon.com/sagemaker
 <Quiz
   qnum={48}
   total={65}
-  question="A team builds a CI/CD pipeline with CodePipeline. CodeBuild fails at `docker build` with the message “Cannot connect to the Docker daemon”. In the same buildspec, the unit tests have passed, and the login to Amazon ECR was successful. How should this be corrected?"
+  question="A team builds a CI/CD pipeline with CodePipeline. CodeBuild fails at docker build with the message “Cannot connect to the Docker daemon”. In the same buildspec, the unit tests have passed, and the login to Amazon ECR was successful. How should this be corrected?"
   options={[
     'Choose a larger compute type in the CodeBuild project',
     'Configure a VPC with private subnets for the CodeBuild project',
@@ -1423,7 +1423,7 @@ AWS documentation: [Data sources and syncing of a knowledge base](https://docs.a
 <Quiz
   qnum={59}
   total={65}
-  question="Data scientists may create training jobs but must not read the bucket of the HR department. An audit shows that someone started a training job with a more powerful execution role and read HR data this way. The IAM policy of the data scientists gives no access to the HR bucket, but it allows `iam:PassRole` for all roles. How should this be corrected?"
+  question="Data scientists may create training jobs but must not read the bucket of the HR department. An audit shows that someone started a training job with a more powerful execution role and read HR data this way. The IAM policy of the data scientists gives no access to the HR bucket, but it allows iam:PassRole for all roles. How should this be corrected?"
   options={[
     'Run the training jobs in private subnets',
     'Remove s3:GetObject from the policy of the data scientists',
@@ -1471,7 +1471,7 @@ AWS documentation: [Config rule: no direct internet access for notebooks](https:
 <Quiz
   qnum={61}
   total={65}
-  question="A company set its SageMaker Studio domain to `VpcOnly`, and the subnets have no path to the internet. Reading from S3 works, but `pip install` waits until it times out. The security policy forbids any internet access from Studio and only allows packages that have been reviewed. Which approach fits best?"
+  question="A company set its SageMaker Studio domain to VpcOnly, and the subnets have no path to the internet. Reading from S3 works, but pip install waits until it times out. The security policy forbids any internet access from Studio and only allows packages that have been reviewed. Which approach fits best?"
   options={[
     'Give the execution role full access to CodeArtifact and S3',
     'Create a NAT gateway in a public subnet and update the route table',
@@ -1495,7 +1495,7 @@ AWS documentation: [Network access of Studio notebooks](https://docs.aws.amazon.
 <Quiz
   qnum={62}
   total={65}
-  question="An engineer downloaded a model file in `.pkl` format from an internet forum and wants to deploy it to an endpoint that can read customer data. The security team worries that the file could run malicious code when it is loaded and send data out. The team will keep using external open-weight models. What should it do? (Choose TWO)"
+  question="An engineer downloaded a model file in .pkl format from an internet forum and wants to deploy it to an endpoint that can read customer data. The security team worries that the file could run malicious code when it is loaded and send data out. The team will keep using external open-weight models. What should it do? (Choose TWO)"
   options={[
     'Scan the model file with Amazon Macie',
     'Encrypt the model file with KMS before the deployment',

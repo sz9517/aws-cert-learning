@@ -132,7 +132,7 @@ title: Domain 2 練習題
 <Quiz
   qnum={6}
   total={20}
-  question="工程師用腳本模式訓練 scikit-learn 模型。日誌顯示驗證分數正常，程式也印出模型已經存到 `./model.joblib`，任務狀態是 Completed。但 S3 的輸出位置裡沒有模型檔案。應該怎麼修正？"
+  question="工程師用腳本模式訓練 scikit-learn 模型。日誌顯示驗證分數正常，程式也印出模型已經存到 ./model.joblib，任務狀態是 Completed。但 S3 的輸出位置裡沒有模型檔案。應該怎麼修正？"
   options={[
     '修改程式，將模型存到 SM_MODEL_DIR 指定的資料夾',
     '設定檢查點的 S3 位置，再重新訓練',
