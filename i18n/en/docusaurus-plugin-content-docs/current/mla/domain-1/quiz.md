@@ -445,7 +445,7 @@ AWS documentation: [Prerequisites for using a vector store](https://docs.aws.ama
 <Quiz
   qnum={19}
   total={20}
-  question="A support team fine-tunes a model on 6,000 past questions and answers, and training finishes without errors. Testing shows two problems. Asked about the return period, the model sometimes says seven days and sometimes thirty. Some answers also contain the mobile numbers of real customers. Which two checks before training would best have prevented these problems? (Choose TWO)"
+  question="The English support team of an online shop fine-tunes a model on 6,000 past questions and answers, and training finishes without errors. Testing shows two problems. Asked about the return period, the model sometimes says seven days and sometimes thirty. Some answers also contain the mobile numbers of real customers. Which two checks before training would best have prevented these problems? (Choose TWO)"
   options={[
     'Detect and remove personal data with Amazon Comprehend',
     'Confirm that every line is valid JSON',
@@ -493,4 +493,4 @@ AWS documentation: [Preparing data with Data Wrangler in SageMaker Canvas](https
 
 ---
 
-👉 If some terms are still new, go through the [Domain 1 flashcards](./flashcards.md) once more.
+👉 Next, read Domain 2: [the Domain 2 lessons](../domain-2/choose-approach.md)

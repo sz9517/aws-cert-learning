@@ -1,0 +1,12 @@
+{
+  "label": "Domain 2 · 開發 ML 模型與基礎模型 (24%)",
+  "position": 3,
+  "collapsible": true,
+  "collapsed": false,
+  "link": {
+    "type": "generated-index",
+    "slug": "/mla/domain-2",
+    "title": "Domain 2：開發 ML 模型與基礎模型",
+    "description": "權重 24%。從選擇做法、演算法、訓練與調參，到客製化基礎模型，再到用正確的指標評估傳統模型和生成式 AI。"
+  }
+}
