@@ -493,4 +493,4 @@ SageMaker AI 只會打包 **`/opt/ml/model`** 這個資料夾，也就是環境�
 
 ---
 
-👉 還有不熟的名詞，回到[Domain 2 閃卡](./flashcards.md)再翻一次。
+👉 接著讀 Domain 3：[Domain 3 的課文](../domain-3/inference-endpoints.md)

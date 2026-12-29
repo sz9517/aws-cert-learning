@@ -15,8 +15,8 @@ These 20 questions cover Domain 1: where data comes from, how to store and trans
   question="A 3 TB set of training images is stored in S3, already packed into TFRecord files of about 200 MB each, and training reads them sequentially. Every SageMaker AI training job now spends a long time downloading the data first and needs a huge disk. The team wants training to start right away, without creating a file system or connecting to a VPC. Which approach fits best?"
   options={[
     'Import the data into FSx for Lustre and mount it for the training job',
-    'Change the input mode to FastFile and leave the data in S3',
-    'Keep the input mode File and use a larger disk',
+    'Use Fast file mode and leave the data in S3',
+    'Keep File mode and use a larger disk',
     'Copy the data to Amazon EFS and mount it for the training job',
   ]}
   answer={1}>
@@ -38,8 +38,8 @@ AWS documentation: [Choosing an input mode and a storage unit](https://docs.aws.
   total={20}
   question="A medical imaging team keeps 9 million image tiles of about 60 KB each in S3. The training script picks images at random for every batch. GPU utilization is only 18%, and most of the time is spent waiting for data. A labeling tool from a vendor reads and writes the original files every day, so they cannot be merged into larger files. Which approach raises GPU utilization the most?"
   options={[
-    'Pack the images into large WebDataset files and switch to FastFile mode',
-    'Change the input mode to FastFile and stream from the original bucket',
+    'Pack the images into large WebDataset files and switch to Fast file mode',
+    'Use Fast file mode and stream from the original bucket',
     'Move the training job to an instance type with more GPUs',
     'Create an FSx for Lustre file system linked to the bucket and mount it',
   ]}

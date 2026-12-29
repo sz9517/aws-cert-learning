@@ -493,4 +493,4 @@ AWS documentation: [Metrics for RAG evaluation](https://docs.aws.amazon.com/bedr
 
 ---
 
-👉 If some terms are still new, go through the [Domain 2 flashcards](./flashcards.md) once more.
+👉 Next, read Domain 3: [the Domain 3 lessons](../domain-3/inference-endpoints.md)
