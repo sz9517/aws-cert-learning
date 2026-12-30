@@ -65,7 +65,7 @@ npm test
 
 ## 部署
 
-push 到 `main` 分支即可。GitHub Actions 會自動建置並執行測試，全部通過才部署到 GitHub Pages，約 5~6 分鐘上線，不需要手動執行 deploy 指令。
+push 到 `main` 分支即可。GitHub Actions 會自動建置並執行測試，全部通過才部署到 GitHub Pages，約 6 分鐘上線，不需要手動執行 deploy 指令。
 
 ## 技術
 
