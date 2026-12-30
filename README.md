@@ -2,6 +2,8 @@
 
 繁體中文／英文雙語的 AWS 認證自學站，用 [Docusaurus](https://docusaurus.io/) 建置、部署於 GitHub Pages。
 
+[![Deploy to GitHub Pages](https://github.com/sz9517/aws-cert-learning/actions/workflows/deploy.yml/badge.svg)](https://github.com/sz9517/aws-cert-learning/actions/workflows/deploy.yml)
+
 線上網址：**https://sz9517.github.io/aws-cert-learning/**
 
 ## 這個站在做什麼
@@ -51,10 +53,20 @@ npm run build                 # 同時建 zh-Hant 與 en 兩個語系，並檢�
 
 每次改完都應跑一次 `npm run build`，零壞連結零警告才算完成。
 
+## 自動測試
+
+用 [Playwright](https://playwright.dev/) 檢查每一頁、每一題、模擬考和錯題本。測試的內容和設計寫在 [`tests/README.md`](tests/README.md)。
+
+```bash
+npx playwright install chromium   # 只有第一次需要
+npm run build
+npm test
+```
+
 ## 部署
 
-push 到 `main` 分支即可。GitHub Actions 會自動建置並部署到 GitHub Pages，約 1~2 分鐘上線，不需要手動執行 deploy 指令。
+push 到 `main` 分支即可。GitHub Actions 會自動建置並執行測試，全部通過才部署到 GitHub Pages，約 6 分鐘上線，不需要手動執行 deploy 指令。
 
 ## 技術
 
-Docusaurus 3、雙語 i18n（繁中為預設、英文為 `i18n/en`）、`@easyops-cn/docusaurus-search-local` 離線搜尋、GitHub Actions 自動部署。
+Docusaurus 3、雙語 i18n（繁中為預設、英文為 `i18n/en`）、`@easyops-cn/docusaurus-search-local` 離線搜尋、Playwright 自動測試、GitHub Actions 自動部署。
