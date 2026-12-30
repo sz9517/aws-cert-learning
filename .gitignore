@@ -4,6 +4,10 @@
 # Production
 /build
 
+# Test results
+/test-results
+/playwright-report
+
 # Generated files
 .docusaurus
 .cache-loader
